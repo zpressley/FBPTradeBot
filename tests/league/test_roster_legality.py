@@ -207,3 +207,45 @@ def test_in_season_a_trade_cannot_be_accepted_into_an_illegal_roster(season):
 
     one_for_one = {**two_for_one, "items": [two_for_one["items"][0], two_for_one["items"][2]]}
     assert T.validate(season, one_for_one, "accept", TUE).ok
+
+
+# ------------------------------------------------------------ short a catcher
+
+def test_a_team_short_a_catcher_can_drop_but_only_add_a_catcher(season):
+    roster(season, TEAM, c=0)                                                # 25 active, no catcher
+    bench = mk_keeper(season, "test-leg-na-of", TEAM, "TC-1", slot="na")
+    A.sync_roster_violations(season, season=S, now=TUE)
+    assert open_rows(season, TEAM) == [("catcher_min", 1, DUE)]
+
+    of = mk_player(season, "test-leg-fa-of", positions="OF")
+    for slot in ("active", "na"):
+        with pytest.raises(RuleError, match="only player it can add or activate is a catcher"):
+            A.acquire_free_agent(season, of, TEAM, created_by=BY, season=S, slot=slot, now=TUE)
+    with pytest.raises(RuleError, match="only player it can add or activate is a catcher"):
+        A.move_slot(season, bench, "active", created_by=BY, season=S, now=TUE)
+
+    A.release(season, first(season, TEAM, "OF"), created_by=BY, season=S, now=TUE)     # a drop is fine
+    assert open_rows(season, TEAM) == [("catcher_min", 1, DUE)]
+
+    catcher = mk_player(season, "test-leg-fa-c", positions="C")
+    A.acquire_free_agent(season, catcher, TEAM, created_by=BY, season=S, now=TUE)
+    assert open_rows(season, TEAM) == []
+    A.acquire_free_agent(season, of, TEAM, created_by=BY, season=S, now=TUE)           # back to normal
+
+
+def test_a_team_short_a_catcher_cannot_trade_for_anyone_else(season):
+    from trades import service as T
+
+    roster(season, TEAM, c=0)
+    roster(season, "HAM", c=2, of=11)
+    A.open_window(season, S, "TRADE", utc(2027, 4, 1), utc(2027, 7, 31), "WAR")
+
+    def swap(pos):
+        return {"season": S, "created_by": "HAM", "teams": ["HAM", TEAM], "items": [
+            {"kind": "player", "upid": first(season, "HAM", pos), "from_team": "HAM", "to_team": TEAM},
+            {"kind": "player", "upid": first(season, TEAM, "OF"), "from_team": TEAM, "to_team": "HAM"}]}
+
+    refused = T.validate(season, swap("OF"), "accept", TUE)
+    assert not refused.ok and any("only player it can add is a catcher" in b["message"] for b in refused["blocks"])
+    assert T.validate(season, swap("OF"), "build", TUE).ok                   # it can still be offered
+    assert T.validate(season, swap("C"), "accept", TUE).ok

@@ -453,6 +453,7 @@ def _check_can_activate(conn, team, upid, season):
 # (a forced graduation, a reliever earning SP eligibility) and the regular season is on, a roster_violations
 # row opens, the team is told, and until it is fixed the team can only make roster moves that fix it. It has
 # until the next Monday; from then it is locked, lineups included. There are no fines.
+# A team short a catcher can drop players, and the only player it can add or activate is a catcher.
 
 MAX_RULES = ("active_max", "sp_max", "pitcher_max", "batter_max")
 
@@ -463,10 +464,15 @@ def team_violations(conn, team, season=None) -> list[dict]:
     return roster_violations(_active_players(conn, team, season), _limits(conn, season))
 
 
-def _over_max(conn, team, season):
-    """How far `team` is over the roster maximums, added up. catcher_min is left out on purpose: fixing it
-    takes an add, which may first need a drop that reduces nothing by itself."""
-    return sum(v["over"] for v in team_violations(conn, team, season) if v["rule"] in MAX_RULES)
+def _roster_before(conn, team, season):
+    """What _after_roster_move needs from before a move: how far `team` is over the roster maximums (added
+    up), how many catchers it is short, and who is on the team and who is active."""
+    found = team_violations(conn, team, season)
+    owned = _all(conn, """select c.upid, rs.slot from contracts c left join roster_slots rs on rs.upid = c.upid
+                           where c.team_abbr = %s and c.valid_to is null""", (team,))
+    return {"over": sum(v["over"] for v in found if v["rule"] in MAX_RULES),
+            "short": sum(v["over"] for v in found if v["rule"] == "catcher_min"),
+            "owned": {r["upid"] for r in owned}, "active": {r["upid"] for r in owned if r["slot"] == "active"}}
 
 
 def _next_monday(ts):
@@ -506,13 +512,25 @@ def _sync_team_violations(conn, team, season, ts):
 
 
 def _after_roster_move(conn, team, season, ts, before):
-    """Call at the end of a roster move, with _over_max() from before it. In season, a team that was over a
-    maximum must come out of the move less over than it went in, or the move is refused."""
-    if before and window_is_open(conn, season, "SEASON", ts):
-        still = [v for v in team_violations(conn, team, season) if v["rule"] in MAX_RULES]
-        if sum(v["over"] for v in still) >= before:
+    """Call at the end of a roster move, with _roster_before() from before it. In season:
+
+    * a team that was over a maximum must come out of the move less over than it went in;
+    * a team that was short a catcher can drop players, but the only player it can add or activate is one
+      who makes it less short (Zach, 2026-12-07: "restrict adds of any player except a catcher").
+
+    Otherwise the move is refused."""
+    if (before["over"] or before["short"]) and window_is_open(conn, season, "SEASON", ts):
+        found = team_violations(conn, team, season)
+        still = [v for v in found if v["rule"] in MAX_RULES]
+        if before["over"] and sum(v["over"] for v in still) >= before["over"]:
             raise RuleError(f"{team}'s roster is illegal ({'; '.join(v['detail'] for v in still)}). "
                             "Until that is fixed, the only roster moves allowed are ones that fix it.")
+        short = [v for v in found if v["rule"] == "catcher_min"]
+        now = _roster_before(conn, team, season)
+        added = (now["owned"] - before["owned"]) | (now["active"] - before["active"])
+        if before["short"] and added and short and short[0]["over"] >= before["short"]:
+            raise RuleError(f"{team} is short a catcher ({short[0]['detail']}). Until that is fixed, "
+                            "the only player it can add or activate is a catcher.")
     _sync_team_violations(conn, team, season, ts)
 
 
@@ -759,7 +777,7 @@ def graduate(conn, upid, *, created_by, season=None, team=None, forced=False, sl
     if slot not in ("active", "na"):
         raise RuleError("a graduate goes to an active or NA slot")
     c = _locked_contract(conn, upid, team=team, kind="prospect")
-    before = _over_max(conn, c["team_abbr"], season)
+    before = _roster_before(conn, c["team_abbr"], season)
     name = _player(conn, upid)["name"]
     if forced:
         lim = _one(conn, "select * from prospect_limits where season = %s", (season,))
@@ -981,7 +999,7 @@ def release(conn, upid, *, created_by, season=None, team=None, reason="released"
     if reason not in ("released", "not_kept"):
         raise RuleError("reason must be 'released' or 'not_kept'")
     c = _locked_contract(conn, upid, team=team)
-    before = _over_max(conn, c["team_abbr"], season)
+    before = _roster_before(conn, c["team_abbr"], season)
     name = _player(conn, upid)["name"]
     halves = _halves(conn, upid)
     for row in _all(conn, "select id from contracts where upid = any(%s) and valid_to is null", (halves,)):
@@ -1010,7 +1028,7 @@ def acquire_free_agent(conn, upid, team, *, created_by, season=None, slot="activ
     _lock(conn, team)
     if slot not in SLOTS:
         raise RuleError(f"slot must be one of {SLOTS}")
-    before = _over_max(conn, team, season)
+    before = _roster_before(conn, team, season)
     halves = _halves(conn, upid)
     if _one(conn, "select 1 as x from contracts where upid = any(%s) and valid_to is null", (halves,)):
         raise RuleError(f"{p['name']} is owned and can't be added as a free agent")
@@ -1064,7 +1082,7 @@ def option_two_way(conn, upid, *, created_by, season=None, team=None, now=None):
     if slots.get(twin) == "optioned":
         raise RuleError(f"{_player(conn, twin)['name']} is already optioned, and one half of a two-way player "
                         "has to stay on the roster")
-    before = _over_max(conn, c["team_abbr"], season)
+    before = _roster_before(conn, c["team_abbr"], season)
     used, cap = _use_option(conn, c["id"], upid, season, ts, created_by)
     _set_slot(conn, upid, "optioned", ts, season)
     if slots.get(upid) == "active":
@@ -1085,7 +1103,7 @@ def move_slot(conn, upid, slot, *, created_by, season=None, team=None, now=None)
     cur = _one(conn, "select slot from roster_slots where upid = %s", (upid,))
     if cur and cur["slot"] == slot:
         return {"slot": slot, "message": "already there"}
-    before = _over_max(conn, c["team_abbr"], season)
+    before = _roster_before(conn, c["team_abbr"], season)
     if slot == "active":
         _check_can_activate(conn, c["team_abbr"], upid, season)
     _set_slot(conn, upid, slot, ts, season)

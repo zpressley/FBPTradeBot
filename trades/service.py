@@ -285,16 +285,23 @@ def _counts(players):
 
 
 def _roster_warnings(conn, items, team, season):
-    """(violations after the trade, whether they block). catcher_min is left out, as in league.actions: fixing
-    it takes an add. A trade blocks when it would leave the roster over a maximum without making it less over
-    than it already is; validate() only enforces that in season, at accept and approve."""
+    """(violations of a maximum after the trade, whether they block, the catcher shortage if it blocks).
+
+    A trade blocks when it would leave the roster over a maximum without making it less over than it already
+    is, or when a team short a catcher takes on a player and comes out no less short (league.actions has the
+    same two rules for every other roster move). validate() only enforces them in season, at accept and approve."""
     lim = _roster_limits(conn, season)
     if not lim:
-        return [], False
+        return [], False, None
     before, after = _roster_after(conn, items, team, season)
-    was = sum(v["over"] for v in actions.roster_violations(before, lim) if v["rule"] != "catcher_min")
-    found = [v for v in actions.roster_violations(after, lim) if v["rule"] != "catcher_min"]
-    return found, bool(found) and sum(v["over"] for v in found) >= was
+    vb, va = actions.roster_violations(before, lim), actions.roster_violations(after, lim)
+    was = sum(v["over"] for v in vb if v["rule"] != "catcher_min")
+    found = [v for v in va if v["rule"] != "catcher_min"]
+    short_was = sum(v["over"] for v in vb if v["rule"] == "catcher_min")
+    short = next((v for v in va if v["rule"] == "catcher_min"), None)
+    added = {p["upid"] for p in after} - {p["upid"] for p in before}
+    blocked_short = short if short and short_was and added and short["over"] >= short_was else None
+    return found, bool(found) and sum(v["over"] for v in found) >= was, blocked_short
 
 
 # ------------------------------------------------------------------ validate: the rules
@@ -362,12 +369,15 @@ def validate(conn, trade, stage, now=None, *, structure=False, except_trade_id=N
     # other manager may be making room; it cannot be accepted or approved into an illegal roster.
     enforce = stage in ("accept", "approve") and actions.window_is_open(conn, season, "SEASON", ts)
     for team in sorted({i["from_team"] for i in items} | {i["to_team"] for i in items}):
-        found, blocks = _roster_warnings(conn, items, team, season)
+        found, blocks, short = _roster_warnings(conn, items, team, season)
         for v in found:
             if enforce and blocks:
                 r.block("roster", f"{team}: {v['detail']}. Make room first.", team)
             else:
                 r.warn("roster", f"{team}: {v['detail']}", team)
+        if short:
+            msg = f"{team}: {short['detail']}. The only player it can add is a catcher."
+            (r.block if enforce else r.warn)("roster", msg, team)
     return r
 
 

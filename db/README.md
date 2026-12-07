@@ -205,7 +205,8 @@ Replaces 0008's `roster_violation_queue` and the two roster-penalty prices. Ther
 - A move that would break a roster maximum does not complete. A trade that would leave a party over a limit can be offered but not accepted or approved while SEASON is open.
 - A roster can still go over with no move by the manager: a forced graduation, a reliever earning SP eligibility, an admin lowering a limit. That opens a `roster_violations` row and queues a `roster_illegal` DM. The deadline (`due_at`) is 12:00 AM ET on the next Monday.
 - Until it is fixed the team can only make roster moves that reduce the overage. From the deadline on, the team is locked: no lineup changes either, until it drops someone. `actions.roster_state` gives the website the list of players to choose from; after a forced graduation that list includes the graduate.
-- `catcher_min` is tracked and locks after the deadline, but it does not restrict which moves a team can make.
+- A team short a catcher (`catcher_min`) can drop players, but the only player it can add, activate or trade for is a catcher. It locks after the deadline like any other violation.
+- Nothing drops a player for a manager who doesn't answer. The team stays locked, and every roster and lineup action it tries is refused with the reason.
 - Not enforced here: a player sitting in an IL or NA slot he no longer qualifies for.
 
 ## Rule changes (`0014_rule_changes.sql`)
