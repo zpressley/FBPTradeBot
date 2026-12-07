@@ -312,7 +312,7 @@ def test_10_trade_carries_il_tag_and_rat_history(conn):
         A.transfer(conn, "test-t-1", "WIZ", "DMN", created_by="trade-service", season=S)
 
 
-def test_11_roster_check_flags_but_charges_nothing(conn):
+def test_11_roster_violations_are_found_and_never_fined(conn):
     # 27 active: 9 SP (no SP/RP swing) + 5 RP + 13 batters including one catcher
     n = 0
     for pos, count in (("SP", 9), ("RP", 5), ("C", 1), ("OF", 12)):
@@ -322,15 +322,13 @@ def test_11_roster_check_flags_but_charges_nothing(conn):
             n += 1
     assert n == 27
     rows = ledger_count(conn)
-    res = A.roster_check(conn, season=S, team="WIZ")
-    rules = {v["rule"]: v for v in res["violations"]}
+    rules = {v["rule"]: v for v in A.team_violations(conn, "WIZ", S)}
     assert set(rules) == {"active_max", "sp_max"}, rules
     assert "27 active" in rules["active_max"]["detail"] and "9 SP" in rules["sp_max"]["detail"]
-    assert rules["sp_max"]["penalty_amount"] == 20
-    assert ledger_count(conn) == rows and bal(conn, "WIZ") == 0   # nothing charged until an admin confirms
+    assert ledger_count(conn) == rows and bal(conn, "WIZ") == 0   # an illegal roster is never fined (0013)
     # a swing pitcher raises the SP cap to 9
     conn.execute("update players set positions = 'SP,RP' where upid = 'test-ros-0'")
-    assert "sp_max" not in {v["rule"] for v in A.roster_check(conn, season=S, team="WIZ")["violations"]}
+    assert "sp_max" not in {v["rule"] for v in A.team_violations(conn, "WIZ", S)}
     # the system can't fine; an admin confirms, and a penalty may overdraw
     with pytest.raises(RuleError, match="confirmed by an admin"):
         A.penalty(conn, "WIZ", 20, rule="active_max", created_by="system", season=S)

@@ -285,12 +285,16 @@ def _counts(players):
 
 
 def _roster_warnings(conn, items, team, season):
+    """(violations after the trade, whether they block). catcher_min is left out, as in league.actions: fixing
+    it takes an add. A trade blocks when it would leave the roster over a maximum without making it less over
+    than it already is; validate() only enforces that in season, at accept and approve."""
     lim = _roster_limits(conn, season)
     if not lim:
-        return []
-    _, after = _roster_after(conn, items, team, season)
-    # catcher_min is a detection-only rule in league.actions (you may need to ADD a catcher), so it is not a trade warning
-    return [v for v in actions.roster_violations(after, lim) if v["rule"] != "catcher_min"]
+        return [], False
+    before, after = _roster_after(conn, items, team, season)
+    was = sum(v["over"] for v in actions.roster_violations(before, lim) if v["rule"] != "catcher_min")
+    found = [v for v in actions.roster_violations(after, lim) if v["rule"] != "catcher_min"]
+    return found, bool(found) and sum(v["over"] for v in found) >= was
 
 
 # ------------------------------------------------------------------ validate: the rules
@@ -354,9 +358,16 @@ def validate(conn, trade, stage, now=None, *, structure=False, except_trade_id=N
         _check_two_way(conn, items, r)
     if early:
         _check_offer_cap(conn, trade, r)
+    # Rosters have to stay legal in season (migration 0013). An offer can still be built and sent, since the
+    # other manager may be making room; it cannot be accepted or approved into an illegal roster.
+    enforce = stage in ("accept", "approve") and actions.window_is_open(conn, season, "SEASON", ts)
     for team in sorted({i["from_team"] for i in items} | {i["to_team"] for i in items}):
-        for v in _roster_warnings(conn, items, team, season):
-            r.warn("roster", f"{team}: {v['detail']}", team)
+        found, blocks = _roster_warnings(conn, items, team, season)
+        for v in found:
+            if enforce and blocks:
+                r.block("roster", f"{team}: {v['detail']}. Make room first.", team)
+            else:
+                r.warn("roster", f"{team}: {v['detail']}", team)
     return r
 
 
@@ -761,6 +772,8 @@ def _apply(conn, trade, by, ts):
             raise TradeError(f"{_name(conn, i['upid'])} has no contract row yet (rosters are still the shadow mirror), so he can't be traded.")
     for i in players:
         actions.transfer(conn, i["upid"], i["from_team"], i["to_team"], created_by=by, season=season, ref_id=tid, now=ts)
+    for team in sorted({i["from_team"] for i in players} | {i["to_team"] for i in players}):
+        actions._sync_team_violations(conn, team, season, ts)    # once the whole trade has landed, not per player
     for i in items:
         if i["kind"] == "pick":
             n = _exec(conn, "update draft_slots set team_abbr = %s where draft_id = %s and overall = %s and team_abbr = %s",

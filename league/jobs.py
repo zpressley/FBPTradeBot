@@ -347,8 +347,8 @@ def run_installments(conn, ctx) -> str:
 
 
 def run_roster_check(conn, ctx) -> str:
-    """Nightly roster check into the admin queue. Charges nothing (Spec 03 test 11)."""
-    return actions.reconcile_roster_queue(conn, season=ctx["season"], now=ctx["now"])["message"]
+    """Nightly roster check: opens, updates and clears roster_violations rows (migration 0013)."""
+    return actions.sync_roster_violations(conn, season=ctx["season"], now=ctx["now"])["message"]
 
 
 RUNNERS = {

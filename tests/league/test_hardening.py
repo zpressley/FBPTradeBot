@@ -278,7 +278,7 @@ def test_bc_upgrade_needs_the_finalization_window_and_dc_to_pc_does_not(conn):
 
 
 def test_window_admin_functions_validate(conn):
-    with pytest.raises(RuleError, match="must be one of"):
+    with pytest.raises(RuleError, match="not a calendar entry"):
         A.open_window(conn, S, "SPRING", utc(2020, 1, 1), utc(2021, 1, 1), "zach")
     with pytest.raises(RuleError, match="close after it opens"):
         A.open_window(conn, S, "TRADE", utc(2021, 1, 1), utc(2020, 1, 1), "zach")

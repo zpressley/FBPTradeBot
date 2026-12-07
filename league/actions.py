@@ -20,11 +20,12 @@ from __future__ import annotations
 
 import functools
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 ET = ZoneInfo("America/New_York")
 EVENT_SOURCE = "league_actions"
@@ -441,21 +442,115 @@ def _check_can_activate(conn, team, upid, season):
         raise RuleError(f"{new['name']} can't go active on {team}: " + "; ".join(v["detail"] for v in bad))
 
 
-@_atomic
-def roster_check(conn, *, season=None, team=None, now=None):
-    """Nightly in-season check. Returns violations with the penalty pre-filled; charges nothing.
+# ------------------------------------------------------------- roster legality
+# Rosters have to stay legal (Zach, 2026-11-28 and 2026-12-07; migration 0013). A move that would break a
+# maximum does not complete (_check_can_activate). When a roster goes illegal with no move by the manager
+# (a forced graduation, a reliever earning SP eligibility) and the regular season is on, a roster_violations
+# row opens, the team is told, and until it is fixed the team can only make roster moves that fix it. It has
+# until the next Monday; from then it is locked, lineups included. There are no fines.
 
-    An admin confirms each one through `penalty()`.
-    """
+MAX_RULES = ("active_max", "sp_max", "pitcher_max", "batter_max")
+
+
+def team_violations(conn, team, season=None) -> list[dict]:
+    """The roster rules `team` is breaking right now."""
     season = _season(conn, season)
-    lim = _limits(conn, season)
-    first = _price(conn, season, "roster_violation")
-    teams = [team] if team else [t["abbr"] for t in _all(conn, "select abbr from teams where active order by abbr")]
-    found = []
-    for abbr in teams:
-        for v in roster_violations(_active_players(conn, abbr, season), lim):
-            found.append({"team": abbr, **v, "penalty_amount": first})
-    return {"violations": found, "message": f"{len(found)} roster violation(s) found; nothing charged until an admin confirms."}
+    return roster_violations(_active_players(conn, team, season), _limits(conn, season))
+
+
+def _over_max(conn, team, season):
+    """How far `team` is over the roster maximums, added up. catcher_min is left out on purpose: fixing it
+    takes an add, which may first need a drop that reduces nothing by itself."""
+    return sum(v["over"] for v in team_violations(conn, team, season) if v["rule"] in MAX_RULES)
+
+
+def _next_monday(ts):
+    """12:00 AM ET on the Monday after `ts` (a Monday gets the following one)."""
+    local = ts.astimezone(ET)
+    return datetime.combine((local + timedelta(days=7 - local.weekday())).date(), time.min, tzinfo=ET)
+
+
+def _notify(conn, kind, team, payload):
+    """One row in the notifications outbox (0004). Nothing is sent from here."""
+    _exec(conn, "insert into notifications (kind, team_abbr, payload) values (%s, %s, %s)", (kind, team, Jsonb(payload)))
+
+
+def _sync_team_violations(conn, team, season, ts):
+    """Bring roster_violations in line with `team`'s roster as it is now: open a row (and tell the team) for a
+    rule newly broken, update one still broken, clear one that is fixed. Only while SEASON is open; outside
+    it every open row is cleared."""
+    found = team_violations(conn, team, season) if window_is_open(conn, season, "SEASON", ts) else []
+    still_open = {r["rule"]: r["id"] for r in _all(
+        conn, "select id, rule from roster_violations where season = %s and team_abbr = %s and cleared_at is null for update",
+        (season, team))}
+    opened = []
+    for v in found:
+        row_id = still_open.pop(v["rule"], None)
+        if row_id:
+            _exec(conn, "update roster_violations set over_by = %s, detail = %s, last_seen_at = %s where id = %s",
+                  (v["over"], v["detail"], ts, row_id))
+            continue
+        due = _next_monday(ts)
+        _exec(conn, """insert into roster_violations (season, team_abbr, rule, over_by, detail, opened_at, due_at, last_seen_at)
+                       values (%s, %s, %s, %s, %s, %s, %s, %s)""", (season, team, v["rule"], v["over"], v["detail"], ts, due, ts))
+        _notify(conn, "roster_illegal", team, {"season": season, "rule": v["rule"], "detail": v["detail"], "due_at": due.isoformat()})
+        opened.append(v["rule"])
+    for row_id in still_open.values():
+        _exec(conn, "update roster_violations set cleared_at = %s where id = %s", (ts, row_id))
+    return {"opened": opened, "standing": len(found) - len(opened), "cleared": len(still_open)}
+
+
+def _after_roster_move(conn, team, season, ts, before):
+    """Call at the end of a roster move, with _over_max() from before it. In season, a team that was over a
+    maximum must come out of the move less over than it went in, or the move is refused."""
+    if before and window_is_open(conn, season, "SEASON", ts):
+        still = [v for v in team_violations(conn, team, season) if v["rule"] in MAX_RULES]
+        if sum(v["over"] for v in still) >= before:
+            raise RuleError(f"{team}'s roster is illegal ({'; '.join(v['detail'] for v in still)}). "
+                            "Until that is fixed, the only roster moves allowed are ones that fix it.")
+    _sync_team_violations(conn, team, season, ts)
+
+
+@_atomic
+def sync_roster_violations(conn, *, season=None, now=None):
+    """Nightly: re-check every team (this is what catches a new SP eligibility). Safe to run twice."""
+    ts, season = _ts_season(conn, now, season)
+    total = {"opened": 0, "standing": 0, "cleared": 0}
+    for t in _all(conn, "select abbr from teams where active order by abbr"):
+        _lock(conn, t["abbr"])
+        r = _sync_team_violations(conn, t["abbr"], season, ts)
+        total["opened"] += len(r["opened"])
+        total["standing"] += r["standing"]
+        total["cleared"] += r["cleared"]
+    return {**total, "message": f"{total['opened']} roster rule(s) newly broken, {total['standing']} still broken, "
+                                f"{total['cleared']} fixed."}
+
+
+def roster_locked(conn, team, now, season=None) -> bool:
+    """True once an open violation is past its Monday deadline: no lineup changes until the roster is fixed."""
+    return _one(conn, """select 1 as x from roster_violations where team_abbr = %s and season = %s
+                          and cleared_at is null and due_at <= %s limit 1""", (team, _season(conn, season), _now(now))) is not None
+
+
+def roster_state(conn, team, *, season=None, now=None):
+    """For the website: the team's open violations, whether its deadline has passed, and for each broken
+    maximum the active players whose release would reduce it (the list the manager picks a drop from)."""
+    ts, season = _ts_season(conn, now, season)
+    rows = _all(conn, """select rule, over_by, detail, opened_at, due_at from roster_violations
+                          where team_abbr = %s and season = %s and cleared_at is null order by opened_at, rule""", (team, season))
+    if not rows:
+        return {"team": team, "legal": True, "locked": False, "violations": []}
+    players = [{**p, **classify(p["positions"], p["mlb_primary_position"], p.get("eligibility"))}
+               for p in _active_players(conn, team, season)]
+    counts = {"active_max": lambda p: True, "sp_max": lambda p: p["sp"], "pitcher_max": lambda p: p["pitcher"],
+              "batter_max": lambda p: not p["pitcher"]}
+    out = []
+    for r in rows:
+        counted = counts.get(r["rule"])
+        out.append({**r, "past_due": r["due_at"] <= ts,
+                    "candidates": sorted(({"upid": p["upid"], "name": p["name"], "positions": p["positions"]}
+                                          for p in players if counted and counted(p)), key=lambda c: c["name"])})
+    return {"team": team, "legal": False, "locked": any(v["past_due"] for v in out), "violations": out}
 
 
 # ---------------------------------------------------------------- prospects
@@ -659,6 +754,7 @@ def graduate(conn, upid, *, created_by, season=None, team=None, forced=False, sl
     if slot not in ("active", "na"):
         raise RuleError("a graduate goes to an active or NA slot")
     c = _locked_contract(conn, upid, team=team, kind="prospect")
+    before = _over_max(conn, c["team_abbr"], season)
     name = _player(conn, upid)["name"]
     if forced:
         lim = _one(conn, "select * from prospect_limits where season = %s", (season,))
@@ -680,6 +776,10 @@ def graduate(conn, upid, *, created_by, season=None, team=None, forced=False, sl
                          acquired_via="graduation", international_rookie=c["international_rookie"], valid_from=ts)
     _set_slot(conn, upid, slot, ts, season)
     _roster_changed(conn, c["team_abbr"], [upid], ts)
+    if forced:    # the one move that may leave a roster over: the team is told and has until Monday
+        _sync_team_violations(conn, c["team_abbr"], season, ts)
+    else:
+        _after_roster_move(conn, c["team_abbr"], season, ts, before)
     msg = f"{name} graduated from {c['prospect_type']} to a {tier} keeper contract ({slot} slot)."
     _event(conn, upid, "graduation", msg, team=c["team_abbr"], season=season, by=created_by, ts=ts, contract=tier)
     return {"contract_id": cid, "tier": tier, "message": msg}
@@ -876,6 +976,7 @@ def release(conn, upid, *, created_by, season=None, team=None, reason="released"
     if reason not in ("released", "not_kept"):
         raise RuleError("reason must be 'released' or 'not_kept'")
     c = _locked_contract(conn, upid, team=team)
+    before = _over_max(conn, c["team_abbr"], season)
     name = _player(conn, upid)["name"]
     halves = _halves(conn, upid)
     for row in _all(conn, "select id from contracts where upid = any(%s) and valid_to is null", (halves,)):
@@ -884,6 +985,7 @@ def release(conn, upid, *, created_by, season=None, team=None, reason="released"
         _exec(conn, "update players set carried_tier = %s where upid = any(%s)", (c["tier"], halves))
     _exec(conn, "delete from roster_slots where upid = any(%s)", (halves,))
     _roster_changed(conn, c["team_abbr"], halves, ts)
+    _after_roster_move(conn, c["team_abbr"], season, ts, before)
     carried = f" He keeps his {c['tier']} tier." if c["kind"] == "keeper" else ""
     msg = f"{c['team_abbr']} {reason.replace('_', ' ')} {name}.{carried}"
     _event(conn, upid, reason, msg, team=c["team_abbr"], season=season, by=created_by, ts=ts, contract=c["tier"] or c["prospect_type"])
@@ -903,6 +1005,7 @@ def acquire_free_agent(conn, upid, team, *, created_by, season=None, slot="activ
     _lock(conn, team)
     if slot not in SLOTS:
         raise RuleError(f"slot must be one of {SLOTS}")
+    before = _over_max(conn, team, season)
     halves = _halves(conn, upid)
     if _one(conn, "select 1 as x from contracts where upid = any(%s) and valid_to is null", (halves,)):
         raise RuleError(f"{p['name']} is owned and can't be added as a free agent")
@@ -917,6 +1020,7 @@ def acquire_free_agent(conn, upid, team, *, created_by, season=None, slot="activ
         _set_slot(conn, u, to, ts, season)
         if to == "optioned":
             _use_option(conn, new, u, season, ts, created_by)
+    _after_roster_move(conn, team, season, ts, before)
     msg = f"{team} added {p['name']} as a free agent at {tier}."
     _event(conn, upid, "free_agent_add", msg, team=team, season=season, by=created_by, ts=ts, contract=tier)
     return {"contract_id": cid, "tier": tier, "message": msg}
@@ -955,10 +1059,12 @@ def option_two_way(conn, upid, *, created_by, season=None, team=None, now=None):
     if slots.get(twin) == "optioned":
         raise RuleError(f"{_player(conn, twin)['name']} is already optioned, and one half of a two-way player "
                         "has to stay on the roster")
+    before = _over_max(conn, c["team_abbr"], season)
     used, cap = _use_option(conn, c["id"], upid, season, ts, created_by)
     _set_slot(conn, upid, "optioned", ts, season)
     if slots.get(upid) == "active":
         _roster_changed(conn, c["team_abbr"], [upid], ts)
+    _after_roster_move(conn, c["team_abbr"], season, ts, before)
     msg = f"{c['team_abbr']} optioned {name} ({used} of {cap} options used in {season})."
     _event(conn, upid, "two_way_option", msg, team=c["team_abbr"], season=season, by=created_by, ts=ts)
     return {"slot": "optioned", "options_used": used, "options_max": cap, "message": msg}
@@ -974,11 +1080,13 @@ def move_slot(conn, upid, slot, *, created_by, season=None, team=None, now=None)
     cur = _one(conn, "select slot from roster_slots where upid = %s", (upid,))
     if cur and cur["slot"] == slot:
         return {"slot": slot, "message": "already there"}
+    before = _over_max(conn, c["team_abbr"], season)
     if slot == "active":
         _check_can_activate(conn, c["team_abbr"], upid, season)
     _set_slot(conn, upid, slot, ts, season)
     if cur and cur["slot"] == "active":
         _roster_changed(conn, c["team_abbr"], [upid], ts)
+    _after_roster_move(conn, c["team_abbr"], season, ts, before)
     name = _player(conn, upid)["name"]
     msg = f"{name} moved to the {slot} slot."
     _event(conn, upid, "slot_move", msg, team=c["team_abbr"], season=season, by=created_by, ts=ts)
@@ -1471,96 +1579,3 @@ def refresh_prospect_status(conn, rows, *, season=None, now=None):
     if unmatched:
         msg += f" {len(unmatched)} MLB id(s) matched no player."
     return {"updated": updated, "new_debuts": new_debuts, "unmatched_mlb_ids": unmatched, "message": msg}
-
-
-@_atomic
-def reconcile_roster_queue(conn, *, season=None, now=None):
-    """Nightly: put every current roster violation in roster_violation_queue and close
-    the rows that have cleared. Charges nothing -- an admin calls
-    confirm_roster_violation, which is what writes the ledger (Spec 03 test 11).
-
-    Idempotent: a violation still standing updates its open row and bumps
-    nights_standing once per calendar day in ET, so running the job twice in one night
-    does not inflate the count.
-    """
-    ts, season = _ts_season(conn, now, season)
-    today = ts.astimezone(ET).date()
-    found = roster_check(conn, season=season, now=ts)["violations"]
-    seen = set()
-    opened, standing = 0, 0
-
-    for v in found:
-        seen.add((v["team"], v["rule"]))
-        row = _one(conn, """select id, last_seen_at, nights_standing from roster_violation_queue
-                             where season = %s and team_abbr = %s and rule = %s
-                               and cleared_at is null and confirmed_at is null and dismissed_at is null
-                             for update""", (season, v["team"], v["rule"]))
-        if row is None:
-            _exec(conn, """insert into roster_violation_queue
-                             (season, team_abbr, rule, over_by, detail, penalty_amount,
-                              nights_standing, first_seen_at, last_seen_at)
-                           values (%s, %s, %s, %s, %s, %s, 1, %s, %s)""",
-                  (season, v["team"], v["rule"], v["over"], v["detail"], v["penalty_amount"], ts, ts))
-            opened += 1
-        else:
-            same_day = row["last_seen_at"].astimezone(ET).date() == today
-            _exec(conn, """update roster_violation_queue
-                             set detail = %s, over_by = %s, last_seen_at = %s,
-                                 nights_standing = nights_standing + %s
-                           where id = %s""",
-                  (v["detail"], v["over"], ts, 0 if same_day else 1, row["id"]))
-            standing += 1
-
-    cleared = 0
-    for row in _all(conn, """select id, team_abbr, rule from roster_violation_queue
-                              where season = %s and cleared_at is null and confirmed_at is null
-                                and dismissed_at is null""", (season,)):
-        if (row["team_abbr"], row["rule"]) not in seen:
-            _exec(conn, "update roster_violation_queue set cleared_at = %s where id = %s", (ts, row["id"]))
-            cleared += 1
-
-    return {"opened": opened, "standing": standing, "cleared": cleared,
-            "message": (f"{opened} new violation(s), {standing} still standing, {cleared} cleared; "
-                        "nothing charged until an admin confirms.")}
-
-
-@_atomic
-def confirm_roster_violation(conn, queue_id, *, created_by, amount=None, now=None):
-    """An admin confirms a queued violation. This is the only path from the queue to the
-    ledger, and it goes through penalty(), which refuses created_by='system'.
-
-    `amount` overrides the pre-filled penalty_amount (the per-night escalation in
-    wb_prices.roster_violation_daily is NOT applied automatically -- see the open
-    question for Zach).
-    """
-    ts = _now(now)
-    row = _one(conn, """select * from roster_violation_queue where id = %s for update""", (queue_id,))
-    if row is None:
-        raise RuleError("no such roster violation in the queue")
-    if row["confirmed_at"] is not None:
-        raise RuleError("that violation was already confirmed")
-    if row["dismissed_at"] is not None or row["cleared_at"] is not None:
-        raise RuleError("that violation is no longer open")
-    charge = row["penalty_amount"] if amount is None else int(amount)
-    res = penalty(conn, row["team_abbr"], charge, rule=row["rule"], created_by=created_by,
-                  season=row["season"], dates=row["detail"], now=ts)
-    _exec(conn, """update roster_violation_queue
-                     set confirmed_at = %s, confirmed_by = %s, ledger_id = %s where id = %s""",
-          (ts, created_by, res["ledger_id"], queue_id))
-    return {"queue_id": queue_id, "ledger_id": res["ledger_id"], "charged": charge,
-            "message": res["message"]}
-
-
-@_atomic
-def dismiss_roster_violation(conn, queue_id, *, created_by, reason, now=None):
-    """An admin decides a queued violation should not be fined. Writes no ledger row."""
-    ts = _now(now)
-    if not reason:
-        raise RuleError("dismissing a violation needs a reason")
-    n = _exec(conn, """update roster_violation_queue
-                         set dismissed_at = %s, dismissed_by = %s, dismiss_reason = %s
-                       where id = %s and cleared_at is null and confirmed_at is null
-                         and dismissed_at is null""", (ts, created_by, reason, queue_id))
-    if n != 1:
-        raise RuleError("no open roster violation with that id")
-    return {"queue_id": queue_id, "message": f"Violation {queue_id} dismissed by {created_by}: {reason}"}

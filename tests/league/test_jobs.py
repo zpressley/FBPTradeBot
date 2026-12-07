@@ -9,19 +9,13 @@ tests/api/test_league_jobs.py and needs no database.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
-
-import pytest
+from datetime import date
 
 from league import actions as A
 from league import jobs
-from league.actions import RuleError
 from tests.league.test_actions import (
     S,
-    BY,
-    bal,
     contract,
-    ledger_count,
     mk_keeper,
     mk_prospect,
     utc,
@@ -40,19 +34,6 @@ def status_row(conn, upid):
         r = cur.fetchone()
     keys = "mlb_debut pa ip appearances age ab over_mlb over_fbp".split()
     return dict(zip(keys, r)) if r else None
-
-
-def queue_rows(conn, team=None):
-    with conn.cursor() as cur:
-        cur.execute("""select id, team_abbr, rule, over_by, nights_standing, penalty_amount,
-                              cleared_at, confirmed_at, dismissed_at, ledger_id
-                         from roster_violation_queue
-                        where %s::text is null or team_abbr = %s
-                        order by rule""", (team, team))
-        rows = cur.fetchall()
-    keys = ("id team rule over_by nights penalty cleared_at confirmed_at "
-            "dismissed_at ledger_id").split()
-    return [dict(zip(keys, r)) for r in rows]
 
 
 def over_27_active(conn, team="WIZ"):
@@ -140,117 +121,6 @@ def test_refresh_twice_with_the_same_rows_changes_nothing(conn):
     assert status_row(conn, "test-job-p4") == first
 
 
-# ------------------------------------------------------- roster violation queue
-
-def test_reconcile_queues_violations_and_charges_nothing(conn):
-    over_27_active(conn)
-    before = ledger_count(conn)
-
-    res = A.reconcile_roster_queue(conn, season=S, now=utc(2027, 5, 10))
-
-    rows = {r["rule"]: r for r in queue_rows(conn, "WIZ")}
-    assert set(rows) == {"active_max", "sp_max"}
-    assert rows["sp_max"]["penalty"] == 20          # pre-filled from wb_prices
-    assert rows["active_max"]["nights"] == 1
-    assert res["opened"] == 2
-    # Spec 03 test 11: nothing is charged until an admin confirms
-    assert ledger_count(conn) == before and bal(conn, "WIZ") == 0
-
-
-def test_reconcile_twice_in_one_night_is_one_row_and_one_night(conn):
-    over_27_active(conn)
-    A.reconcile_roster_queue(conn, season=S, now=utc(2027, 5, 10, 16))
-
-    res = A.reconcile_roster_queue(conn, season=S, now=utc(2027, 5, 10, 20))
-
-    rows = queue_rows(conn, "WIZ")
-    assert len(rows) == 2                           # not four
-    assert {r["nights"] for r in rows} == {1}       # same ET day, so no bump
-    assert res["opened"] == 0 and res["standing"] == 2
-
-
-def test_a_violation_standing_three_nights_is_one_row(conn):
-    over_27_active(conn)
-    for day in (10, 11, 12):
-        A.reconcile_roster_queue(conn, season=S, now=utc(2027, 5, day, 16))
-
-    rows = {r["rule"]: r for r in queue_rows(conn, "WIZ")}
-    assert len(rows) == 2
-    assert rows["active_max"]["nights"] == 3
-    assert ledger_count(conn, "WIZ") == 0
-
-
-def test_a_cleared_violation_is_closed(conn):
-    over_27_active(conn)
-    A.reconcile_roster_queue(conn, season=S, now=utc(2027, 5, 10))
-    # a swing pitcher raises the SP cap, so sp_max clears while active_max stands
-    conn.execute("update players set positions = 'SP,RP' where upid = 'test-job-ros-0'")
-
-    res = A.reconcile_roster_queue(conn, season=S, now=utc(2027, 5, 11))
-
-    rows = {r["rule"]: r for r in queue_rows(conn, "WIZ")}
-    assert rows["sp_max"]["cleared_at"] is not None
-    assert rows["active_max"]["cleared_at"] is None
-    assert res["cleared"] == 1
-
-
-def test_confirming_charges_through_penalty_and_records_the_ledger_row(conn):
-    over_27_active(conn)
-    A.reconcile_roster_queue(conn, season=S, now=utc(2027, 5, 10))
-    qid = {r["rule"]: r for r in queue_rows(conn, "WIZ")}["active_max"]["id"]
-
-    res = A.confirm_roster_violation(conn, qid, created_by="zach", now=utc(2027, 5, 10))
-
-    assert res["charged"] == 20
-    assert bal(conn, "WIZ") == -20            # a penalty may overdraw
-    row = {r["id"]: r for r in queue_rows(conn, "WIZ")}[qid]
-    assert row["confirmed_at"] is not None and row["ledger_id"] == res["ledger_id"]
-
-
-def test_confirming_twice_is_refused(conn):
-    over_27_active(conn)
-    A.reconcile_roster_queue(conn, season=S, now=utc(2027, 5, 10))
-    qid = {r["rule"]: r for r in queue_rows(conn, "WIZ")}["active_max"]["id"]
-    A.confirm_roster_violation(conn, qid, created_by="zach", now=utc(2027, 5, 10))
-
-    with pytest.raises(RuleError, match="already confirmed"):
-        A.confirm_roster_violation(conn, qid, created_by="zach", now=utc(2027, 5, 10))
-
-
-def test_the_system_cannot_confirm_a_violation(conn):
-    """penalty() refuses created_by='system', and the queue must not route around it."""
-    over_27_active(conn)
-    A.reconcile_roster_queue(conn, season=S, now=utc(2027, 5, 10))
-    qid = {r["rule"]: r for r in queue_rows(conn, "WIZ")}["active_max"]["id"]
-
-    with pytest.raises(RuleError, match="confirmed by an admin"):
-        A.confirm_roster_violation(conn, qid, created_by="system", now=utc(2027, 5, 10))
-
-
-def test_dismissing_writes_no_ledger_row(conn):
-    over_27_active(conn)
-    A.reconcile_roster_queue(conn, season=S, now=utc(2027, 5, 10))
-    qid = {r["rule"]: r for r in queue_rows(conn, "WIZ")}["sp_max"]["id"]
-    before = ledger_count(conn)
-
-    A.dismiss_roster_violation(conn, qid, created_by="zach", reason="swing pitcher on the IL")
-
-    row = {r["id"]: r for r in queue_rows(conn, "WIZ")}[qid]
-    assert row["dismissed_at"] is not None and row["ledger_id"] is None
-    assert ledger_count(conn) == before
-    with pytest.raises(RuleError, match="no open roster violation"):
-        A.dismiss_roster_violation(conn, qid, created_by="zach", reason="again")
-
-
-def test_dismissing_needs_a_reason(conn):
-    over_27_active(conn)
-    A.reconcile_roster_queue(conn, season=S, now=utc(2027, 5, 10))
-    qid = queue_rows(conn, "WIZ")[0]["id"]
-
-    with pytest.raises(RuleError, match="needs a reason"):
-        A.dismiss_roster_violation(conn, qid, created_by="zach", reason="")
-
-
 # --------------------------------------------------- installment ordering guard
 
 def test_the_kap_installment_waits_for_the_pad_rollover(conn):
@@ -279,15 +149,18 @@ def test_installments_report_apa_and_ptda_as_unscheduled(conn):
 
 def test_the_roster_check_job_records_its_run(conn):
     over_27_active(conn)
+    A.open_window(conn, S, "SEASON", utc(2027, 3, 25), utc(2027, 9, 14), "WAR")   # rosters are only tracked in season
     now = utc(2027, 5, 10, 16)   # noon ET, past NIGHTLY_AFTER_HOUR_ET
 
     report = jobs.run_due_jobs(conn, now=now, season=S, only=[jobs.JOB_ROSTER_CHECK])
 
     assert report[jobs.JOB_ROSTER_CHECK]["ran"] is True
-    assert "nothing charged" in report[jobs.JOB_ROSTER_CHECK]["message"]
+    assert "newly broken" in report[jobs.JOB_ROSTER_CHECK]["message"]
     row = jobs.job_row(conn, jobs.JOB_ROSTER_CHECK)
     assert row["consecutive_failures"] == 0 and row["last_success_at"] == now
-    assert len(queue_rows(conn, "WIZ")) == 2
+    open_rules = conn.execute("""select rule from roster_violations where team_abbr = 'WIZ' and cleared_at is null
+                                  order by rule""").fetchall()
+    assert open_rules == [("active_max",), ("sp_max",)]
 
 
 def test_the_roster_check_job_is_not_due_twice_the_same_day(conn):

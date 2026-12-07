@@ -278,6 +278,9 @@ def save_lineup(conn, team, game_date, lineup, version, set_by, now):
     conflict = None
     with conn.transaction():
         _lock_team(conn, team)
+        if actions.roster_locked(conn, team, now, season=game_date.year):
+            raise LineupError(f"{team}'s roster is illegal and its Monday deadline has passed. Fix the roster "
+                              "before changing a lineup.")
         today = _today(now)
         future = int(_setting(conn, "lineup_future_days"))
         if game_date < today or game_date > today + timedelta(days=future):
