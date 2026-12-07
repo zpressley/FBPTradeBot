@@ -40,7 +40,6 @@ SPEND_KINDS = ("prospect_contract", "prospect_upgrade", "debut_fee", "draft_slot
                "keeper_salary", "auction_win", "trade_out", "rollover_forfeit")
 CREDIT_KINDS = ("installment", "finish_reward", "rollover_in", "buyin_refund", "trade_in",
                 "penalty_credit", "draft_award", "opening_balance")
-WINDOWS = ("PAD", "KAP", "BC_FINALIZATION", "TRADE")
 
 
 class RuleError(Exception):
@@ -280,9 +279,9 @@ def _current_phase(conn, season, ts):
 
 @_atomic
 def open_window(conn, season, window, opens_at, closes_at, by):
-    """Admin: open (or re-time) a league window."""
-    if window not in WINDOWS:
-        raise RuleError(f"window must be one of {WINDOWS}")
+    """Admin: set (or re-time) a calendar entry. The names are the rows of league_window_types."""
+    if not _one(conn, "select 1 as x from league_window_types where window_name = %s", (window,)):
+        raise RuleError(f"{window!r} is not a calendar entry")
     if not by or by == "system":
         raise RuleError("a window is opened by a named admin")
     if closes_at <= opens_at:
@@ -295,6 +294,14 @@ def open_window(conn, season, window, opens_at, closes_at, by):
     msg = f"{window} window for {season} open from {opens_at} to {closes_at} (by {by})."
     _event(conn, None, "window_open", msg, team=None, season=season, by=by, ts=_now(None))
     return {"message": msg}
+
+
+def league_calendar(conn, season):
+    """Every calendar entry for the admin page and the public dates page, set or not, in display order."""
+    return _all(conn, """select t.window_name, t.label, t.effect, w.opens_at, w.closes_at, w.opened_by
+                           from league_window_types t
+                           left join league_windows w on w.window_name = t.window_name and w.season = %s
+                          order by t.sort_order""", (season,))
 
 
 @_atomic

@@ -235,8 +235,14 @@ def run_graduation(conn, ctx) -> str:
                            join players pl on pl.upid = c.upid
                           where c.valid_to is null and c.kind = 'prospect'
                           order by c.upid""")
-    break_day = ctx.get("all_star_break_start")
-    at_break = bool(break_day and now.astimezone(ET).date() >= break_day)
+    # The calendar's ALL_STAR_BREAK entry decides, and only while it is open: a prospect who goes over a
+    # limit after the break stays a prospect for the rest of the year (Art. III s05.2.1). With no
+    # calendar entry the date from config/season_dates.json is used, as before.
+    if _one(conn, "select 1 as x from league_windows where season = %s and window_name = 'ALL_STAR_BREAK'", (season,)):
+        at_break = actions.window_is_open(conn, season, "ALL_STAR_BREAK", now)
+    else:
+        break_day = ctx.get("all_star_break_start")
+        at_break = bool(break_day and now.astimezone(ET).date() >= break_day)
 
     queued, graduated = 0, []
     for r in rows:
@@ -306,21 +312,16 @@ def _rollover_pending(conn, season, to_phase):
 def run_installments(conn, ctx) -> str:
     """Credit an installment once its date has arrived.
 
-    PAD and KAP are credited when their league_windows row OPENS -- the simplest reading
-    of the spec's "on their calendar dates", and flagged for Zach to confirm since it
-    decides when managers actually see the money.
-
-    APA and PTDA have amounts in wb_installments but no date anywhere: league_windows
-    only knows PAD, KAP, BC_FINALIZATION and TRADE, and no config file carries one. They
-    are reported as unscheduled rather than guessed at.
+    Each installment is credited when its calendar entry (league_windows) OPENS. An
+    installment with no entry yet is reported as unscheduled, never guessed at.
     """
     season, now = ctx["season"], ctx["now"]
     credited, unscheduled, waiting = [], [], []
-    for installment in ("PAD", "KAP"):
+    for installment in ("PAD", "KAP", "APA", "PTDA"):
         w = _one(conn, """select opens_at from league_windows
                            where season = %s and window_name = %s""", (season, installment))
         if not w:
-            unscheduled.append(f"{installment} (no window row)")
+            unscheduled.append(f"{installment} (not on the calendar)")
             continue
         if now < w["opens_at"]:
             continue
@@ -336,13 +337,13 @@ def run_installments(conn, ctx) -> str:
         res = actions.credit_installment(conn, season, installment)
         if any(t["amount"] or t["reward"] for t in res["teams"]):
             credited.append(res["message"])
-    for installment in ("APA", "PTDA"):
-        unscheduled.append(f"{installment} (no date defined -- needs Zach)")
 
     msg = "; ".join(credited) if credited else "nothing to credit."
     if waiting:
         msg += f" Held back: {', '.join(waiting)}."
-    return f"{msg} Unscheduled: {', '.join(unscheduled)}."
+    if unscheduled:
+        msg += f" Unscheduled: {', '.join(unscheduled)}."
+    return msg
 
 
 def run_roster_check(conn, ctx) -> str:

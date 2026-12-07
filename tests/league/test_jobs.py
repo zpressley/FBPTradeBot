@@ -269,11 +269,10 @@ def test_once_the_pad_rollover_has_run_the_kap_installment_is_released(conn):
 
 
 def test_installments_report_apa_and_ptda_as_unscheduled(conn):
-    """They have amounts in wb_installments but no date anywhere -- open question for
-    Zach. The job must say so, not invent one."""
+    """Until an admin puts them on the calendar the job must say so, not invent a date."""
     out = jobs.run_installments(conn, {"season": S, "now": utc(2027, 5, 10, 16)})
 
-    assert "APA (no date defined" in out and "PTDA (no date defined" in out
+    assert "APA (not on the calendar)" in out and "PTDA (not on the calendar)" in out
 
 
 # ------------------------------------------------------- through the dispatcher
