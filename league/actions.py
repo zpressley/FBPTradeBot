@@ -1308,6 +1308,20 @@ def _season_rollover_applied(conn, team, season):
                           and ref_type = 'rollover' and ref_id = %s""", (team, _season_rollover_ref(season, "PAD"))) is not None
 
 
+def season_rollover_state(conn, team, season=None):
+    """For the website's rollover step: what the team has left, the cap into each installment, what it has
+    declared so far, and whether the rollover has already been applied (after which nothing can change)."""
+    season = _season(conn, season)
+    _team(conn, team)
+    caps = _season_rollover_caps(conn, season)
+    declared = {r["to_phase"]: r["amount"] for r in _all(
+        conn, "select to_phase, amount from wb_rollover_declarations where season = %s and team_abbr = %s", (season, team))}
+    return {"team": team, "season": season, "balance": balance(conn, team),
+            "applied": _season_rollover_applied(conn, team, season),
+            "phases": [{"phase": ph, "cap": caps[ph], "declared": declared.get(ph)}
+                       for ph in SEASON_ROLLOVER_PHASES if ph in caps]}
+
+
 @_atomic
 def declare_season_rollover(conn, team, amounts, *, created_by, season=None):
     """Preseason: how much of last season's leftover WizBucks `team` carries into each installment.

@@ -64,6 +64,7 @@ from api_manager_players import (
     set_manager_players_commit_fn,
 )
 from api_client_log import router as client_log_router
+from api_league import router as league_router
 from commands.auction import set_auction_commit_fn
 from data_lock import DATA_LOCK
 
@@ -807,6 +808,13 @@ async def setup_hook():
         print(f"   ✅ Loaded: commands.league_jobs")
     except Exception as exc:
         print(f"   ⚠️ Failed to load league jobs: {exc}")
+
+    # The notifications outbox sender (does nothing unless FBP_LEAGUE_DB is on)
+    try:
+        await bot.load_extension("commands.notifications")
+        print(f"   ✅ Loaded: commands.notifications")
+    except Exception as exc:
+        print(f"   ⚠️ Failed to load notifications: {exc}")
     
     print("🔄 Syncing slash commands...")
     try:
@@ -867,6 +875,8 @@ app.include_router(upid_router)
 app.include_router(manager_players_router)
 # Browser (fbp-hub) client-error logging — see api_client_log.py
 app.include_router(client_log_router)
+# 2027 league settings and roster legality (every route answers 503 unless FBP_LEAGUE_DB is on)
+app.include_router(league_router)
 
 
 # Health check

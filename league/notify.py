@@ -1,0 +1,62 @@
+"""The sender's half of the notifications outbox (Spec 04, "Discord"; migration 0004).
+
+Actions queue rows in `notifications` inside their own transaction and send nothing. This module
+decides which rows are due and what each one says; `commands/notifications.py` is the thin cog that
+hands the text to Discord and reports back. A row is marked sent only after Discord accepts it, a
+failure retries with backoff, and after MAX_ATTEMPTS the row is left for an admin to look at.
+
+Only the kinds with a template below are sent. Rows of other kinds (the draft's and the trade
+portal's) wait in the outbox until their own templates are written.
+"""
+
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from psycopg.rows import dict_row
+
+ET = ZoneInfo("America/New_York")
+SITE = "https://www.pantheonleagues.com"
+MAX_ATTEMPTS = 5
+
+
+def _rule_change(p):
+    return (f"**League rule change**\n{p['label']} is now **{p['new_value']}** (was {p['old_value']}).\n"
+            f"Why: {p['reason']}\n{SITE}/")
+
+
+def _roster_illegal(p):
+    due = datetime.fromisoformat(p["due_at"]).astimezone(ET)
+    due_text = f"{due:%A, %B} {due.day} at {due:%I:%M %p} ET".replace(" 0", " ")
+    return (f"**Your roster is over a limit**: {p['detail']}.\n"
+            f"You have until {due_text} to fix it. Until then the only roster moves you can make are ones "
+            "that fix it. After that your roster and lineup are locked until you drop a player.\n"
+            f"{SITE}/dashboard.html")
+
+
+TEMPLATES = {"rule_change": _rule_change, "roster_illegal": _roster_illegal}
+
+
+def due(conn, now, limit=25):
+    """Unsent rows this module can send, oldest first: [{'id', 'team', 'discord_id', 'text'}]."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute("""select n.id, n.kind, n.team_abbr, n.payload, t.discord_id
+                         from notifications n left join teams t on t.abbr = n.team_abbr
+                        where n.sent_at is null and n.kind = any(%s) and n.attempts < %s
+                          and (n.next_attempt_at is null or n.next_attempt_at <= %s)
+                        order by n.id limit %s""", (list(TEMPLATES), MAX_ATTEMPTS, now, limit))
+        rows = cur.fetchall()
+    return [{"id": r["id"], "team": r["team_abbr"], "discord_id": r["discord_id"],
+             "text": TEMPLATES[r["kind"]](r["payload"])} for r in rows]
+
+
+def mark_sent(conn, notification_id, now):
+    conn.execute("update notifications set sent_at = %s, last_error = null where id = %s", (now, notification_id))
+
+
+def mark_failed(conn, notification_id, error, now):
+    """Record a failed send and when to try again (2, 4, 8, 16 minutes). True when that was the last try."""
+    row = conn.execute("""update notifications
+                             set attempts = attempts + 1, last_error = %s,
+                                 next_attempt_at = %s + make_interval(mins => (2 ^ (attempts + 1))::int)
+                           where id = %s returning attempts""", (str(error)[:500], now, notification_id)).fetchone()
+    return row[0] >= MAX_ATTEMPTS

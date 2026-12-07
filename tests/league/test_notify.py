@@ -1,0 +1,51 @@
+"""The outbox sender's decisions (league/notify.py): what is due, what it says, and the retry rule.
+No Discord. Needs the local Postgres via DATABASE_URL; every test rolls back.
+"""
+
+from datetime import timedelta
+
+from psycopg.types.json import Jsonb
+
+from league import notify
+from tests.league.test_actions import utc
+
+NOW = utc(2027, 5, 11)
+RULE = {"rule_change_id": 1, "label": "SP maximum, 2027", "old_value": 8, "new_value": 7, "reason": "More relievers"}
+ILLEGAL = {"season": 2027, "rule": "sp_max", "detail": "9 SP, max 8", "due_at": "2027-05-17T00:00:00-04:00"}
+
+
+def queue(conn, kind, team, payload):
+    return conn.execute("insert into notifications (kind, team_abbr, payload) values (%s, %s, %s) returning id",
+                        (kind, team, Jsonb(payload))).fetchone()[0]
+
+
+def test_due_rows_carry_the_discord_id_and_the_text(conn):
+    conn.execute("update teams set discord_id = '111' where abbr = 'WAR'")
+    a = queue(conn, "rule_change", "WAR", RULE)
+    b = queue(conn, "roster_illegal", "WAR", ILLEGAL)
+    queue(conn, "on_clock", "WAR", {"pick": "3.03"})                # the draft's: no template here, left alone
+    rows = notify.due(conn, NOW)
+    assert [(r["id"], r["team"], r["discord_id"]) for r in rows] == [(a, "WAR", "111"), (b, "WAR", "111")]
+    assert "SP maximum, 2027 is now **7** (was 8)" in rows[0]["text"] and "More relievers" in rows[0]["text"]
+    assert "9 SP, max 8" in rows[1]["text"]
+    assert "until Monday, May 17 at 12:00 AM ET" in rows[1]["text"]
+    assert rows[1]["text"].endswith("/dashboard.html")
+
+
+def test_a_sent_row_is_not_sent_again(conn):
+    a = queue(conn, "rule_change", "WAR", RULE)
+    notify.mark_sent(conn, a, NOW)
+    assert notify.due(conn, NOW) == []
+
+
+def test_a_failure_backs_off_and_gives_up_after_five(conn):
+    a = queue(conn, "rule_change", "WAR", RULE)
+    assert notify.mark_failed(conn, a, "Cannot send messages to this user", NOW) is False
+    assert notify.due(conn, NOW + timedelta(minutes=1)) == []        # first retry is two minutes out
+    assert [r["id"] for r in notify.due(conn, NOW + timedelta(minutes=2))] == [a]
+    for _ in range(3):
+        assert notify.mark_failed(conn, a, "x", NOW) is False
+    assert notify.mark_failed(conn, a, "x", NOW) is True             # the fifth: tell the admins
+    assert notify.due(conn, NOW + timedelta(days=30)) == []
+    attempts, err = conn.execute("select attempts, last_error from notifications where id = %s", (a,)).fetchone()
+    assert (attempts, err) == (5, "x")
