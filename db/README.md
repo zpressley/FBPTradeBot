@@ -189,3 +189,35 @@ Constitution Art. I s02.2 and Art. IV s02.3.1: leftover WizBucks carry into the 
 - **Defaults to confirm with Zach:** a team that declared nothing carries the most the caps allow, PAD first, then KAP, then APA. If the balance fell after the declaration, the shares are honoured in that same order until the money runs out.
 - No route or page calls `declare_season_rollover` yet.
 - Tests: `python -m pytest tests/league/test_season_rollover.py -q`.
+
+## The league calendar (`0012_league_calendar.sql`)
+
+`league_windows` is the one calendar. `league_window_types` lists the entries it accepts (PAD, BC_FINALIZATION, KAP, TRADE, APA, SEASON, ALL_STAR_BREAK, PTDA) with the label and the effect the admin page shows. Admins set entries from the website's admin portal (`PUT /api/league/calendar/{window}`); nothing is derived automatically.
+
+- The APA and PTDA installments are credited when their entry opens. Until an admin sets one, the job reports it as not on the calendar and pays nothing.
+- Forced graduations run while ALL_STAR_BREAK is open. If the calendar has no such entry the job still falls back to `config/season_dates.json`.
+- SEASON is what turns week-to-week roster enforcement on (0013).
+
+## Rosters stay legal (`0013_roster_legality.sql`)
+
+Replaces 0008's `roster_violation_queue` and the two roster-penalty prices. There are no roster fines.
+
+- A move that would break a roster maximum does not complete. A trade that would leave a party over a limit can be offered but not accepted or approved while SEASON is open.
+- A roster can still go over with no move by the manager: a forced graduation, a reliever earning SP eligibility, an admin lowering a limit. That opens a `roster_violations` row and queues a `roster_illegal` DM. The deadline (`due_at`) is 12:00 AM ET on the next Monday.
+- Until it is fixed the team can only make roster moves that reduce the overage. From the deadline on, the team is locked: no lineup changes either, until it drops someone. `actions.roster_state` gives the website the list of players to choose from; after a forced graduation that list includes the graduate.
+- `catcher_min` is tracked and locks after the deadline, but it does not restrict which moves a team can make.
+- Not enforced here: a player sitting in an IL or NA slot he no longer qualifies for.
+
+## Rule changes (`0014_rule_changes.sql`)
+
+The rules are rows in `roster_limits`, `prospect_limits`, `wb_prices`, `wb_installments`, `wb_rollover_caps`, `wb_finish_rewards` and `contract_tiers`. A trigger on each refuses any update or delete unless an approved rule change is applying it. Inserts stay open so a migration can seed a new season; a migration that has to correct a value sets `fbp.rule_change` itself.
+
+- One admin proposes (`actions.propose_rule_change`), a different admin approves (`actions.decide_rule_change`). A check constraint refuses an approval by the proposer. The proposer can withdraw.
+- Approval writes the new value, queues a `rule_change` DM to every active team, and the website shows it on the home page for seven days.
+- Approving a change to `roster_limits` re-checks every roster at once, so a team put over a lowered limit is told then and gets the usual Monday.
+
+## Outbox sender and league routes
+
+- `league/notify.py` and `commands/notifications.py` send `rule_change` and `roster_illegal` rows as Discord DMs: sent once, retried at 2, 4, 8 and 16 minutes, and after five failures the admin log channel is told. Other kinds (the draft's, the trade portal's) wait until their templates are written.
+- `api_league.py` is the website's API for the calendar, the rules, the roster prompt and the season rollover. Team identity is `X-FBP-Team`, set by the Cloudflare Worker from a verified Discord login. Admin is `teams.role = 'admin'`.
+- All of it is off unless `FBP_LEAGUE_DB` is on.

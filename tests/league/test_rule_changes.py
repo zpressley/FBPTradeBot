@@ -148,3 +148,14 @@ def test_a_stale_proposal_is_not_applied(conn):
     conn.execute("set local fbp.rule_change = 'off'")
     with pytest.raises(RuleError, match="is 9 now, not the 8"):
         A.decide_rule_change(conn, cid, True, decided_by="WIZ", now=NOW)
+
+
+def test_lowering_a_roster_limit_in_season_starts_the_clock_for_teams_now_over_it(conn):
+    from tests.league.test_roster_legality import DUE, open_rows, roster
+
+    A.open_window(conn, S, "SEASON", utc(2027, 3, 25), utc(2027, 9, 14), "WAR")
+    roster(conn, "HAM")                                                        # 8 SP: legal at 8
+    A.decide_rule_change(conn, propose(conn), True, decided_by="WIZ", now=NOW)   # SP maximum 8 -> 7
+    assert open_rows(conn, "HAM") == [("sp_max", 1, DUE)]
+    kinds = [r[0] for r in conn.execute("select kind from notifications where team_abbr = 'HAM' order by id").fetchall()]
+    assert kinds == ["rule_change", "roster_illegal"]

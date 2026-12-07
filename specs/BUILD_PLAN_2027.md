@@ -91,3 +91,27 @@ Found while building:
 
 - `scripts/db/reconcile.py` had a backslash inside an f-string expression, a syntax error before Python 3.12. The workflows run 3.10, so the daily reconcile step could not have started. Fixed.
 - Two tests in `tests/league/test_jobs.py` (`test_reconcile_queues_violations_and_charges_nothing`, `test_reconcile_twice_in_one_night_is_one_row_and_one_night`) fail on a freshly imported database, before and after this work: they expect 2 queued violations and get 13, because every team with no catcher on its (empty, pre-cutover) roster gets a `catcher_min` row. Left alone, since the queue itself is in question.
+
+## Answers, 2026-12-07
+
+From Zach. These supersede the 11-28 notes on **15**, **20** and **12** above.
+
+- **Roster legality. Built** as `0013_roster_legality.sql`; see `db/README.md`. Zach: prevent the move first. When a roster goes illegal anyway, tell the team; it can make no other roster move until it is fixed; it has until the next Monday ("if it happens on a Sunday they have to make the drop by Monday; on a Tuesday they have the rest of the week"); it can't go into a second week illegal, and the website makes the manager choose who to drop. After a forced graduation the manager picks a drop to keep the graduate, or drops the graduate.
+- **Rule changes. Built** as `0014_rule_changes.sql`. Second admin required. The banner goes on the home page, stays a week and can be dismissed; every manager gets a Discord DM.
+- **20, the calendar. Built** as `0012_league_calendar.sql` plus the League Calendar tab in the admin portal.
+- **6, the rollover step.** The website page is built (dashboard card). Still Zach's to confirm: a team that declares nothing carries the most the caps allow.
+- **12.** At cutover every keeper is active. IL and NA are set after the keeper draft; managers set those and then add free agents.
+
+Spec lines these rulings contradict, for Zach to edit:
+
+- Spec 03: the nightly violation queue and its pre-filled penalty (replaced by 0013), and the two `roster_violation` prices (deleted).
+- Spec 05: "roster limits warn and do not block" (rules table and test 6). In season they block at accept and approve.
+- Constitution Art. V s06.1, wherever it describes roster penalties.
+
+Open after this build:
+
+- A manager who never answers the prompt stays locked indefinitely. Nothing drops a player for him.
+- The Cloudflare Worker has to be redeployed from `fbp-hub/docs/cloudflare_worker/worker.js` before the website can reach the new routes.
+- The existing `/api/admin/*` Worker routes forward no identity and accept `dev_token_` logins. The new league routes do not, but the old ones should be moved to the same check.
+- `fbp_db.auction_calendar()` and `_il_ineligible_until` still read dates from `config/season_dates.json`.
+

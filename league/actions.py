@@ -1758,6 +1758,9 @@ def decide_rule_change(conn, change_id, approve, *, decided_by, now=None):
         _notify(conn, "rule_change", t["abbr"], {"rule_change_id": change_id, "label": c["label"],
                                                  "old_value": _plain(c["old_value"]), "new_value": _plain(c["new_value"]),
                                                  "reason": c["reason"]})
+    if table == "roster_limits":
+        # a lowered limit can put rosters over it: those teams are told now and get the usual Monday
+        sync_roster_violations(conn, season=key["season"], now=ts)
     return {"id": change_id, "status": "approved", "message": msg}
 
 
