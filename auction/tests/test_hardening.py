@@ -33,6 +33,11 @@ def in_rollback(conn, fn):
     return out[0]
 
 
+def as_rule_change(conn):
+    """Rules tables only change through an approved rule change (0014); a test that edits one says so."""
+    conn.execute("set local fbp.rule_change = 'on'")
+
+
 def plain_team(world):
     return next(t for t in world.active if t != ADMIN and not world.conn.execute(
         "select role = 'admin' from teams where abbr = %s", (t,)).fetchone()[0])
@@ -54,6 +59,7 @@ def test_a1_prices_come_from_wb_prices(world):
     world.fund(a, 100)
 
     def raised_min_ob():
+        as_rule_change(world.conn)
         world.conn.execute("update wb_prices set amount = 20 where season = 2027 and item = 'auction_min_ob'")
         with pytest.raises(BidError, match=r"at least \$20"):
             service.place_bid(world.conn, a, world.upids[0], "OB", 15, "web", MON_4PM, CAL, world.source())
@@ -63,6 +69,7 @@ def test_a1_prices_come_from_wb_prices(world):
     def raised_min_raise():
         service.place_bid(world.conn, a, world.upids[0], "OB", 10, "web", MON_4PM, CAL, world.source())
         world.fund(world.teams[1], 100)
+        as_rule_change(world.conn)
         world.conn.execute("update wb_prices set amount = 8 where season = 2027 and item = 'auction_min_raise'")
         with pytest.raises(BidError, match="at least \\$8 above"):
             service.place_bid(world.conn, world.teams[1], world.upids[0], "CB", 15, "web", WED_NOON, CAL)
@@ -76,6 +83,7 @@ def test_a1_missing_price_row_is_a_clear_error(world, item):
     world.fund(a, 100)
 
     def go():
+        as_rule_change(world.conn)
         world.conn.execute("delete from wb_prices where season = 2027 and item = %s", (item,))
         with pytest.raises(BidError, match=item):
             service.place_bid(world.conn, a, world.upids[0], "OB", 10, "web", MON_4PM, CAL, world.source())

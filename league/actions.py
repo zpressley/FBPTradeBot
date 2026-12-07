@@ -24,6 +24,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import psycopg
+from psycopg import sql
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
@@ -45,6 +46,10 @@ CREDIT_KINDS = ("installment", "finish_reward", "rollover_in", "buyin_refund", "
 
 class RuleError(Exception):
     """A league rule stopped the action. The message is safe to show a manager."""
+
+
+class NotAdmin(RuleError):
+    """The action is for admins and the team asking is not one."""
 
 
 # ------------------------------------------------------------------ roster-change hooks
@@ -1579,3 +1584,173 @@ def refresh_prospect_status(conn, rows, *, season=None, now=None):
     if unmatched:
         msg += f" {len(unmatched)} MLB id(s) matched no player."
     return {"updated": updated, "new_debuts": new_debuts, "unmatched_mlb_ids": unmatched, "message": msg}
+
+
+# ================================================================ admins
+def require_admin(conn, team):
+    """Admins are the teams whose role is 'admin' (config/managers.json). NotAdmin otherwise."""
+    row = _one(conn, "select role from teams where abbr = %s and active", (team,))
+    if not row or row["role"] != "admin":
+        raise NotAdmin(f"{team} is not an admin")
+
+
+# =========================================================== rule changes
+# League rules are rows in the tables below. A rule changes only when one admin proposes it and a different
+# admin approves it; approval tells every team (migration 0014, which also stops any other kind of edit).
+
+#: table -> (key columns, value columns, group shown on the admin page)
+RULE_TABLES = {
+    "roster_limits":     (("season",), ("active_max", "sp_max", "sp_max_with_swing", "pitcher_max", "batter_max",
+                                        "catcher_min", "il_max", "na_max", "two_way_options_max", "dc_slot_max"),
+                          "Roster limits"),
+    "prospect_limits":   (("season",), ("pa", "ip", "appearances", "age"), "Prospect limits"),
+    "wb_prices":         (("season", "item"), ("amount",), "Prices"),
+    "wb_installments":   (("season", "installment", "bracket"), ("amount",), "Installments"),
+    "wb_rollover_caps":  (("season", "from_phase", "to_phase"), ("cap",), "Rollover caps"),
+    "wb_finish_rewards": (("season", "installment", "final_rank"), ("amount",), "Finish rewards"),
+    "contract_tiers":    (("tier",), ("keeper_cost", "il_discount"), "Keeper contracts"),
+}
+
+_RULE_LABELS = {
+    "active_max": "Active roster spots", "sp_max": "SP maximum", "sp_max_with_swing": "SP maximum with an SP/RP",
+    "pitcher_max": "Pitcher maximum", "batter_max": "Batter maximum", "catcher_min": "Catcher minimum",
+    "il_max": "IL spots", "na_max": "NA spots", "two_way_options_max": "Two-way options per half",
+    "dc_slot_max": "DC draft slots a team can buy",
+    "pa": "Prospect limit: plate appearances", "ip": "Prospect limit: innings pitched",
+    "appearances": "Prospect limit: pitching appearances", "age": "Prospect limit: age",
+}
+
+
+def _rule_label(table, column, key):
+    if table in ("roster_limits", "prospect_limits"):
+        text = _RULE_LABELS[column]
+    elif table == "wb_prices":
+        text = "Price: " + key["item"].replace("_", " ")
+    elif table == "wb_installments":
+        text = f"{key['installment']} installment" + ("" if key["bracket"] == "all" else f" ({key['bracket']})")
+    elif table == "wb_rollover_caps":
+        text = f"Rollover cap, {key['from_phase'].replace('PRIOR_SEASON', 'last season')} to {key['to_phase']}"
+    elif table == "wb_finish_rewards":
+        text = f"{key['installment']} reward for finishing {key['final_rank']}"
+    else:
+        text = f"{key['tier']} " + ("keeper cost" if column == "keeper_cost" else "IL tag discount")
+    return text + (f", {key['season']}" if "season" in key else "")
+
+
+def _plain(value):
+    """numeric columns come back as Decimal; a whole one reads as an int."""
+    if value is None:
+        return None
+    return int(value) if value == int(value) else float(value)
+
+
+def list_rules(conn, season):
+    """Every rule an admin can change, with its current value, in the order the admin page shows them."""
+    out = []
+    for table, (keys, columns, group) in RULE_TABLES.items():
+        seasonal = "season" in keys
+        order = "sort_order, tier" if table == "contract_tiers" else ", ".join(["1"] + [k for k in keys if k != "season"])
+        rows = _all(conn, sql.SQL("select * from {} {} order by {}").format(
+            sql.Identifier(table), sql.SQL("where season = %s" if seasonal else ""), sql.SQL(order)),
+            (season,) if seasonal else ())
+        for row in rows:
+            key = {k: row[k] for k in keys}
+            for column in columns:
+                if row[column] is None:
+                    continue        # e.g. a tier with no keeper cost or no IL discount: not a rule to change
+                out.append({"table": table, "column": column, "key": key, "group": group,
+                            "label": _rule_label(table, column, key), "value": _plain(row[column])})
+    return out
+
+
+def _rule_row(conn, table, column, key, lock=False):
+    if table not in RULE_TABLES or column not in RULE_TABLES[table][1]:
+        raise RuleError(f"{table}.{column} is not a rule that can be changed here")
+    keys = RULE_TABLES[table][0]
+    if set(key) != set(keys):
+        raise RuleError(f"a {table} rule is identified by {', '.join(keys)}")
+    query = sql.SQL("select {} as value from {} where {}{}").format(
+        sql.Identifier(column), sql.Identifier(table),
+        sql.SQL(" and ").join(sql.SQL("{} = %s").format(sql.Identifier(k)) for k in keys),
+        sql.SQL(" for update") if lock else sql.SQL(""))
+    row = _one(conn, query, tuple(key[k] for k in keys))
+    if row is None:
+        raise RuleError("no such rule")
+    return row["value"]
+
+
+@_atomic
+def propose_rule_change(conn, table, column, key, new_value, reason, *, proposed_by, now=None):
+    """An admin proposes a new value for one rule. Nothing changes until a different admin approves."""
+    ts = _now(now)
+    require_admin(conn, proposed_by)
+    if not (reason and reason.strip()):
+        raise RuleError("a rule change needs a reason")
+    old = _rule_row(conn, table, column, key)
+    whole = (table, column) != ("prospect_limits", "ip")
+    if isinstance(new_value, bool) or not isinstance(new_value, (int, float)) or new_value < 0 \
+            or (whole and new_value != int(new_value)):
+        raise RuleError("the new value must be a " + ("whole number, 0 or more" if whole else "number, 0 or more"))
+    if old is not None and float(old) == float(new_value):
+        raise RuleError("that is already the value")
+    label = _rule_label(table, column, key)
+    try:
+        with conn.transaction():
+            row = _one(conn, """insert into rule_changes (table_name, column_name, row_key, label, old_value, new_value,
+                                                          reason, proposed_by, proposed_at)
+                                values (%s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
+                       (table, column, Jsonb(key), label, old, new_value, reason.strip(), proposed_by, ts))
+    except psycopg.errors.UniqueViolation as e:
+        raise RuleError(f"there is already an open proposal for {label}") from e
+    return {"id": row["id"], "label": label, "old_value": _plain(old), "new_value": _plain(new_value),
+            "message": f"{proposed_by} proposed {label}: {_plain(old)} to {_plain(new_value)}. It needs a second admin."}
+
+
+@_atomic
+def decide_rule_change(conn, change_id, approve, *, decided_by, now=None):
+    """A second admin approves (the rule changes now, and every team is told) or rejects. The proposer can
+    reject, which is how a proposal is withdrawn, but can't approve."""
+    ts = _now(now)
+    require_admin(conn, decided_by)
+    c = _one(conn, "select * from rule_changes where id = %s for update", (change_id,))
+    if c is None:
+        raise RuleError("no such rule change")
+    if c["status"] != "proposed":
+        raise RuleError(f"that rule change was already {c['status']}")
+    if not approve:
+        _exec(conn, "update rule_changes set status = 'rejected', decided_by = %s, decided_at = %s where id = %s",
+              (decided_by, ts, change_id))
+        return {"id": change_id, "status": "rejected", "message": f"{c['label']}: proposal rejected by {decided_by}."}
+    if decided_by == c["proposed_by"]:
+        raise RuleError("a rule change needs a second admin: the admin who proposed it can't approve it")
+    table, column, key = c["table_name"], c["column_name"], c["row_key"]
+    current = _rule_row(conn, table, column, key, lock=True)
+    if current is None or c["old_value"] is None or float(current) != float(c["old_value"]):
+        raise RuleError(f"{c['label']} is {_plain(current)} now, not the {_plain(c['old_value'])} this proposal was "
+                        "made against; reject it and propose again")
+    keys = RULE_TABLES[table][0]
+    _exec(conn, "select set_config('fbp.rule_change', 'on', true)")
+    try:
+        _exec(conn, sql.SQL("update {} set {} = %s where {}").format(
+            sql.Identifier(table), sql.Identifier(column),
+            sql.SQL(" and ").join(sql.SQL("{} = %s").format(sql.Identifier(k)) for k in keys)),
+            (c["new_value"], *(key[k] for k in keys)))
+    finally:
+        _exec(conn, "select set_config('fbp.rule_change', 'off', true)")
+    _exec(conn, "update rule_changes set status = 'approved', decided_by = %s, decided_at = %s where id = %s",
+          (decided_by, ts, change_id))
+    msg = f"Rule change: {c['label']} is now {_plain(c['new_value'])} (was {_plain(c['old_value'])}). {c['reason']}"
+    for t in _all(conn, "select abbr from teams where active order by abbr"):
+        _notify(conn, "rule_change", t["abbr"], {"rule_change_id": change_id, "label": c["label"],
+                                                 "old_value": _plain(c["old_value"]), "new_value": _plain(c["new_value"]),
+                                                 "reason": c["reason"]})
+    return {"id": change_id, "status": "approved", "message": msg}
+
+
+def rule_changes(conn, *, status=None, since=None):
+    """Proposals for the admin page (status='proposed') and approved changes for the banner (since=a week ago)."""
+    rows = _all(conn, """select id, label, old_value, new_value, reason, proposed_by, proposed_at, status, decided_by, decided_at
+                           from rule_changes
+                          where (%s::text is null or status = %s) and (%s::timestamptz is null or decided_at >= %s)
+                          order by coalesce(decided_at, proposed_at) desc, id desc""", (status, status, since, since))
+    return [{**r, "old_value": _plain(r["old_value"]), "new_value": _plain(r["new_value"])} for r in rows]
