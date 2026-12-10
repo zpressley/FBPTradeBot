@@ -24,6 +24,7 @@ Zach writes by hand:
     {"<upid>": {"kind": "keeper", "tier": "VC-1"},                       # owned, keeper
      "<upid>": {"kind": "prospect", "prospect_type": "BC"},              # owned, prospect
      "<upid>": {"kind": "keeper", "tier": "TC-1", "team": "WIZ"},        # "team" only if the conflict is no_team
+     "<upid>": {"unowned": true, "tier": null},                          # the mirror shows an owner but nobody owns him
      "<upid>": {"tier": "TC-2"}}                                         # unowned: the tier he carries (null = none)
 The script refuses to write while any conflict has no resolution, or a resolution is invalid or unused.
 
@@ -90,7 +91,7 @@ def build_contracts(conn, resolutions=None):
         cur.execute("select abbr from teams")
         teams = {r["abbr"] for r in cur.fetchall()}
 
-    rows, conflicts, notes, problems = [], [], [], []
+    rows, carried, conflicts, notes, problems = [], [], [], [], []
 
     def add_conflict(kind, r, detail, owned_player):
         conflicts.append({"kind": kind, "upid": r["upid"], "name": r["name"], "team": r.get("team_abbr"),
@@ -99,6 +100,12 @@ def build_contracts(conn, resolutions=None):
     def from_resolution(r):
         """Row for a conflicted owned player, from Zach's entry; problems are collected, not raised."""
         res, upid = resolutions[r["upid"]], r["upid"]
+        if res.get("unowned") is True:      # no contract; he keeps `tier` (if any) for his next owner
+            if res.get("tier") is not None and (res["tier"] not in tiers or res["tier"] == "P"):
+                problems.append(f"{upid}: an unowned resolution's tier is a real tier or null (got {res['tier']!r})")
+            elif res.get("tier"):
+                carried.append((res["tier"], upid))
+            return None
         team = res.get("team") or r["team_abbr"]
         if team not in teams:
             problems.append(f"{upid}: resolution needs a valid team (got {team!r})")
@@ -155,7 +162,6 @@ def build_contracts(conn, resolutions=None):
         else:
             rows.append((r["upid"], r["team_abbr"], "prospect", None, PROSPECT_TYPE[ctype]))
 
-    carried = []
     for u in unowned:
         ys = (u["ys"] or "").strip()
         tier = CONTRACT_TIER_MAP.get(ys) if ys else None
