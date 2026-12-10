@@ -21,6 +21,8 @@ SITE_THEME_PATH = "data/site_theme.json"
 TEAM_LOGOS_PATH = "data/team_logos.json"
 VALID_THEMES = {
     "pennant", "pennant-dark",
+    # Throwback looks by season (fbp-hub js/main.js THROWBACK_THEMES)
+    "2019", "2020", "2021", "2021-23", "2022", "2024", "2024-hb", "2023-26", "2026",
     "red-gold", "diamond-dusk", "turf-green", "ballpark-cream", "steel-cyan",
 }
 
