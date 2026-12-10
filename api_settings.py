@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import os
 import re
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel
 
+import fbp_db
 from team_utils import load_managers_config, normalize_team_abbr
 
 
@@ -16,7 +19,23 @@ router = APIRouter(prefix="/api/settings", tags=["settings"])
 API_KEY = os.getenv("BOT_API_KEY", "")
 TEAM_COLORS_PATH = "data/team_colors.json"
 SITE_THEME_PATH = "data/site_theme.json"
-VALID_THEMES = {"red-gold", "diamond-dusk", "turf-green", "ballpark-cream", "steel-cyan"}
+VALID_THEMES = {
+    "pennant", "pennant-dark",
+    "red-gold", "diamond-dusk", "turf-green", "ballpark-cream", "steel-cyan",
+}
+
+# With FBP_SETTINGS_DB on, a save is one row in team_settings (migration 0015) and the website
+# reads it straight back: no file, no git commit. With it off, colours and theme keep the JSON
+# path below, and the logo and the read routes answer 503.
+
+# Logos arrive from the hub already scaled to a 256px square, as a data URL.
+MAX_LOGO_BYTES = 300 * 1024
+_LOGO_DATA_URL_RE = re.compile(r"^data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$")
+_LOGO_MAGIC = {
+    "png": lambda b: b.startswith(b"\x89PNG\r\n\x1a\n"),
+    "jpeg": lambda b: b.startswith(b"\xff\xd8\xff"),
+    "webp": lambda b: b[:4] == b"RIFF" and b[8:12] == b"WEBP",
+}
 
 _commit_fn = None
 
@@ -88,6 +107,81 @@ def _save_json(path: str, data) -> None:
         f.write("\n")
 
 
+def _validate_logo(value: Optional[str]):
+    """(bytes, mime) for a PNG, JPEG or WebP data URL of at most 300 KB; (None, None) to remove the logo."""
+    if value is None or str(value).strip() == "":
+        return None, None
+
+    raw = str(value).strip()
+    if len(raw) > MAX_LOGO_BYTES * 2:
+        raise HTTPException(status_code=413, detail="Logo is too large (300 KB max)")
+
+    match = _LOGO_DATA_URL_RE.match(raw)
+    if not match:
+        raise HTTPException(status_code=400, detail="Invalid image (expected a PNG, JPEG or WebP data URL)")
+
+    kind, encoded = match.group(1), match.group(2)
+    try:
+        decoded = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=400, detail="Invalid image (bad base64)")
+
+    if len(decoded) > MAX_LOGO_BYTES:
+        raise HTTPException(status_code=413, detail="Logo is too large (300 KB max)")
+    if not _LOGO_MAGIC[kind](decoded):
+        raise HTTPException(status_code=400, detail=f"Invalid image (not a {kind.upper()} file)")
+
+    return decoded, f"image/{kind}"
+
+
+def _require_settings_db() -> None:
+    if not fbp_db.settings_enabled():
+        raise HTTPException(status_code=503, detail="Team settings are not in the database yet")
+
+
+class TeamLogoPayload(BaseModel):
+    image: Optional[str] = None
+
+
+@router.get("/teams")
+def get_team_settings():
+    """Every team's colours, theme and logo version. Public: this is what every page is painted with."""
+    _require_settings_db()
+    from league import team_settings
+
+    with fbp_db.connection() as conn:
+        return team_settings.all_teams(conn)
+
+
+@router.get("/team-logo/{team}")
+def get_team_logo(team: str):
+    """The logo image. The hub adds ?v=<logo_version>, so a given URL never changes and can be cached hard."""
+    _require_settings_db()
+    from league import team_settings
+
+    with fbp_db.connection() as conn:
+        found = team_settings.get_logo(conn, team.strip().upper())
+    if not found:
+        raise HTTPException(status_code=404, detail="No logo")
+    return Response(content=found[0], media_type=found[1],
+                    headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
+@router.post("/team-logo")
+def set_team_logo(
+    payload: TeamLogoPayload,
+    _: bool = Depends(verify_key),
+    manager_team: str = Depends(require_manager_team),
+):
+    _require_settings_db()
+    image, mime = _validate_logo(payload.image)
+    from league import team_settings
+
+    with fbp_db.connection() as conn:
+        version = team_settings.set_logo(conn, manager_team, image, mime)
+    return {"success": True, "team": manager_team, "logo_version": version}
+
+
 class TeamColorsPayload(BaseModel):
     primary: str
     secondary: str
@@ -101,7 +195,7 @@ class SiteThemePayload(BaseModel):
 
 
 @router.post("/team-colors")
-async def set_team_colors(
+def set_team_colors(
     payload: TeamColorsPayload,
     _: bool = Depends(verify_key),
     manager_team: str = Depends(require_manager_team),
@@ -113,6 +207,13 @@ async def set_team_colors(
         "accent2": _validate_hex_optional(payload.accent2, "accent2"),
         "accent3": _validate_hex_optional(payload.accent3, "accent3"),
     }
+
+    if fbp_db.settings_enabled():
+        from league import team_settings
+
+        with fbp_db.connection() as conn:
+            team_settings.set_colors(conn, manager_team, colors)
+        return {"success": True, "team": manager_team, "colors": colors}
 
     # Load original data for rollback
     original_data = _load_json(TEAM_COLORS_PATH, {}) or {}
@@ -159,7 +260,7 @@ async def set_team_colors(
 
 
 @router.post("/site-theme")
-async def set_site_theme(
+def set_site_theme(
     payload: SiteThemePayload,
     _: bool = Depends(verify_key),
     manager_team: str = Depends(require_manager_team),
@@ -167,6 +268,13 @@ async def set_site_theme(
     theme = str(payload.theme or "").strip()
     if theme not in VALID_THEMES:
         raise HTTPException(status_code=400, detail=f"Invalid theme (expected one of {sorted(VALID_THEMES)})")
+
+    if fbp_db.settings_enabled():
+        from league import team_settings
+
+        with fbp_db.connection() as conn:
+            team_settings.set_theme(conn, manager_team, theme)
+        return {"success": True, "team": manager_team, "theme": theme}
 
     # Load original data for rollback
     original_data = _load_json(SITE_THEME_PATH, {}) or {}

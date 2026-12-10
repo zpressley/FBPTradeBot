@@ -222,3 +222,12 @@ The rules are rows in `roster_limits`, `prospect_limits`, `wb_prices`, `wb_insta
 - `league/notify.py` and `commands/notifications.py` send `rule_change` and `roster_illegal` rows as Discord DMs: sent once, retried at 2, 4, 8 and 16 minutes, and after five failures the admin log channel is told. Other kinds (the draft's, the trade portal's) wait until their templates are written.
 - `api_league.py` is the website's API for the calendar, the rules, the roster prompt and the season rollover. Team identity is `X-FBP-Team`, set by the Cloudflare Worker from a verified Discord login. Admin is `teams.role = 'admin'`.
 - All of it is off unless `FBP_LEAGUE_DB` is on.
+
+## Team settings (`0015_team_settings.sql`)
+
+Team colours, website theme and logo, one row per team. Behind `FBP_SETTINGS_DB` (default off), which is separate from the league cutover.
+
+- Flag off: colour and theme saves keep writing `data/team_colors.json` / `data/site_theme.json` and committing; the logo route and the two read routes answer 503.
+- Flag on: `POST /api/settings/team-colors`, `site-theme` and `team-logo` write the row and nothing is committed. `GET /api/settings/teams` and `GET /api/settings/team-logo/{TEAM}` are public reads for the website.
+- To switch on: the bot needs `DATABASE_URL`; apply the migration; run `python scripts/db/seed_team_settings.py` once to copy the JSON values in; then set `FBP_SETTINGS_DB=1`. Do not run the seed again afterwards, it would put the JSON files' older values back.
+- Colours are nullable (two of the twelve teams have never picked any), but primary and secondary come as a pair. Logos are PNG, JPEG or WebP, 300 KB at most.
