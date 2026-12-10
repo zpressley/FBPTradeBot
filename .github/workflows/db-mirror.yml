@@ -7,6 +7,11 @@ name: Neon mirror (migrate, import, reconcile)
 
 on:
   workflow_dispatch:
+    inputs:
+      seed_team_settings:
+        description: "Copy team colours and themes from the JSON files into team_settings. Once only, before FBP_SETTINGS_DB is switched on."
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,3 +47,8 @@ jobs:
           python scripts/db/migrate.py
           python scripts/db/import_json.py
           python scripts/db/reconcile.py --seed 1
+
+      - name: Seed team settings from the JSON files (manual, once)
+        if: ${{ inputs.seed_team_settings }}
+        run: python scripts/db/seed_team_settings.py
+
