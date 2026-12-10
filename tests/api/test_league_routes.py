@@ -1,0 +1,152 @@
+"""The league settings and roster routes (api_league.py), end to end against the local Postgres.
+
+Unlike the other tests in this folder these use a real connection: the routes are one line each, so
+what is worth testing is that the website's requests reach the right action as the right team. Every
+test rolls back (the `conn` fixture from tests/league).
+"""
+
+from __future__ import annotations
+
+import contextlib
+
+import pytest
+
+from league import actions as A
+from tests.api.conftest import AUTH
+from tests.league.conftest import conn, db_url  # noqa: F401  (fixtures)
+from tests.league.test_actions import S, fund, utc
+from tests.league.test_roster_legality import first, make_starter, roster
+
+
+def as_team(team):
+    return {**AUTH, "X-FBP-Team": team}
+
+
+@pytest.fixture
+def api(client, conn, monkeypatch):  # noqa: F811
+    import fbp_db
+
+    @contextlib.contextmanager
+    def _connection():
+        yield conn
+
+    monkeypatch.setattr(fbp_db, "connection", _connection)
+    monkeypatch.setenv("FBP_LEAGUE_DB", "1")
+    return client
+
+
+# ------------------------------------------------------------- flag and identity
+
+def test_flag_off_answers_503_and_opens_no_connection(client, no_db, monkeypatch):
+    monkeypatch.delenv("FBP_LEAGUE_DB", raising=False)
+    for path in ("/api/league/calendar", "/api/league/rules", "/api/league/rules/changes/recent",
+                 "/api/league/roster/state", "/api/league/rollover"):
+        assert client.get(path, headers=as_team("WAR")).status_code == 503
+
+
+def test_no_api_key_is_refused_and_a_team_header_alone_is_not_trusted(api):
+    assert api.get("/api/league/calendar").status_code == 401
+    assert api.get("/api/league/roster/state", headers={"X-FBP-Team": "WAR"}).status_code == 401
+    assert api.get("/api/league/roster/state", headers=AUTH).status_code == 401      # the Worker sent no team
+
+
+# ------------------------------------------------------------------- calendar
+
+def test_an_admin_sets_a_calendar_entry_in_league_time(api):
+    r = api.put("/api/league/calendar/apa", headers=as_team("WAR"),
+                json={"season": S, "opens_at": "2027-03-20T00:00", "closes_at": "2027-03-27T00:00"})
+    assert r.status_code == 200, r.text
+    entries = {e["window"]: e for e in api.get(f"/api/league/calendar?season={S}", headers=AUTH).json()["entries"]}
+    assert list(entries)[:3] == ["PAD", "BC_FINALIZATION", "KAP"]
+    apa = entries["APA"]
+    assert apa["opens_at_et"] == "2027-03-20T00:00" and apa["opens_at"].startswith("2027-03-20T04:00")   # midnight ET
+    assert apa["set_by"] == "WAR" and apa["label"] == "Auction Portal Allotment"
+    assert entries["PTDA"]["opens_at"] is None                                       # listed, not set yet
+
+    assert api.delete(f"/api/league/calendar/APA?season={S}", headers=as_team("WIZ")).status_code == 200
+    again = {e["window"]: e for e in api.get(f"/api/league/calendar?season={S}", headers=AUTH).json()["entries"]}
+    assert again["APA"]["opens_at"] is None                                          # it had not opened: removed
+
+
+def test_only_an_admin_edits_the_calendar(api):
+    body = {"season": S, "opens_at": "2027-03-20T00:00", "closes_at": "2027-03-27T00:00"}
+    r = api.put("/api/league/calendar/APA", headers=as_team("HAM"), json=body)
+    assert r.status_code == 403 and "not an admin" in r.json()["detail"]
+    r = api.put("/api/league/calendar/NOPE", headers=as_team("WAR"), json=body)
+    assert r.status_code == 400 and "not a calendar entry" in r.json()["detail"]
+    r = api.put("/api/league/calendar/APA", headers=as_team("WAR"), json={**body, "closes_at": "2027-03-19T00:00"})
+    assert r.status_code == 400 and "close after it opens" in r.json()["detail"]
+
+
+# ---------------------------------------------------------------------- rules
+
+def test_a_rule_change_goes_propose_approve_banner(api, conn):  # noqa: F811
+    rules = api.get(f"/api/league/rules?season={S}", headers=AUTH).json()["rules"]
+    sp = next(r for r in rules if r["column"] == "sp_max")
+    body = {"table": sp["table"], "column": sp["column"], "key": sp["key"], "new_value": 7, "reason": "More relievers"}
+
+    assert api.post("/api/league/rules/changes", headers=as_team("HAM"), json=body).status_code == 403
+    r = api.post("/api/league/rules/changes", headers=as_team("WAR"), json=body)
+    assert r.status_code == 200, r.text
+    cid = r.json()["id"]
+    listed = api.get(f"/api/league/rules?season={S}", headers=AUTH).json()["proposed"]
+    assert [(p["id"], p["proposed_by"], p["new_value"]) for p in listed] == [(cid, "WAR", 7)]
+    assert api.get("/api/league/rules/changes/recent", headers=AUTH).json()["changes"] == []
+
+    r = api.post(f"/api/league/rules/changes/{cid}/decision", headers=as_team("WAR"), json={"approve": True})
+    assert r.status_code == 400 and "second admin" in r.json()["detail"]
+    r = api.post(f"/api/league/rules/changes/{cid}/decision", headers=as_team("WIZ"), json={"approve": True})
+    assert r.status_code == 200, r.text
+
+    banner = api.get("/api/league/rules/changes/recent", headers=AUTH).json()
+    assert banner["days"] == 7
+    assert [(c["label"], c["old_value"], c["new_value"], c["reason"]) for c in banner["changes"]] == \
+        [(f"SP maximum, {S}", 8, 7, "More relievers")]
+    assert conn.execute("select count(*) from notifications where kind = 'rule_change'").fetchone()[0] == 12
+
+
+# --------------------------------------------------------------------- roster
+
+def test_a_manager_sees_his_illegal_roster_and_fixes_it_by_dropping(api, conn):  # noqa: F811
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone.utc)
+    A.open_window(conn, S, "SEASON", now - timedelta(days=30), now + timedelta(days=30), "WAR")
+    roster(conn, "WAR")
+    assert api.get("/api/league/roster/state", headers=as_team("WAR")).json() == \
+        {"team": "WAR", "legal": True, "locked": False, "violations": []}
+
+    make_starter(conn, first(conn, "WAR", "RP"))
+    A.sync_roster_violations(conn, season=S)
+    state = api.get("/api/league/roster/state", headers=as_team("WAR")).json()
+    assert not state["legal"] and state["violations"][0]["rule"] == "sp_max"
+    cands = state["violations"][0]["candidates"]
+    assert len(cands) == 9 and set(cands[0]) == {"upid", "name", "positions"}
+
+    # a drop that does not help is refused with the reason
+    r = api.post("/api/league/roster/drop", headers=as_team("WAR"), json={"upid": first(conn, "WAR", "OF")})
+    assert r.status_code == 400 and "only roster moves allowed are ones that fix it" in r.json()["detail"]
+    # another team can't drop his player
+    r = api.post("/api/league/roster/drop", headers=as_team("HAM"), json={"upid": cands[0]["upid"]})
+    assert r.status_code == 400
+
+    r = api.post("/api/league/roster/drop", headers=as_team("WAR"), json={"upid": cands[0]["upid"]})
+    assert r.status_code == 200, r.text
+    assert r.json()["roster"]["legal"] is True and r.json()["released"] == [cands[0]["upid"]]
+
+
+# ------------------------------------------------------------------- rollover
+
+def test_a_manager_declares_his_season_rollover(api, conn):  # noqa: F811
+    fund(conn, "WAR", 40)
+    state = api.get(f"/api/league/rollover?season={S}", headers=as_team("WAR")).json()
+    assert state["balance"] == 40 and state["applied"] is False
+    assert state["phases"] == [{"phase": p, "cap": 25, "declared": None} for p in ("PAD", "KAP", "APA")]
+
+    r = api.post("/api/league/rollover", headers=as_team("WAR"), json={"season": S, "amounts": {"PAD": 25, "KAP": 10}})
+    assert r.status_code == 200, r.text
+    assert r.json()["forfeit"] == 5
+    assert [p["declared"] for p in r.json()["state"]["phases"]] == [25, 10, 0]
+
+    r = api.post("/api/league/rollover", headers=as_team("WAR"), json={"season": S, "amounts": {"PAD": 26}})
+    assert r.status_code == 400 and "at most $25" in r.json()["detail"]
