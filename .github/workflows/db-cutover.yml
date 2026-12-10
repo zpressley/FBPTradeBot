@@ -1,0 +1,50 @@
+name: Cutover (contracts and opening balances)
+
+# Spec 03, "Cutover": builds contracts, roster slots and the 12 opening WizBucks balances
+# in Neon from the mirror, in one transaction. Run once, by hand. The script refuses to
+# run a second time (the ledger already has rows) and refuses unless the balances typed
+# here match data/wizbucks.json exactly. With dry_run on it reports and writes nothing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_balances:
+        description: "The 12 opening balances, comma separated, team-abbr order (as the dry run prints them)"
+        required: true
+        type: string
+      dry_run:
+        description: "Report only; write nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  cutover:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
+      CONFIRM_BALANCES: ${{ inputs.confirm_balances }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Final import, so the mirror matches the repo
+        run: python scripts/db/migrate.py && python scripts/db/import_json.py && python scripts/db/reconcile.py --seed 1
+
+      - name: Dry run
+        run: python scripts/db/cutover_contracts.py --dry-run --resolutions scripts/db/cutover_resolutions.json --opening-balances
+
+      - name: Cutover
+        if: ${{ !inputs.dry_run }}
+        run: python scripts/db/cutover_contracts.py --resolutions scripts/db/cutover_resolutions.json --opening-balances --confirm-balances "$CONFIRM_BALANCES"
