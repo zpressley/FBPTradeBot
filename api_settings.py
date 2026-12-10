@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import os
 import re
@@ -16,7 +18,20 @@ router = APIRouter(prefix="/api/settings", tags=["settings"])
 API_KEY = os.getenv("BOT_API_KEY", "")
 TEAM_COLORS_PATH = "data/team_colors.json"
 SITE_THEME_PATH = "data/site_theme.json"
-VALID_THEMES = {"red-gold", "diamond-dusk", "turf-green", "ballpark-cream", "steel-cyan"}
+TEAM_LOGOS_PATH = "data/team_logos.json"
+VALID_THEMES = {
+    "pennant", "pennant-dark",
+    "red-gold", "diamond-dusk", "turf-green", "ballpark-cream", "steel-cyan",
+}
+
+# Logos arrive from the hub already scaled to a 256px square, as a data URL.
+MAX_LOGO_BYTES = 300 * 1024
+_LOGO_DATA_URL_RE = re.compile(r"^data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$")
+_LOGO_MAGIC = {
+    "png": lambda b: b.startswith(b"\x89PNG\r\n\x1a\n"),
+    "jpeg": lambda b: b.startswith(b"\xff\xd8\xff"),
+    "webp": lambda b: b[:4] == b"RIFF" and b[8:12] == b"WEBP",
+}
 
 _commit_fn = None
 
@@ -98,6 +113,36 @@ class TeamColorsPayload(BaseModel):
 
 class SiteThemePayload(BaseModel):
     theme: str
+
+
+class TeamLogoPayload(BaseModel):
+    image: Optional[str] = None  # data URL, or null to remove the logo
+
+
+def _validate_logo(value: Optional[str]) -> Optional[str]:
+    if value is None or str(value).strip() == "":
+        return None
+
+    raw = str(value).strip()
+    if len(raw) > MAX_LOGO_BYTES * 2:
+        raise HTTPException(status_code=413, detail="Logo is too large (300 KB max)")
+
+    match = _LOGO_DATA_URL_RE.match(raw)
+    if not match:
+        raise HTTPException(status_code=400, detail="Invalid image (expected a PNG, JPEG or WebP data URL)")
+
+    kind, encoded = match.group(1), match.group(2)
+    try:
+        decoded = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=400, detail="Invalid image (bad base64)")
+
+    if len(decoded) > MAX_LOGO_BYTES:
+        raise HTTPException(status_code=413, detail="Logo is too large (300 KB max)")
+    if not _LOGO_MAGIC[kind](decoded):
+        raise HTTPException(status_code=400, detail=f"Invalid image (not a {kind.upper()} file)")
+
+    return raw
 
 
 @router.post("/team-colors")
@@ -210,3 +255,58 @@ async def set_site_theme(
         )
 
     return {"success": True, "team": manager_team, "theme": theme}
+
+
+@router.post("/team-logo")
+async def set_team_logo(
+    payload: TeamLogoPayload,
+    _: bool = Depends(verify_key),
+    manager_team: str = Depends(require_manager_team),
+):
+    logo = _validate_logo(payload.image)
+
+    # Load original data for rollback
+    original_data = _load_json(TEAM_LOGOS_PATH, {}) or {}
+    if not isinstance(original_data, dict):
+        original_data = {}
+
+    # Make a copy and update it
+    data = dict(original_data)
+    if logo is None:
+        data.pop(manager_team, None)
+    else:
+        data[manager_team] = logo
+
+    # Save changes
+    _save_json(TEAM_LOGOS_PATH, data)
+    print(f"💾 Saved team logo for {manager_team}")
+
+    # CRITICAL: Commit to git (not optional!)
+    try:
+        if _commit_fn is None:
+            # Rollback and fail
+            _save_json(TEAM_LOGOS_PATH, original_data)
+            print("❌ Git commit system not initialized, rolled back")
+            raise HTTPException(
+                status_code=500,
+                detail="Git commit system not initialized. Team logo NOT saved. Please contact admin."
+            )
+
+        _commit_fn([TEAM_LOGOS_PATH], f"Team logo: {manager_team}")
+        print(f"✅ Team logo committed to git for {manager_team}")
+
+    except HTTPException:
+        raise  # Re-raise formatted errors
+    except Exception as exc:
+        # Rollback on failure
+        print(f"❌ Git commit failed: {exc}")
+        print("🔄 Rolling back team logo...")
+        _save_json(TEAM_LOGOS_PATH, original_data)
+        print("✅ Rollback complete")
+
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to save team logo: {exc}. Changes NOT saved. Please try again."
+        )
+
+    return {"success": True, "team": manager_team, "has_logo": logo is not None}
