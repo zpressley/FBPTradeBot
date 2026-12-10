@@ -30,6 +30,7 @@ if str(REPO_ROOT) not in sys.path:  # same pattern as scripts/db/*.py
 
 AUCTION_FLAG = "FBP_AUCTION_DB"
 LEAGUE_FLAG = "FBP_LEAGUE_DB"
+SETTINGS_FLAG = "FBP_SETTINGS_DB"
 
 _TRUTHY = {"1", "true", "yes", "on"}
 
@@ -46,6 +47,14 @@ def auction_enabled() -> bool:
     until Zach flips this, per specs/BUILD_PLAN_2027.md step 3.
     """
     return flag_enabled(AUCTION_FLAG)
+
+
+def settings_enabled() -> bool:
+    """True when team colours, theme and logo are read from and saved to Postgres (FBP_SETTINGS_DB).
+
+    Off by default: saves keep going to the JSON files and a git commit. Independent of the league
+    cutover, so it can be switched on as soon as the bot has a DATABASE_URL."""
+    return flag_enabled(SETTINGS_FLAG)
 
 
 def league_enabled() -> bool:
