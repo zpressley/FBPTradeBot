@@ -49,3 +49,19 @@ print(f"checked {len(players)} records with an mlb_id; {len(rows)} disagree")
 for p, why, theirs in rows:
     print(f"{(p.get('FBP_Team') or 'FA'):4} upid {str(p.get('upid')):>5} {p.get('name'):28} mlb_id {p['mlb_id']:<7} "
           f"born {p.get('birth_date')} | {why} | {theirs}")
+
+# For a record that points at a different person, show who MLB has under our name.
+print("\n== who MLB lists under the names that pointed at someone else ==")
+for p, why, _ in rows:
+    if why != "different name" or norm(p["name"]).split()[-1][:4] == norm(people[int(p["mlb_id"])]["fullName"]).split()[-1][:4]:
+        continue
+    try:
+        r = requests.get("https://statsapi.mlb.com/api/v1/people/search",
+                         params={"names": p["name"], "sportIds": "1,11,12,13,14,16,17", "active": "true"}, timeout=60)
+        found = r.json().get("people", []) if r.ok else []
+    except requests.RequestException as exc:
+        found = []
+        print(f"  search failed for {p['name']}: {exc}")
+    hits = "; ".join(f"{x.get('fullName')} id {x.get('id')} born {x.get('birthDate')} {x.get('primaryPosition', {}).get('abbreviation')}"
+                     for x in found) or "nobody"
+    print(f"  upid {p.get('upid')} {p['name']}: {hits}")
