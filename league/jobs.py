@@ -381,6 +381,9 @@ def run_due_jobs(conn, *, now=None, season=None, fetch_prospect_stats=None,
     connection must be idle/autocommit (see fbp_db.connection).
     """
     now = now or datetime.now(timezone.utc)
+    # The bot's loop passes no season. The jobs look up prices and limits by season, so settle it here
+    # (the latest season with roster limits) instead of handing each job a None.
+    season = actions._season(conn, season)
     ctx = {"now": now, "season": season, "fetch_prospect_stats": fetch_prospect_stats,
            "all_star_break_start": all_star_break_start}
     report = {}

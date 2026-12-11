@@ -42,6 +42,7 @@ def stub(monkeypatch):
     state = {"rows": {}, "success": [], "failure": []}
 
     monkeypatch.setattr(jobs, "job_row", lambda conn, name: state["rows"].get(name))
+    monkeypatch.setattr(jobs.actions, "_season", lambda conn, season: season or 2027)   # no database here
     monkeypatch.setattr(
         jobs, "_record_success",
         lambda conn, name, ts, result: state["success"].append((name, result)),

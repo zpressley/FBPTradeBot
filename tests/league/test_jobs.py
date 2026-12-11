@@ -210,3 +210,11 @@ def test_the_debut_watch_job_queues_one_notice_per_prospect(conn):
 
     assert first == 1 and second == 1
     assert contract(conn, "test-job-d1")["valid_to"] is None   # inside the 7-day window
+
+
+def test_the_jobs_work_when_the_bot_passes_no_season(conn):
+    """The bot's loop calls run_due_jobs with no season. Found by the first-night preview: debut_watch
+    and graduation looked up prices and limits for season None and failed every night."""
+    report = jobs.run_due_jobs(conn, now=utc(2027, 5, 10, 16),
+                               only=[jobs.JOB_DEBUT_WATCH, jobs.JOB_GRADUATION, jobs.JOB_ROSTER_CHECK])
+    assert all("error" not in r for r in report.values()), report
