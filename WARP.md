@@ -10,8 +10,18 @@ A Python Discord bot for an FBP fantasy league with:
 - Service-days tracking commands backed by a generated stats JSON
 
 ## Rules
-### Data Identity
-For fbp-trade-bot and fbp-hub repos make sure to always run player data through UPID first to ensure that there is a unique ID for players that connects it with all other players in the system.
+### Data Identity: UPID is the gold standard
+The UPID is the league's own ID for a player. One player has exactly one UPID, a UPID never points at two players, and it never changes. Every contract, roster spot, trade, draft pick, ledger row, stat line and log entry refers to a player by UPID and by nothing else. If the UPID registry is wrong, everything built on it is wrong, so protect it first. Written 2026-12-11 on Zach's instruction; it applies to every repo and every page that touches player data.
+
+- **Resolve to a UPID before anything else.** Any player that arrives from outside (Yahoo, the MLB Stats API, FanGraphs, Baseball Reference, a prospect list, a pasted name) is matched to a UPID first. Only then is anything stored, compared, displayed or logged.
+- **UPID over every other key.** When a UPID is available, use it. Never join, match, dedupe or look up players by name, Yahoo ID, MLB ID, FanGraphs ID or Baseball Reference ID when the UPID is at hand. Outside IDs are attributes of a UPID: useful for finding the UPID, not a substitute for it, and not always present or right.
+- **How to match.** In order: (1) an outside ID already recorded on a UPID; (2) the name, normalized (lowercase, accents stripped, punctuation and suffixes like Jr. removed) against the player's name and every alternate name on record; (3) when a name matches more than one UPID, MLB team and position decide. Feeds often give only name, team and position, and that must be enough. Keep team and position current for that reason.
+- **Every spelling is recorded.** Each new spelling of a name seen for a player is saved as an alternate name on his UPID, so the next lookup is exact.
+- **Never create a UPID to get unstuck.** A new UPID is created only by a deliberate admin action, after a search by normalized name and by every outside ID finds no existing record. A player who cannot be matched goes to the admin review queue; he is not given a new UPID, a blank UPID or a record keyed on something else. A retried or double-submitted create must not make a second UPID.
+- **Two players with the same name** are allowed only when an admin marks them as approved duplicates. Team and position must then be kept up to date on both, because that is all that tells them apart.
+- **Duplicates are merged, never deleted.** When two UPIDs turn out to be one player, one survives, everything that referred to the other is moved to it in a single transaction, the other's names become alternate names, and the retired UPID keeps resolving to the survivor.
+- **The ledger works the same way.** A WizBucks balance is the sum of its ledger rows and nothing else. Rows are only added, never edited or lost; a correction is a new row. No code path may set a balance directly.
+- **If code or data disagrees with these rules, stop and report it.** Do not work around a bad or missing UPID.
 ### External API Rate Limits (Yahoo especially)
 Any code that calls Yahoo's Fantasy Sports API (or any third-party API) must account for rate limits/throttling up front, not as an afterthought.
 - Yahoo blocks/throttles at the **app ID** level, not per-token or per-IP (confirmed via community reports of the same behavior: https://github.com/whatadewitt/yahoo-fantasy-sports-api/issues/81). A fresh OAuth token or a different network will NOT get around a block — if Yahoo is rejecting requests with "This application is not authorized to perform this action" (403) regardless of token freshness or origin, assume it's an app-level throttle/block, not a credential problem.
