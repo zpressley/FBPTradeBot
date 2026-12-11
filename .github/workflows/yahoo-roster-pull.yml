@@ -2,7 +2,8 @@ name: Yahoo roster pull
 
 # Pulls the twelve Yahoo rosters on demand. The daily pipeline only does this
 # in-season; this is for checking ownership against Yahoo in the off-season.
-# Writes data/yahoo_players.json and nothing else (plus the refreshed token).
+# Writes data/yahoo_players.json and data/yahoo_transactions.json (the season's
+# adds, drops and trades as Yahoo recorded them), plus the refreshed token.
 
 on:
   workflow_dispatch:
@@ -23,12 +24,14 @@ jobs:
         env:
           YAHOO_CLIENT_ID: ${{ secrets.YAHOO_CLIENT_ID }}
           YAHOO_CLIENT_SECRET: ${{ secrets.YAHOO_CLIENT_SECRET }}
-        run: python3 data_pipeline/update_yahoo_players.py
+        run: |
+          python3 data_pipeline/update_yahoo_players.py
+          python3 data_pipeline/fetch_yahoo_transactions.py
       - name: Commit the snapshot
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/yahoo_players.json token.json
+          git add data/yahoo_players.json data/yahoo_transactions.json token.json
           git diff --staged --quiet && { echo "No change from the last snapshot."; exit 0; }
           git commit -m "Yahoo roster snapshot $(date +%F)"
           git pull -q --rebase origin main
