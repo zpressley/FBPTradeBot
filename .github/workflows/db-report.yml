@@ -21,3 +21,4 @@ jobs:
           python3 -m pip install --upgrade pip
           pip install -r requirements.txt
       - run: python scripts/db/report_graduations.py
+      - run: python scripts/db/report_outbox.py
