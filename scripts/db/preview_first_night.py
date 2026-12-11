@@ -7,7 +7,7 @@ and every notice they queued. Refuses to run against anything but localhost.
 """
 import os
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
@@ -19,7 +19,8 @@ if str(REPO_ROOT) not in sys.path:
 import psycopg  # noqa: E402
 from psycopg.rows import dict_row  # noqa: E402
 
-from league import jobs  # noqa: E402
+import fbp_db  # noqa: E402
+from league import jobs, notify  # noqa: E402
 from lineups.mlb_api import fetch_prospect_stats  # noqa: E402
 
 url = os.environ["DATABASE_URL"]
@@ -30,7 +31,10 @@ ET = ZoneInfo("America/New_York")
 now = datetime.now(tz=ET).replace(hour=7, minute=0, second=0, microsecond=0)   # after the nightly hour
 
 with psycopg.connect(url, autocommit=True) as conn:
-    report = jobs.run_due_jobs(conn, now=now, fetch_prospect_stats=fetch_prospect_stats)
+    # Every argument the bot's loop passes (commands/league_jobs.py), from the same sources.
+    break_start = (fbp_db.auction_calendar() or {}).get("all_star_break_start")
+    report = jobs.run_due_jobs(conn, now=now, fetch_prospect_stats=fetch_prospect_stats,
+                               all_star_break_start=date.fromisoformat(break_start) if break_start else None)
     print(f"== jobs, as of {now:%Y-%m-%d %H:%M} ET ==")
     for name, res in report.items():
         print(f"  {name}: " + (res.get("message") or res.get("error") or res.get("reason") or ""))
@@ -53,6 +57,11 @@ with psycopg.connect(url, autocommit=True) as conn:
     print(f"\n== notices queued (each one becomes a Discord DM): {len(notes)} ==")
     for r in notes:
         print(f"  {r['kind']:20} {r['team_abbr'] or '':4} {r['player'] or '':26} {r['debut'] or r['over'] or r['detail'] or ''}")
+
+    dms = notify.due(conn, now, limit=1000)
+    print(f"\n== Discord DMs the bot would send, word for word: {len(dms)} ==")
+    for d in dms:
+        print(f"--- to {d['team']}\n{d['text']}")
 
     cur.execute("select kind, count(*) as n, sum(amount) as total from wb_ledger where kind <> 'opening_balance' group by 1")
     print("\n== WizBucks rows written ==")

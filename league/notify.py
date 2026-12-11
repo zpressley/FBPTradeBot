@@ -33,7 +33,29 @@ def _roster_illegal(p):
             f"{SITE}/dashboard.html")
 
 
-TEMPLATES = {"rule_change": _rule_change, "roster_illegal": _roster_illegal}
+def _day(iso):
+    d = datetime.fromisoformat(iso)
+    return f"{d:%A, %B} {d.day}"
+
+
+def _debut_fee_due(p):
+    head = f"**{p['player']} made his MLB debut** on {_day(p['debut'])}."
+    if p["september_exempt"]:
+        return (f"{head}\nIt was a September debut, so there is no debut fee and his contract is not voided. "
+                "He can't go on your roster until he is upgraded to a Purchased Contract.")
+    return (f"{head}\nHe is on a Development Contract, so a ${p['fee']} debut fee is due by {_day(p['deadline'])}. "
+            "If it isn't paid by then, his contract is voided.\n"
+            "The site can't take this payment yet: ask a league admin to record it.")
+
+
+def _graduation_eligible(p):
+    return (f"**{p['player']} is over the prospect limits**: {', '.join(p['over'])}.\n"
+            "He can be graduated to a keeper contract now. If he is still a prospect at the All-Star break, "
+            "he is graduated then.")
+
+
+TEMPLATES = {"rule_change": _rule_change, "roster_illegal": _roster_illegal,
+             "debut_fee_due": _debut_fee_due, "graduation_eligible": _graduation_eligible}
 
 
 def due(conn, now, limit=25):

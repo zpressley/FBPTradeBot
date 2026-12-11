@@ -49,3 +49,21 @@ def test_a_failure_backs_off_and_gives_up_after_five(conn):
     assert notify.due(conn, NOW + timedelta(days=30)) == []
     attempts, err = conn.execute("select attempts, last_error from notifications where id = %s", (a,)).fetchone()
     assert (attempts, err) == (5, "x")
+
+
+def test_the_debut_fee_notice_says_what_is_owed_and_by_when(conn):
+    fee = {"upid": "1", "season": 2027, "player": "Bo Davidson", "debut": "2027-06-01", "deadline": "2027-06-08",
+           "fee": 5, "september_exempt": False}
+    queue(conn, "debut_fee_due", "WAR", fee)
+    queue(conn, "debut_fee_due", "WAR", {**fee, "debut": "2027-09-03", "deadline": "2027-09-10", "september_exempt": True})
+    owed, exempt = [r["text"] for r in notify.due(conn, NOW)]
+    assert "Bo Davidson made his MLB debut** on Tuesday, June 1." in owed
+    assert "a $5 debut fee is due by Tuesday, June 8" in owed and "voided" in owed
+    assert "there is no debut fee" in exempt and "$5" not in exempt
+
+
+def test_the_graduation_notice_lists_the_limits_he_is_over(conn):
+    queue(conn, "graduation_eligible", "WAR", {"upid": "1", "season": 2027, "player": "Colson Montgomery",
+                                               "over": ["152 PA (limit 130)", "age 26 (limit 26)"]})
+    text = notify.due(conn, NOW)[0]["text"]
+    assert "Colson Montgomery is over the prospect limits**: 152 PA (limit 130), age 26 (limit 26)." in text
