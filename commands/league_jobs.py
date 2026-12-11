@@ -33,7 +33,6 @@ class LeagueJobs(commands.Cog):
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
-        self._last_report = None
         self.league_jobs_tick.start()
 
     def cog_unload(self) -> None:
@@ -93,31 +92,24 @@ class LeagueJobs(commands.Cog):
         await self.bot.wait_until_ready()
 
     async def _report(self, report: dict) -> None:
-        """Post what ran, once per distinct outcome, to the admin channel.
-
-        Jobs that were not due are left out, and an unchanged report is not re-posted,
-        so a quiet night produces no messages at all.
+        """Post only news to the admin channel: a job whose result is different from its last
+        one, and a job's first failure. `changed` comes from job_runs, so a restart of the bot
+        does not repeat anything, and a quiet night produces no messages at all.
         """
         lines = []
         for name, res in report.items():
             if not res.get("ran"):
                 continue
             if "error" in res:
-                lines.append(
-                    f"⚠️ `{name}` failed: {res['error']} "
-                    f"(failure #{res['consecutive_failures']}, "
-                    f"next attempt in {res['retry_in_seconds']}s)"
-                )
-            else:
+                if res["consecutive_failures"] == 1:
+                    lines.append(f"⚠️ `{name}` failed: {res['error']} (it will keep retrying; "
+                                 "this is the only notice until it recovers)")
+            elif res.get("changed"):
                 lines.append(f"✅ `{name}`: {res['message']}")
         if not lines:
             return
 
         body = "\n".join(lines)
-        if body == self._last_report:
-            return
-        self._last_report = body
-
         channel = await self._get_admin_channel()
         if channel:
             await channel.send(f"**League jobs**\n{body}")

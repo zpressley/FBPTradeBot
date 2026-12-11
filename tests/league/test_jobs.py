@@ -218,3 +218,12 @@ def test_the_jobs_work_when_the_bot_passes_no_season(conn):
     report = jobs.run_due_jobs(conn, now=utc(2027, 5, 10, 16),
                                only=[jobs.JOB_DEBUT_WATCH, jobs.JOB_GRADUATION, jobs.JOB_ROSTER_CHECK])
     assert all("error" not in r for r in report.values()), report
+
+
+def test_an_unchanged_result_is_not_news(conn):
+    """The admin channel posts only `changed` results. The same message as last time is not one, and
+    the comparison is against job_runs, so it survives a bot restart."""
+    first = jobs.run_due_jobs(conn, now=utc(2027, 5, 10, 16), season=S, only=[jobs.JOB_ROSTER_CHECK])
+    again = jobs.run_due_jobs(conn, now=utc(2027, 5, 11, 16), season=S, only=[jobs.JOB_ROSTER_CHECK])
+    assert first[jobs.JOB_ROSTER_CHECK]["changed"] is True
+    assert again[jobs.JOB_ROSTER_CHECK]["ran"] and again[jobs.JOB_ROSTER_CHECK]["changed"] is False

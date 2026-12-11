@@ -393,11 +393,16 @@ def run_due_jobs(conn, *, now=None, season=None, fetch_prospect_stats=None,
         if not is_due(conn, name, now, nightly=NIGHTLY[name]):
             report[name] = {"ran": False, "reason": "not due"}
             continue
+        before = job_row(conn, name) or {}
         try:
             with conn.transaction():
                 message = RUNNERS[name](conn, ctx)
                 _record_success(conn, name, now, message)
-            report[name] = {"ran": True, "message": message}
+            # "changed" is what the admin channel goes by: the same result as last time is not news,
+            # and the comparison is against job_runs, so it holds across bot restarts
+            report[name] = {"ran": True, "message": message,
+                            "changed": (message or "")[:2000] != (before.get("last_result") or "")
+                                       or bool(before.get("consecutive_failures"))}
         except Exception as exc:                      # noqa: BLE001 - recorded, not swallowed
             with conn.transaction():
                 failures, wait = _record_failure(conn, name, now, exc)
