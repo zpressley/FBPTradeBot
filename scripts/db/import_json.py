@@ -838,10 +838,19 @@ def write(conn, b: Bundle) -> int:
         with conn.cursor() as cur:
             cur.execute("select pg_advisory_xact_lock(hashtext('import_json'))")
             # no CASCADE: it would follow foreign keys into the live tables
-            truncate = [t for t in LOAD_ORDER if t not in UPSERT_KEYS and t != "player_events"]
+            # Once an admin has changed the registry in Postgres (any upid_audit row), Postgres owns
+            # players and their aliases (Spec 09): reloading them from JSON would undo that work.
+            cur.execute("select exists (select 1 from upid_audit)")
+            registry_live = cur.fetchone()[0]
+            skip = {"players", "player_aliases"} if registry_live else set()
+            if registry_live:
+                b.report.notes.append("players and player_aliases left alone: the UPID registry is managed in Postgres")
+            truncate = [t for t in LOAD_ORDER if t not in UPSERT_KEYS and t != "player_events" and t not in skip]
             cur.execute("truncate table " + ", ".join(truncate) + " restart identity")
             cur.execute("delete from player_events where source_file <> %s", (LEAGUE_ACTIONS_SOURCE,))
             for table in LOAD_ORDER:
+                if table in skip:
+                    continue
                 rows = b.rows[table]
                 cols = TABLE_COLUMNS[table]
                 if table in UPSERT_KEYS:
