@@ -235,14 +235,12 @@ def run_graduation(conn, ctx) -> str:
                            join players pl on pl.upid = c.upid
                           where c.valid_to is null and c.kind = 'prospect'
                           order by c.upid""")
-    # The calendar's ALL_STAR_BREAK entry decides, and only while it is open: a prospect who goes over a
-    # limit after the break stays a prospect for the rest of the year (Art. III s05.2.1). With no
-    # calendar entry the date from config/season_dates.json is used, as before.
-    if _one(conn, "select 1 as x from league_windows where season = %s and window_name = 'ALL_STAR_BREAK'", (season,)):
-        at_break = actions.window_is_open(conn, season, "ALL_STAR_BREAK", now)
-    else:
-        break_day = ctx.get("all_star_break_start")
-        at_break = bool(break_day and now.astimezone(ET).date() >= break_day)
+    # Only the calendar's ALL_STAR_BREAK entry forces graduations, and only while it is open: a prospect
+    # who goes over a limit after the break stays a prospect for the rest of the year (Art. III s05.2.1).
+    # There is no fallback to config/season_dates.json. That file holds LAST season's break date, so
+    # "today is on or after it" was true all winter and graduated every prospect over a limit the night
+    # the jobs were switched on (2026-12-10). No calendar entry means no forced graduations.
+    at_break = actions.window_is_open(conn, season, "ALL_STAR_BREAK", now)
 
     queued, graduated = 0, []
     for r in rows:

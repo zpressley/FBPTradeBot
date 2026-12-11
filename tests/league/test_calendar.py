@@ -70,3 +70,16 @@ def test_forced_graduation_follows_the_calendar_break(conn):
     assert "graduated 1 prospect" in out
     kind = conn.execute("select kind from contracts where upid = %s and valid_to is null", (p,)).fetchone()[0]
     assert kind == "keeper"
+
+
+def test_nothing_is_force_graduated_without_a_calendar_entry(conn):
+    """2026-12-10: with no ALL_STAR_BREAK entry the job fell back to last season's break date from the
+    JSON file, which is always in the past, and graduated every prospect over a limit."""
+    from datetime import date
+
+    from tests.league.test_actions import contract, mk_prospect
+
+    p = mk_prospect(conn, "test-cal-nograd", "WAR", "PC")
+    conn.execute("insert into prospect_status (upid, pa, age, updated_at) values (%s, 600, 24, now())", (p,))
+    msg = jobs.run_graduation(conn, {"season": S, "now": utc(2026, 12, 10), "all_star_break_start": date(2026, 7, 13)})
+    assert "graduated" not in msg and contract(conn, p)["kind"] == "prospect"
