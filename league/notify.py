@@ -54,8 +54,10 @@ def _graduation_eligible(p):
             "he is graduated then.")
 
 
-TEMPLATES = {"rule_change": _rule_change, "roster_illegal": _roster_illegal,
-             "debut_fee_due": _debut_fee_due, "graduation_eligible": _graduation_eligible}
+# graduation_eligible is written but not switched on. The first night would send about two dozen of
+# them at once, in December, and there is no page yet where a manager can graduate a player. Add it
+# here when there is; the queued rows wait in the outbox until then.
+TEMPLATES = {"rule_change": _rule_change, "roster_illegal": _roster_illegal, "debut_fee_due": _debut_fee_due}
 
 
 def due(conn, now, limit=25):

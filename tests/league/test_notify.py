@@ -63,7 +63,9 @@ def test_the_debut_fee_notice_says_what_is_owed_and_by_when(conn):
 
 
 def test_the_graduation_notice_lists_the_limits_he_is_over(conn):
-    queue(conn, "graduation_eligible", "WAR", {"upid": "1", "season": 2027, "player": "Colson Montgomery",
-                                               "over": ["152 PA (limit 130)", "age 26 (limit 26)"]})
-    text = notify.due(conn, NOW)[0]["text"]
+    payload = {"upid": "1", "season": 2027, "player": "Colson Montgomery",
+               "over": ["152 PA (limit 130)", "age 26 (limit 26)"]}
+    queue(conn, "graduation_eligible", "WAR", payload)
+    assert notify.due(conn, NOW) == []                      # written, not switched on yet
+    text = notify._graduation_eligible(payload)
     assert "Colson Montgomery is over the prospect limits**: 152 PA (limit 130), age 26 (limit 26)." in text
