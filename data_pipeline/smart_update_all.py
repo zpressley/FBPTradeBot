@@ -26,6 +26,7 @@ class SmartDataPipeline:
         self.manager = DataSourceManager()
         self.phase = self.manager.current_phase
         self.results = []
+        self.yahoo_rosters_fresh = False
     
     def run_script(self, name: str, reason: str = ""):
         """Run a data pipeline script with logging.
@@ -95,7 +96,7 @@ class SmartDataPipeline:
         if self.manager.should_update_yahoo_rosters():
             # In-season: sync from Yahoo
             print("📊 Using Yahoo rosters (in-season)")
-            self.run_script(
+            self.yahoo_rosters_fresh = self.run_script(
                 "update_yahoo_players.py",
                 "Sync live Yahoo rosters"
             )
@@ -209,6 +210,14 @@ class SmartDataPipeline:
         """
         print("\n🔄 SYNCING YAHOO ROSTERS")
         print("=" * 50)
+
+        # A failed pull leaves yesterday's (or last month's) rosters on disk.
+        # Syncing against that undoes real trades: in August 2026 a broken
+        # token left the file four weeks stale and the sync reverted the
+        # deadline trades night after night.
+        if not self.yahoo_rosters_fresh:
+            print("⏭️  Skipped: the Yahoo roster pull failed, so the file on disk is stale")
+            return
 
         self.run_script(
             "roster_sync.py",
