@@ -879,6 +879,29 @@ app.include_router(client_log_router)
 app.include_router(league_router)
 
 
+# After the cutover (FBP_LEAGUE_DB on) Postgres holds the contracts and WizBucks. These older forms
+# still write the JSON files, so a save through one would look like it worked and never reach the real
+# record. They answer 409 until each is rebuilt on the database (Zach, 2026-12-11). Withdrawing or
+# rejecting a trade offer stays open: it moves nothing.
+LEGACY_WRITES_CLOSED_AFTER_CUTOVER = {
+    "/api/pad/submit", "/api/kap/submit", "/api/manager/contract-purchase",
+    "/api/buyin/purchase", "/api/buyin/refund",
+    "/api/trade/submit", "/api/trade/accept", "/api/trade/admin/approve",
+}
+LEGACY_CLOSED_MESSAGE = ("This form is closed while the league moves to its new system. Nothing was saved or "
+                         "charged. It reopens when its window is set on the league calendar.")
+
+
+@app.middleware("http")
+async def close_legacy_writes_after_cutover(request, call_next):
+    if (request.method == "POST" and request.url.path in LEGACY_WRITES_CLOSED_AFTER_CUTOVER
+            and fbp_db.league_enabled()):
+        from fastapi.responses import JSONResponse
+
+        return JSONResponse(status_code=409, content={"detail": LEGACY_CLOSED_MESSAGE, "closed": True})
+    return await call_next(request)
+
+
 # Health check
 @app.get("/")
 def health():

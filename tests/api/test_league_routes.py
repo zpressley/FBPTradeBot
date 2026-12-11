@@ -150,3 +150,18 @@ def test_a_manager_declares_his_season_rollover(api, conn):  # noqa: F811
 
     r = api.post("/api/league/rollover", headers=as_team("WAR"), json={"season": S, "amounts": {"PAD": 26}})
     assert r.status_code == 400 and "at most $25" in r.json()["detail"]
+
+
+# ------------------------------------------------- old forms after the cutover
+
+@pytest.mark.parametrize("path", ["/api/pad/submit", "/api/kap/submit", "/api/manager/contract-purchase",
+                                  "/api/buyin/purchase", "/api/trade/submit", "/api/trade/accept"])
+def test_old_forms_are_closed_once_the_league_database_is_on(client, no_db, monkeypatch, path):
+    monkeypatch.setenv("FBP_LEAGUE_DB", "1")
+    r = client.post(path, headers=as_team("WAR"), json={})
+    assert r.status_code == 409 and r.json()["closed"] is True and "Nothing was saved" in r.json()["detail"]
+
+
+def test_old_forms_are_untouched_while_the_flag_is_off(client, monkeypatch):
+    monkeypatch.delenv("FBP_LEAGUE_DB", raising=False)
+    assert client.post("/api/pad/submit", headers=as_team("WAR"), json={}).status_code != 409
