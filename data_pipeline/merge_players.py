@@ -201,7 +201,10 @@ def save_json(data, path):
 
 
 if __name__ == "__main__":
-    yahoo = load_optional_json(YAHOO_FILE, {})
+    # Out of season the pipeline sets FBP_KEEP_OWNERSHIP: Yahoo's rosters are
+    # frozen at the last day of the season, and layering them on would undo
+    # every release, trade and draft pick made since.
+    yahoo = {} if os.getenv("FBP_KEEP_OWNERSHIP") else load_optional_json(YAHOO_FILE, {})
     # Legacy sheet data is ignored by the live pipeline, but we keep the
     # parameter for merge_players so historical/one-off workflows can
     # still pass it if needed.

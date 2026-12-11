@@ -194,9 +194,12 @@ class SmartDataPipeline:
         # Note: we intentionally DO NOT call update_hub_players.py here
         # anymore; Google Sheets is treated as a historical data source
         # only and is no longer part of the live pipeline.
+        # This only runs out of season, when Yahoo's rosters are frozen. Tell
+        # the merge to leave ownership alone (see merge_players.py).
+        os.environ["FBP_KEEP_OWNERSHIP"] = "1"
         self.run_script(
             "merge_players.py",
-            "Combine Yahoo, bot data, and MLB data"
+            "Refresh player records without touching ownership"
         )
         
         print("✅ Data merged")
