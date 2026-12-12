@@ -540,7 +540,9 @@
     },
     "manager_approved_at": "2026-02-18T18:16:15.863312Z",
     "admin_decision_by": "WAR",
-    "processed_at": "2026-02-18T18:17:22.505858Z"
+    "processed_at": "2026-02-18T18:17:22.505858Z",
+    "data_applied_at": "2026-02-18T18:17:22.505858Z",
+    "data_applied_note": "Stamped 2026-12-11: the ownership audit confirmed this trade was applied; the time is when it was processed or created, not a recorded apply time."
   },
   "WEB-TRADE-20260218-190605": {
     "trade_id": "WEB-TRADE-20260218-190605",
@@ -1318,7 +1320,9 @@
       "thread_url": "https://discord.com/channels/875592505926758480/1474753640810938493",
       "admin_review_message_id": null
     },
-    "manager_approved_at": "2026-02-21T13:04:53.249140Z"
+    "manager_approved_at": "2026-02-21T13:04:53.249140Z",
+    "data_applied_at": "2026-02-21T13:04:27.054509Z",
+    "data_applied_note": "Stamped 2026-12-11: the ownership audit confirmed this trade was applied; the time is when it was processed or created, not a recorded apply time."
   },
   "TRADE-220226_1326-004": {
     "trade_id": "TRADE-220226_1326-004",
@@ -1568,7 +1572,9 @@
       "thread_url": "https://discord.com/channels/875592505926758480/1476308481362628773",
       "admin_review_message_id": null
     },
-    "manager_approved_at": "2026-02-25T20:03:05.085648Z"
+    "manager_approved_at": "2026-02-25T20:03:05.085648Z",
+    "data_applied_at": "2026-02-25T20:02:50.087898Z",
+    "data_applied_note": "Stamped 2026-12-11: the ownership audit confirmed this trade was applied; the time is when it was processed or created, not a recorded apply time."
   },
   "TRADE-250226_2338-008": {
     "trade_id": "TRADE-250226_2338-008",
