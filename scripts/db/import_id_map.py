@@ -39,15 +39,28 @@ def import_rows(conn, rows, *, apply):
         if how not in ("id", "name"):
             counts["not one of our players, or not sure which"] += 1
             continue
+        if how == "name":
+            # A name alone is not proof: the map is full of other men called Jose Ramirez. Take a
+            # name match only when the team agrees too.
+            ours = conn.execute("select mlb_abbr(mlb_team) = mlb_abbr(%s) from players where upid = %s",
+                                ((row.get("TEAM") or "").strip().upper(), hit)).fetchone()[0]
+            if not ours:
+                counts["same name, different team: left alone"] += 1
+                continue
         wrong = [f"{source} {value} is on UPID {held[(source, value)]}" for source, value in ids.items()
                  if (source, value) in held and identity._survivor(conn, held[(source, value)]) != hit]
-        mine = {r[0]: r[1] for r in conn.execute("select source, external_id from player_external_ids where upid = %s", (hit,))}
+        mine = {r[0]: r[1] for r in conn.execute(
+            "select source, external_id from player_external_ids where upid = %s order by added_at desc, external_id", (hit,))}
+        # FanGraphs gives a minor leaguer an "sa" ID and a new number when he debuts. Both are his.
+        graduated = ("fangraphs" in ids and mine.get("fangraphs", "").startswith("sa")
+                     and not ids["fangraphs"].startswith("sa"))
         wrong += [f"we hold {source} {mine[source]}, the map says {value}" for source, value in ids.items()
-                  if source in mine and mine[source] != value]
+                  if source in mine and mine[source] != value and not (source == "fangraphs" and graduated)]
         if wrong:
             conflicts.append(f"UPID {hit} {name}: " + "; ".join(wrong))
             continue
-        new = {source: value for source, value in ids.items() if source not in mine}
+        new = {source: value for source, value in ids.items()
+               if source not in mine or (source == "fangraphs" and graduated)}
         if not new:
             counts["already complete"] += 1
             continue
