@@ -195,13 +195,18 @@ def _repoint(conn, table, column, source, target):
             _exec(conn, f"delete from {table} where {column} = %s and ctid = %s::tid", (source, row["ctid"]))
 
 
+def _age_order(upid):
+    """Sort key: the older UPID first. UPIDs are handed out in order, so the lower number is the older one."""
+    return (0, int(upid), "") if upid.isdigit() else (1, 0, upid)
+
+
 @_atomic
-def merge(conn, source_upid, target_upid, *, by):
-    """Two UPIDs are one player: everything of `source_upid` moves to `target_upid`, which survives."""
+def merge(conn, upid_a, upid_b, *, by):
+    """Two UPIDs are one player. The older UPID always survives (Zach, 2026-12-12); everything of the newer moves to it."""
     require_admin(conn, by)
-    source_upid, target_upid = str(source_upid), str(target_upid)
-    if source_upid == target_upid:
+    if str(upid_a) == str(upid_b):
         raise RuleError("a player can't be merged into himself")
+    target_upid, source_upid = sorted((str(upid_a), str(upid_b)), key=_age_order)
     rows = {r["upid"]: r for r in _all(conn, """select upid, name, merged_into, two_way_twin from players
                                                  where upid = any(%s) order by upid for update""",
                                        ([source_upid, target_upid],))}
@@ -313,3 +318,72 @@ def integrity(conn):
                                          from player_review_queue
                                         where decision is null and first_seen < now() - interval '3 days' order by id"""),
     }
+
+
+# ------------------------------------------------------------------ what the admin page reads
+
+_CARD = """select p.upid, p.name, p.mlb_team, p.positions, p.player_type, p.approved_duplicate, p.merged_into,
+                  p.mlb_id, p.yahoo_id, c.team_abbr, coalesce(c.tier, c.prospect_type) as contract,
+                  (select coalesce(array_agg(distinct coalesce(a.alias_raw, a.alias_normalized)), '{}')
+                     from player_aliases a where a.upid = p.upid) as aliases
+             from players p left join contracts c on c.upid = p.upid and c.valid_to is null"""
+
+
+def _cards(conn, upids):
+    by_upid = {r["upid"]: r for r in _all(conn, _CARD + " where p.upid = any(%s)", (list(upids),))}
+    return [by_upid[u] for u in upids if u in by_upid]
+
+
+def search(conn, q, limit=25):
+    """Players by UPID, by any outside ID, or by any spelling of the name (accents and case ignored)."""
+    q = (q or "").strip()
+    if not q:
+        return []
+    rows = _all(conn, """
+        select upid from (
+            select p.upid, 0 as rank from players p where p.upid = %(q)s
+            union all
+            select e.upid, 1 from player_external_ids e where e.external_id = %(q)s
+            union all
+            select a.upid, 2 from player_aliases a
+             where length(upid_norm(%(q)s)) >= 2 and alias_key(a.alias_normalized) like '%%' || upid_norm(%(q)s) || '%%'
+        ) hits group by upid order by min(rank), case when upid ~ '^[0-9]+$' then upid::bigint end, upid limit %(n)s""",
+                {"q": q, "n": limit})
+    return _cards(conn, [r["upid"] for r in rows])
+
+
+def record(conn, upid):
+    """One player: his card, outside IDs and the audit trail."""
+    cards = _cards(conn, [str(upid)])
+    if not cards:
+        raise RuleError(f"there is no UPID {upid}")
+    return {**cards[0],
+            "external_ids": _all(conn, "select source, external_id from player_external_ids where upid = %s order by 1, 2",
+                                 (str(upid),)),
+            "audit": _all(conn, "select at, by, action, detail from upid_audit where upid = %s order by id desc limit 50",
+                          (str(upid),))}
+
+
+def review_queue(conn):
+    """Open review items, most seen first, each with the closest names on record."""
+    items = _all(conn, """select id, name_raw, mlb_team, position, external_ids, source, seen_count, first_seen, last_seen
+                            from player_review_queue where decision is null order by seen_count desc, id""")
+    for item in items:
+        close = _all(conn, """select a.upid from player_aliases a join players p on p.upid = a.upid
+                               where p.merged_into is null and a.alias_normalized %% draft_norm(%s)
+                               group by a.upid order by max(similarity(a.alias_normalized, draft_norm(%s))) desc limit 5""",
+                     (item["name_raw"], item["name_raw"]))
+        item["candidates"] = _cards(conn, [r["upid"] for r in close])
+    return items
+
+
+def suspected_duplicates(conn):
+    """Groups of live UPIDs that share an outside ID or a name without being approved duplicates."""
+    found = integrity(conn)
+    groups = {}
+    for row in found["shared_outside_ids"]:
+        groups.setdefault(tuple(row["upids"]), []).append(f"{row['source']} id {row['external_id']}")
+    for row in found["shared_names"]:
+        groups.setdefault(tuple(row["upids"]), []).append(f"name \u201c{row['name_key']}\u201d")
+    return [{"shares": shares, "players": _cards(conn, list(upids))}
+            for upids, shares in sorted(groups.items(), key=lambda g: _age_order(g[0][0]))]

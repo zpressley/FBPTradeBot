@@ -227,3 +227,10 @@ def test_an_unchanged_result_is_not_news(conn):
     again = jobs.run_due_jobs(conn, now=utc(2027, 5, 11, 16), season=S, only=[jobs.JOB_ROSTER_CHECK])
     assert first[jobs.JOB_ROSTER_CHECK]["changed"] is True
     assert again[jobs.JOB_ROSTER_CHECK]["ran"] and again[jobs.JOB_ROSTER_CHECK]["changed"] is False
+
+
+def test_the_upid_check_job_counts_what_needs_a_look(conn):
+    conn.execute("insert into players (upid, name) values ('990301', 'No Alias Guy')")
+    report = jobs.run_due_jobs(conn, now=utc(2027, 5, 10, 16), season=S, only=[jobs.JOB_UPID_CHECK])
+    message = report[jobs.JOB_UPID_CHECK]["message"]
+    assert report[jobs.JOB_UPID_CHECK]["ran"] is True and "player(s) with no name on file" in message

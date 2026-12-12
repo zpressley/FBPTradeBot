@@ -41,6 +41,7 @@ JOB_GRADUATION = "graduation"
 JOB_PHASE_CLOSE = "phase_close"
 JOB_INSTALLMENTS = "installments"
 JOB_ROSTER_CHECK = "roster_check"
+JOB_UPID_CHECK = "upid_check"
 
 #: Order matters: close_phase_rollover refuses to run once the next phase's installment
 #: has been credited (it would count the installment as carried money), so phase_close
@@ -52,6 +53,7 @@ JOB_ORDER = (
     JOB_PHASE_CLOSE,
     JOB_INSTALLMENTS,
     JOB_ROSTER_CHECK,
+    JOB_UPID_CHECK,
 )
 
 
@@ -349,6 +351,21 @@ def run_roster_check(conn, ctx) -> str:
     return actions.sync_roster_violations(conn, season=ctx["season"], now=ctx["now"])["message"]
 
 
+def run_upid_check(conn, ctx) -> str:
+    """Nightly soundness check of the UPID registry (Spec 09). The message is counts only, so the
+    admin channel hears about it when a count changes and not otherwise."""
+    from league import identity
+
+    found = identity.integrity(conn)
+    labels = {"shared_outside_ids": "outside ID(s) on two players", "shared_names": "name(s) on two players",
+              "indistinct_duplicates": "approved duplicate(s) with the same team and position",
+              "no_alias": "player(s) with no name on file", "review_waiting": "unmatched player(s) waiting over 3 days"}
+    problems = [f"{len(found[key])} {label}" for key, label in labels.items() if found[key]]
+    if not problems:
+        return "UPID registry is sound."
+    return "UPID registry needs a look: " + "; ".join(problems) + ". Open the UPID tab in Admin."
+
+
 RUNNERS = {
     JOB_PROSPECT_STATUS: run_prospect_status,
     JOB_DEBUT_WATCH: run_debut_watch,
@@ -356,6 +373,7 @@ RUNNERS = {
     JOB_PHASE_CLOSE: run_phase_close,
     JOB_INSTALLMENTS: run_installments,
     JOB_ROSTER_CHECK: run_roster_check,
+    JOB_UPID_CHECK: run_upid_check,
 }
 
 #: phase_close and installments are driven by window dates, not a nightly clock, so they
@@ -367,6 +385,7 @@ NIGHTLY = {
     JOB_PHASE_CLOSE: False,
     JOB_INSTALLMENTS: False,
     JOB_ROSTER_CHECK: True,
+    JOB_UPID_CHECK: True,
 }
 
 

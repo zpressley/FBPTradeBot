@@ -144,7 +144,7 @@ def _two_records(conn):
 # 11, 13, 14, 15
 def test_merge_moves_everything_and_retires_the_other_upid(conn):
     _two_records(conn)
-    out = I.merge(conn, "t2", "t1", by="WAR")
+    out = I.merge(conn, "t1", "t2", by="WAR")                          # in either order, the older UPID survives
     assert out["survivor"] == "t1"
     for table, column in I._upid_columns(conn):                       # 14: nothing is left behind anywhere
         if (table, column) not in I.MERGE_LEAVES:
@@ -231,3 +231,25 @@ def test_only_admins_change_the_registry(conn):
                     lambda: I.set_approved_duplicate(conn, "t1", True, by="HAM")):
         with pytest.raises(NotAdmin):
             attempt()
+
+
+def test_the_older_upid_survives_whichever_holds_the_contract(conn):
+    player(conn, "990101", "Zed Qwerty")
+    player(conn, "990020", "Zedd Qwerty")
+    conn.execute("""insert into contracts (upid, team_abbr, kind, prospect_type, acquired_via, valid_from)
+                    values ('990101', 'WAR', 'prospect', 'PC', 'auction', now())""")
+    assert I.merge(conn, "990020", "990101", by="WAR")["survivor"] == "990020"      # 20 is older than 101
+    assert count(conn, "select upid from contracts where team_abbr = 'WAR' and valid_to is null and upid like '9900%%'") == "990020"
+
+
+def test_the_admin_page_can_find_a_player_and_see_what_needs_review(conn):
+    player(conn, "t1", "Zed Qwérty", "NYY", "SS", yahoo="990010")
+    player(conn, "t2", "Zed Qwerty", "NYY", "SS")
+    assert [c["upid"] for c in I.search(conn, "zed qwer")] == ["t1", "t2"]
+    assert [c["upid"] for c in I.search(conn, "990010")] == ["t1"]
+    assert I.record(conn, "t1")["external_ids"] == [{"source": "yahoo", "external_id": "990010"}]
+    group = [g for g in I.suspected_duplicates(conn) if [p["upid"] for p in g["players"]] == ["t1", "t2"]]
+    assert len(group) == 1 and "zed qwerty" in group[0]["shares"][0]
+    item = I.resolve(conn, source="yahoo", name="Zed Qwert", team="NYY", position="SS")      # ambiguous: two share the name? no, a typo
+    queued = [q for q in I.review_queue(conn) if q["id"] == item["queue_id"]][0]
+    assert {"t1", "t2"} <= {c["upid"] for c in queued["candidates"]}

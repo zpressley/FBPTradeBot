@@ -214,3 +214,94 @@ def declare_rollover(body: Rollover, team: str = Depends(manager_team)):
         out = actions.declare_season_rollover(conn, team, body.amounts, created_by=team, season=body.season)
         return {**out, "state": actions.season_rollover_state(conn, team, body.season)}
     return _run(go)
+
+
+# -------------------------------------------------------------------- UPID registry
+# Spec 09. Admins only, reads included: the page shows every player's IDs and history.
+
+class NewPlayer(BaseModel):
+    name: str
+    team: str = ""
+    position: str = ""
+    player_type: str = "MLB"
+    request_id: str
+    different_player: bool = False
+    mlb_id: str | None = None
+    yahoo_id: str | None = None
+    fangraphs_id: str | None = None
+    bbref_id: str | None = None
+
+
+class MergePlayers(BaseModel):
+    upid_a: str
+    upid_b: str
+
+
+class Alias(BaseModel):
+    alias: str
+
+
+class ApprovedDuplicate(BaseModel):
+    approved: bool
+
+
+class ReviewDecision(BaseModel):
+    decision: str
+    upid: str | None = None
+
+
+def _registry(team, fn):
+    """Run fn(conn, identity) as an admin."""
+    from league import identity
+
+    def go(conn, actions):
+        actions.require_admin(conn, team)
+        return fn(conn, identity)
+    return _run(go)
+
+
+@router.get("/upid/search")
+def upid_search(q: str = "", team: str = Depends(manager_team)):
+    return _registry(team, lambda conn, identity: {"players": identity.search(conn, q)})
+
+
+@router.get("/upid/queue")
+def upid_queue(team: str = Depends(manager_team)):
+    return _registry(team, lambda conn, identity: {"items": identity.review_queue(conn)})
+
+
+@router.get("/upid/duplicates")
+def upid_duplicates(team: str = Depends(manager_team)):
+    return _registry(team, lambda conn, identity: {"groups": identity.suspected_duplicates(conn)})
+
+
+@router.post("/upid/queue/{queue_id}/decision")
+def upid_decide(queue_id: int, body: ReviewDecision, team: str = Depends(manager_team)):
+    return _registry(team, lambda conn, identity: identity.decide_review(
+        conn, queue_id, body.decision, upid=body.upid, by=team) or {"ok": True})
+
+
+@router.post("/upid/merge")
+def upid_merge(body: MergePlayers, team: str = Depends(manager_team)):
+    return _registry(team, lambda conn, identity: identity.merge(conn, body.upid_a, body.upid_b, by=team))
+
+
+@router.post("/upid")
+def upid_create(body: NewPlayer, team: str = Depends(manager_team)):
+    return _registry(team, lambda conn, identity: identity.create_player(conn, by=team, **body.model_dump()))
+
+
+@router.get("/upid/{upid}")
+def upid_record(upid: str, team: str = Depends(manager_team)):
+    return _registry(team, lambda conn, identity: identity.record(conn, upid))
+
+
+@router.post("/upid/{upid}/alias")
+def upid_alias(upid: str, body: Alias, team: str = Depends(manager_team)):
+    return _registry(team, lambda conn, identity: identity.add_alias(conn, upid, body.alias, by=team) or {"ok": True})
+
+
+@router.post("/upid/{upid}/approved-duplicate")
+def upid_approved(upid: str, body: ApprovedDuplicate, team: str = Depends(manager_team)):
+    return _registry(team, lambda conn, identity: identity.set_approved_duplicate(
+        conn, upid, body.approved, by=team) or {"ok": True})

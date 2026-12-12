@@ -165,3 +165,36 @@ def test_old_forms_are_closed_once_the_league_database_is_on(client, no_db, monk
 def test_old_forms_are_untouched_while_the_flag_is_off(client, monkeypatch):
     monkeypatch.delenv("FBP_LEAGUE_DB", raising=False)
     assert client.post("/api/pad/submit", headers=as_team("WAR"), json={}).status_code != 409
+
+
+# ------------------------------------------------------------------ UPID registry
+
+def _registry_player(conn, upid, name):
+    conn.execute("insert into players (upid, name, player_type) values (%s, %s, 'MLB')", (upid, name))
+    conn.execute("insert into player_aliases (alias_normalized, upid) values (draft_norm(%s), %s)", (name, upid))
+
+
+def test_the_upid_routes_are_for_admins_and_reach_the_registry(api, conn):  # noqa: F811
+    _registry_player(conn, "990201", "Zed Qwerty")
+    _registry_player(conn, "990202", "Zedd Qwerty")
+    assert api.get("/api/league/upid/search?q=qwerty", headers=as_team("HAM")).status_code == 403
+    assert api.post("/api/league/upid/merge", headers=as_team("HAM"),
+                    json={"upid_a": "990201", "upid_b": "990202"}).status_code == 403
+    found = api.get("/api/league/upid/search?q=qwerty", headers=as_team("WAR")).json()["players"]
+    assert [p["upid"] for p in found] == ["990201", "990202"]
+
+    body = {"name": "Zed Qwerty", "team": "NYY", "position": "SS", "request_id": "r-1"}
+    refused = api.post("/api/league/upid", headers=as_team("WAR"), json=body)
+    assert refused.status_code == 400 and "already on record" in refused.json()["detail"]
+    made = api.post("/api/league/upid", headers=as_team("WAR"), json={**body, "name": "Brand Newguy"}).json()
+    again = api.post("/api/league/upid", headers=as_team("WAR"), json={**body, "name": "Brand Newguy"}).json()
+    assert made["created"] and again["upid"] == made["upid"] and not again["created"]
+
+    merged = api.post("/api/league/upid/merge", headers=as_team("WAR"), json={"upid_a": "990202", "upid_b": "990201"})
+    assert merged.json()["survivor"] == "990201"
+    card = api.get("/api/league/upid/990201", headers=as_team("WAR")).json()
+    assert "Zedd Qwerty" in card["aliases"] or "zedd qwerty" in card["aliases"]
+    assert card["audit"][0]["action"] == "merge"
+    assert api.post("/api/league/upid/990201/alias", headers=as_team("WAR"), json={"alias": "Z. Qwerty"}).status_code == 200
+    assert api.get("/api/league/upid/queue", headers=as_team("WAR")).status_code == 200
+    assert api.get("/api/league/upid/duplicates", headers=as_team("WAR")).status_code == 200
