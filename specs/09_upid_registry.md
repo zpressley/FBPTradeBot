@@ -97,8 +97,14 @@ A job in the bot's loop, reporting to the admin channel only when the result cha
 16. The integrity job reports each of its five conditions and stays silent when nothing changed.
 17. Only admins reach the write routes; identity comes from the Worker's verified login.
 
-## Questions for Zach
+## Decided by Zach, 2026-12-12
 
-1. Lowest UPID survives when neither record is owned: right default?
-2. Should managers be able to flag "this player is missing / is a duplicate" from the site into the review queue, or admins only?
-3. Is the "SFBB ID Map" sheet still the crosswalk you trust for filling outside IDs in bulk?
+1. **The older (lower) UPID always survives a merge**, whichever record holds the contract. `identity.merge` takes the two UPIDs in either order and picks the survivor itself.
+2. **Admins only.** Managers do not flag players into the review queue; that is handled ad hoc.
+3. **Outside IDs come from ID maps**, the Smart Fantasy Baseball map first (`scripts/db/import_id_map.py`, workflow "UPID registry (Neon)"). Sites do not change a player's ID, so older maps are good sources too. An import only adds an ID to a player already on record.
+
+## Built (branch `claude/upid-registry`)
+
+Sections 1 to 5, the admin routes (`/api/league/upid/*`), the approved-duplicate seed and the ID map import. The website's UPID tab is on fbp-hub branch `claude/upid-admin`. Not built: moving each feed onto the resolver (section 2, last paragraph), and the alias-sharing constraint, which waits for the cleanup.
+
+One change from the draft above: suspected duplicates are shown as linked groups, and a group can hold several different players who share a name (there are five Luis Garcias). So the page never offers "merge the group": the admin picks the two records that are one man.

@@ -253,3 +253,23 @@ def test_the_admin_page_can_find_a_player_and_see_what_needs_review(conn):
     item = I.resolve(conn, source="yahoo", name="Zed Qwert", team="NYY", position="SS")      # ambiguous: two share the name? no, a typo
     queued = [q for q in I.review_queue(conn) if q["id"] == item["queue_id"]][0]
     assert {"t1", "t2"} <= {c["upid"] for c in queued["candidates"]}
+
+
+def test_an_id_map_only_adds_ids_to_players_we_already_have(conn):
+    from scripts.db.import_id_map import import_rows
+    from scripts.db.seed_upid_registry import seed
+
+    player(conn, "t1", "Zed Qwerty", "NYY", "SS", mlb=990011)
+    player(conn, "t2", "Other Guy", "SEA", "C", yahoo="990012")
+    before = count(conn, "select count(*) from players")
+    rows = [{"PLAYERNAME": "Zéd Qwerty", "TEAM": "NYY", "POS": "SS", "MLBID": "990011", "YAHOOID": "990013", "IDFANGRAPHS": "fg1", "BREFID": ""},
+            {"PLAYERNAME": "Other Guy", "TEAM": "SEA", "POS": "C", "MLBID": "990014", "YAHOOID": "990099", "IDFANGRAPHS": "", "BREFID": ""},
+            {"PLAYERNAME": "Total Stranger", "TEAM": "SEA", "POS": "C", "MLBID": "990015", "YAHOOID": "", "IDFANGRAPHS": "", "BREFID": ""}]
+    counts, conflicts = import_rows(conn, rows, apply=True)
+    assert counts["ids added"] == 2 and counts["not one of our players, or not sure which"] == 1
+    assert len(conflicts) == 1 and "we hold yahoo 990012, the map says 990099" in conflicts[0]
+    assert count(conn, "select count(*) from player_external_ids where upid = 't1'") == 3
+    assert count(conn, "select count(*) from player_external_ids where upid = 't2'") == 1      # left alone
+    assert count(conn, "select count(*) from players") == before and count(conn, "select count(*) from player_review_queue where name_raw = 'Total Stranger'") == 0
+    assert seed(conn, {"by_upid": {"t1": {"approved_dupes": "TRUE"}, "t2": {"approved_dupes": "FALSE"}}}) == 1
+    assert seed(conn, {"by_upid": {"t1": {"approved_dupes": "TRUE"}}}) == 0

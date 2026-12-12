@@ -1,0 +1,52 @@
+name: UPID registry (Neon)
+
+# Spec 09. Two jobs for the registry in the live database:
+#   seed:   carry Zach's "approved duplicate" flags over from data/upid_database.json (once).
+#   id map: fill in outside IDs from the Smart Fantasy Baseball player ID map. Reports only,
+#           unless "apply" is ticked. It never creates a player or moves an ID between players.
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed_approved_duplicates:
+        description: "Carry the approved-duplicate flags over from the JSON file"
+        type: boolean
+        default: false
+      id_map_url:
+        description: "CSV of the SFBB player ID map (leave blank to skip)"
+        type: string
+        default: "https://www.smartfantasybaseball.com/PLAYERIDMAPCSV"
+      apply:
+        description: "Write the IDs (unticked: report only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  registry:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - run: |
+          python3 -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Seed approved duplicates
+        if: ${{ inputs.seed_approved_duplicates }}
+        run: python scripts/db/seed_upid_registry.py
+      - name: Import the ID map
+        if: ${{ inputs.id_map_url != '' }}
+        env:
+          ID_MAP_URL: ${{ inputs.id_map_url }}
+          APPLY: ${{ inputs.apply && '--apply' || '' }}
+        run: |
+          curl -fsSL "$ID_MAP_URL" -o /tmp/id_map.csv
+          head -c 300 /tmp/id_map.csv; echo
+          python scripts/db/import_id_map.py /tmp/id_map.csv $APPLY

@@ -378,12 +378,27 @@ def review_queue(conn):
 
 
 def suspected_duplicates(conn):
-    """Groups of live UPIDs that share an outside ID or a name without being approved duplicates."""
+    """Groups of live UPIDs that share an outside ID or a name without being approved duplicates.
+
+    Records linked through any chain of shared things land in one group, oldest UPID first.
+    """
     found = integrity(conn)
+    pairs = [(row["upids"], f"{row['source']} id {row['external_id']}") for row in found["shared_outside_ids"]]
+    pairs += [(row["upids"], f"name \u201c{row['name_key']}\u201d") for row in found["shared_names"]]
+    leader = {}
+
+    def find(upid):
+        while leader.setdefault(upid, upid) != upid:
+            upid = leader[upid]
+        return upid
+
+    for upids, _ in pairs:
+        for other in upids[1:]:
+            leader[find(other)] = find(upids[0])
     groups = {}
-    for row in found["shared_outside_ids"]:
-        groups.setdefault(tuple(row["upids"]), []).append(f"{row['source']} id {row['external_id']}")
-    for row in found["shared_names"]:
-        groups.setdefault(tuple(row["upids"]), []).append(f"name \u201c{row['name_key']}\u201d")
-    return [{"shares": shares, "players": _cards(conn, list(upids))}
-            for upids, shares in sorted(groups.items(), key=lambda g: _age_order(g[0][0]))]
+    for upids, what in pairs:
+        group = groups.setdefault(find(upids[0]), {"upids": set(), "shares": []})
+        group["upids"].update(upids)
+        group["shares"].append(what)
+    out = [{"shares": g["shares"], "players": _cards(conn, sorted(g["upids"], key=_age_order))} for g in groups.values()]
+    return sorted(out, key=lambda g: _age_order(g["players"][0]["upid"]))
