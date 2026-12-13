@@ -1,0 +1,30 @@
+name: MiLB pool UPID match (read only)
+
+# Which UPID is each 2026 minor leaguer? Reads the registry, writes nothing.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: milb-data
+          path: milb-data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - run: |
+          python3 -m pip install --upgrade pip
+          pip install -r requirements.txt requests
+      - run: python scripts/db/match_milb_pool.py milb-data/milb_data
