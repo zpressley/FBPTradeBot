@@ -30,6 +30,7 @@ def pts_stat(a): return 0.25*(a['outs']*1.0 + a['k']*1.0*KW[a['lv']] - (a['h']+a
 VAR={'bases prevented':pts_bases,'outs + K - baserunners - 2x earned runs':pts_stat}
 weeks26=sorted(w for (y,w),c in wkn.items() if y==2026 and c>1400)
 T=12
+STARTS=int(__import__('os').environ.get('STARTS', 5))   # starts a team may use each week (Zach: five)
 def corr(x,y):
     mx,my=st.mean(x),st.mean(y); return sum((a-mx)*(b-my) for a,b in zip(x,y))/math.sqrt(sum((a-mx)**2 for a in x)*sum((b-my)**2 for b in y))
 # hitting teams: draft 20 on 2025, play the best 9 who have a line that week
@@ -57,19 +58,19 @@ for name,f in VAR.items():
             starts=[]
             for p in steams[t]:                                  # manager's order: best pitcher first
                 for a in sorted((a for a in apps[p] if a['season']==2026 and a['wk']==w and a['gs']),key=lambda a:a['day']):
-                    if len(starts)<7: starts.append(f(a))
+                    if len(starts)<STARTS: starts.append(f(a))
             rp=0.0; nrp=0
             for p in [q for q in rteams[t] if any(a['season']==2026 and a['wk']==w for a in apps[q])][:2]:
                 for a in (a for a in apps[p] if a['season']==2026 and a['wk']==w):
                     if a['outs']>=9 or a['gs']:
-                        if len(starts)<7: starts.append(f(a))
+                        if len(starts)<STARTS: starts.append(f(a))
                     else: rp+=f(a); nrp+=1
             P[(t,w)]=sum(starts)+rp; used.append(len(starts)); startpts+=starts; rpshare.append(rp)
     mp,sp=st.mean(P.values()),st.pstdev(P.values())
     rep=corr([st.mean(P[(t,w)] for w in odd) for t in range(T)],[st.mean(P[(t,w)] for w in even) for t in range(T)])
     q=sorted(startpts)
     print(f"\n== pitching scored as: {name}")
-    print(f"   starts used per team-week {st.mean(used):.1f} of 7 (full seven {100*sum(u==7 for u in used)/len(used):.0f}% of weeks); points per start: average {st.mean(startpts):+.2f}, worst 10% below {q[len(q)//10]:+.2f}, best 10% above {q[-len(q)//10]:+.2f}, negative {100*sum(x<0 for x in startpts)/len(startpts):.0f}%")
+    print(f"   starts used per team-week {st.mean(used):.1f} of {STARTS} (all of them in {100*sum(u==STARTS for u in used)/len(used):.0f}% of weeks); points per start: average {st.mean(startpts):+.2f}, worst 10% below {q[len(q)//10]:+.2f}, best 10% above {q[-len(q)//10]:+.2f}, negative {100*sum(x<0 for x in startpts)/len(startpts):.0f}%")
     print(f"   team-week pitching points mean {mp:+.1f} sd {sp:.1f}; relievers add {st.mean(rpshare):+.2f} a week; repeatability (odd vs even weeks) {rep:.2f}")
     A=1.6; LG=4.5; sc=[]; hd=0
     for w in weeks26:
