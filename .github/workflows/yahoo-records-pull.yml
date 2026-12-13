@@ -1,0 +1,35 @@
+name: Yahoo records pull
+
+# On demand. Pulls every past season's teams, season totals and weekly matchups from Yahoo
+# for the league record book. Writes data/historical/yahoo_records_data.json.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - run: pip install requests python-dotenv
+      - name: Pull from Yahoo
+        env:
+          YAHOO_CLIENT_ID: ${{ secrets.YAHOO_CLIENT_ID }}
+          YAHOO_CLIENT_SECRET: ${{ secrets.YAHOO_CLIENT_SECRET }}
+        run: python3 data_pipeline/fetch_yahoo_records_data.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/historical/yahoo_records_data.json token.json
+          git diff --staged --quiet && { echo "No change."; exit 0; }
+          git commit -m "Yahoo records data $(date +%F)"
+          git pull -q --rebase origin main
+          git push origin HEAD:main
