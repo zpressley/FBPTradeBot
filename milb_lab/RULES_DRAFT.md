@@ -1,6 +1,6 @@
-# Minor league game: rules draft 5
+# Minor league game: rules draft 6
 
-For Zach to mark up. Draft 5, 2026-12-13, from his decisions and the simulations in `analysis/`
+For Zach to mark up. Draft 6, 2026-12-13, from his decisions and the simulations in `analysis/`
 (`sim7.py` with `RP_SLOTS=3` is the one behind these numbers). Nothing here is built. "Open" marks what is undecided.
 
 ## The league
@@ -20,13 +20,17 @@ For Zach to mark up. Draft 5, 2026-12-13, from his decisions and the simulations
 - 26 players.
 - Keepers: each manager picks five from his dynasty minor league roster. A keeper cannot be dropped.
   He can be traded.
-- Everyone else comes from a full redraft. It is a snake draft, and draft position is settled by an
-  auction. **Open:** the clock.
+- Everyone else comes from a full redraft. It is a snake draft with a three-minute clock. Draft
+  position is settled by an auction, paid from the same $100.
 - Trades work as they do in the dynasty league.
-- The auction works as it does in the dynasty league, on a budget that exists only for this league and
-  this season: $100 a team. It has nothing to do with WizBucks. **Open:** whether the bid for draft
-  position comes out of the same $100 (assumed yes here, so a high pick costs auction money later).
-- Waivers. **Open:** the rules.
+- Budget: $100 a team for the season, for this league only. It has nothing to do with WizBucks. It
+  pays for draft position and for every contested pickup.
+- Every pickup goes through the auction; there are no separate waivers. Claiming a free agent is an
+  opening bid of $0. If nobody else bids, the claim is free. If someone does, it becomes an auction
+  under the usual rules, and the manager who claimed first can match the top bid to keep the player.
+- **Proposed, not yet confirmed:** auctions run one player at a time. A claim opens a three-day
+  window on that player. Anyone may bid during it. When it closes the claimer may match the highest
+  bid; if he does not, the highest bidder gets the player. Bids are in whole dollars, $1 minimum.
 
 ## Lineup
 
@@ -115,10 +119,21 @@ not called up in 2026 (the nearest thing to a lockout), every pairing every week
 ## Open
 
 1. The prize.
-2. The draft clock.
-3. Whether the draft-position bid comes out of the $100 (assumed yes).
-4. Waiver rules.
-5. The run values above were fitted before positions went by starts. Fuller lineups lift the average
+2. Rolling auctions (above): confirm, and settle the details. Does a claim name the player to drop?
+   How long does the claimer have to match? Are bids visible while the window is open? Does money
+   in an open bid count as spent until it resolves?
+3. The run values above were fitted before positions went by starts. Fuller lineups lift the average
    score from 4.5 to about 4.7, so the values get one last re-fit once the rules are settled.
-6. Level weights are the middle of a measured range (`analysis/levels2.py`); look again after a few
+4. Level weights are the middle of a measured range (`analysis/levels2.py`); look again after a few
    weeks of real play.
+
+## Why $100
+
+The dynasty league's 2026 prospect auction: 66 players won over 23 weeks for $805 in WizBucks.
+48 of the 66 (73%) went for the $10 minimum with no challenge, and the top price was $25. Teams won
+between 1 and 15 players; the busiest spent $160, sixteen times the minimum bid, and the average team
+spent about seven times the minimum.
+
+Here uncontested claims are free and the minimum contested bid is $1, so $100 is a hundred minimum
+bids. That is deliberately roomy, because this budget also buys draft position and covers every
+pickup, not a handful of prospects. It is also the usual size for a season-long free-agent budget.
