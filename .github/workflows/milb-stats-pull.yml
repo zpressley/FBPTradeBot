@@ -1,0 +1,39 @@
+name: MiLB stats pull
+
+# Analysis only (milb_lab/README.md). Reads the public MLB Stats API and uploads the result as
+# an artifact. Commits nothing and touches no league data.
+
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: "seasons (one line per player per level) or weeks (one line per player per week)"
+        type: choice
+        options: [seasons, weeks]
+        default: seasons
+      first:
+        description: "First season"
+        default: "2021"
+      last:
+        description: "Last season"
+        default: "2026"
+
+permissions:
+  contents: read
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - run: pip install requests
+      - run: python3 milb_lab/pull_stats.py ${{ inputs.kind }} ${{ inputs.first }} ${{ inputs.last }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: milb-${{ inputs.kind }}-${{ inputs.first }}-${{ inputs.last }}
+          path: milb_lab/out/
+          retention-days: 90
