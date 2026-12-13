@@ -1,6 +1,6 @@
-# Minor league game: rules draft 4
+# Minor league game: rules draft 5
 
-For Zach to mark up. Draft 4, 2026-12-13, from his decisions and the simulations in `analysis/`
+For Zach to mark up. Draft 5, 2026-12-13, from his decisions and the simulations in `analysis/`
 (`sim7.py` with `RP_SLOTS=3` is the one behind these numbers). Nothing here is built. "Open" marks what is undecided.
 
 ## The league
@@ -31,9 +31,10 @@ For Zach to mark up. Draft 4, 2026-12-13, from his decisions and the simulations
 ## Lineup
 
 - Hitters: C, 1B, 2B, SS, 3B, CF, OF, OF and a DH/utility spot that any hitter can fill.
-- Centre field goes by starts there: five starts at CF makes a player a centre fielder. A centre
-  fielder can also play OF. About 510 minor leaguers reach five CF starts in a season. **Open:**
-  whether last season's starts count on draft day (assumed yes here, or nobody is eligible in week 1).
+- Positions go by starts: ten starts at a position last season makes a player eligible there, and
+  ten starts this season adds a position as the year goes on. A centre fielder can also play OF. OF
+  takes ten starts across left, centre and right. Anyone can fill the utility spot, and a player with
+  no position at ten starts is utility only.
 - Pitchers: five starts a week, chosen by the manager, and three reliever spots that stay in all week.
   A relief outing of three innings or more counts as a start, and does not count once the five are used.
 
@@ -107,15 +108,17 @@ not called up in 2026 (the nearest thing to a lockout), every pairing every week
 - Hitting and pitching each decide about half the games.
 - A poor start in place of an average one costs about 0.9 runs and flips about one game in five.
 - The three relievers swing a week by about two-thirds of a run and decide about one game in six.
-- Lineups: 8.7 of the 9 hitting spots and 4.9 of the 5 starts filled in an average week.
+- Lineups: 8.8 of the 9 hitting spots and 4.9 of the 5 starts filled in an average week. Of the 1,232
+  hitters in that pool, 563 were eligible at two or more positions and 218 were utility only. By
+  position: C 191, 1B 202, 2B 259, SS 214, 3B 258, CF 213, OF 422.
 
 ## Open
 
 1. The prize.
 2. The draft clock.
-3. Whether the draft-position bid comes out of the $100.
+3. Whether the draft-position bid comes out of the $100 (assumed yes).
 4. Waiver rules.
-5. Whether last season's CF starts count on draft day.
-6. Whether the other positions also go by starts, or by the position the feed lists.
-7. Level weights are the middle of a measured range (`analysis/levels2.py`); look again after a few
+5. The run values above were fitted before positions went by starts. Fuller lineups lift the average
+   score from 4.5 to about 4.7, so the values get one last re-fit once the rules are settled.
+6. Level weights are the middle of a measured range (`analysis/levels2.py`); look again after a few
    weeks of real play.
