@@ -54,3 +54,10 @@ and the other team's pitchers take them off the board; decimals decide a tie.
 Applied as they are, those values make the average minor league start negative (starts are 4.2
 innings and the values were tuned on major league starts), so the script's last section gives every
 start a fixed credit for taking the ball and sizes pitching to swing a game as much as hitting does.
+
+## Clean innings instead of quality starts (`analysis/sim5.py`)
+
+Zach, 2026-12-13: no quality start; a pitcher earns points for each clean inning (a full inning with
+no run). The pulled data has outing totals only, so clean innings are estimated from outs and runs;
+the exact count needs the inning-by-inning game feed. `sim4.py` is the earlier comparison that still
+had the quality start.
