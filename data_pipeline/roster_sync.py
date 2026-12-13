@@ -225,6 +225,29 @@ def _match_yahoo_player(
     return None
 
 
+def _registry_resolver():
+    """The UPID registry's matcher (league/identity.py), or None when there is no database here.
+
+    With a database, the registry alone decides who a Yahoo player is (WARP.md, "Data Identity").
+    It returns the UPID, or "" when it will not guess: that player is then waiting in the admin
+    review queue and this sync leaves him alone instead of making up a record.
+    """
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        return None
+    import psycopg
+    from league import identity
+
+    conn = psycopg.connect(url, autocommit=True)
+
+    def resolve(yp: Dict) -> str:
+        found = identity.resolve(conn, source="yahoo", name=yp.get("name"), team=yp.get("team"),
+                                 position=yp.get("position"), yahoo_id=yp.get("yahoo_id"))
+        return found["upid"] or ""
+
+    return resolve
+
+
 # ---------------------------------------------------------------------------
 # Core sync
 # ---------------------------------------------------------------------------
@@ -275,6 +298,7 @@ def run_sync(
     upid_name_index = _load_upid_name_index()
     upid_by_upid = _load_upid_by_upid()
     trade_owner_lock = _load_trade_owner_lock_map()
+    registry = _registry_resolver()
 
     # Build current ownership map
     current_mlb_roster: Dict[str, str] = {}  # upid -> fbp_team
@@ -325,13 +349,20 @@ def run_sync(
         abbr, full_name = _team_labels(teams_cfg, fbp_team)
 
         for yp in roster:
-            rec = _match_yahoo_player(yp, idx, upid_name_index)
+            if registry:
+                registry_upid = registry(yp)
+                if not registry_upid:
+                    result.unmatched.append({"yahoo_player": yp, "fbp_team": fbp_team})
+                    continue
+                rec = idx["by_upid"].get(registry_upid)
+            else:
+                rec = _match_yahoo_player(yp, idx, upid_name_index)
 
             if rec is None:
                 # Try UPID-backed auto-create for Yahoo MLB players that are
                 # not yet present in combined_players.
                 name = (yp.get("name") or "").strip()
-                upid_hits = upid_name_index.get(name.lower(), [])
+                upid_hits = [registry_upid] if registry else upid_name_index.get(name.lower(), [])
                 unique_upids = list(dict.fromkeys(upid_hits))
                 created = None
 

@@ -92,6 +92,12 @@ class Aliases:
 
 # ------------------------------------------------------------------- checks
 
+def registry_live(conn) -> bool:
+    """True once the UPID registry is managed in Postgres (Spec 09): from then on the player list is
+    Postgres's own and is no longer expected to equal data/combined_players.json."""
+    return bool(scalar(conn, "select exists (select 1 from upid_audit)"))
+
+
 def check_row_counts(conn, root, report, res, verbose):
     skipped = report.get("skipped_detail", {})
 
@@ -139,6 +145,9 @@ def check_row_counts(conn, root, report, res, verbose):
         ("app_state", sum(1 for k in APP_STATE_FILES if (root / "data" / f"{k}.json").exists()),
          "select count(*) from app_state"),
     ]
+    own_players = registry_live(conn)
+    if own_players:
+        expected = [e for e in expected if e[0] != "players"]
     bad, lines = [], []
     for name, exp, sql in expected:
         got = scalar(conn, sql)
@@ -146,7 +155,9 @@ def check_row_counts(conn, root, report, res, verbose):
         if got != exp:
             bad.append(f"{name}: source {exp}, db {got}")
     # cross-check: the import's own skip counts must match what the files say
-    if n_skips("players") != len(combined) - len(uniq):
+    if own_players:
+        lines.append("players: not compared, the UPID registry is managed in Postgres")
+    elif n_skips("players") != len(combined) - len(uniq):
         bad.append(f"players: report skipped {n_skips('players')} but files imply {len(combined) - len(uniq)}")
     hist = scalar(conn, "select count(*) from teams where not active")
     lines.append(f"{'teams (historical, extra)':28s} db {hist:>7d}  (not compared)")
@@ -313,6 +324,9 @@ def expected_assignment(r, aliases):
 
 
 def check_spot(conn, root, aliases, n, seed, res):
+    if registry_live(conn):
+        res.add("PASS", "7. Spot check: skipped, the UPID registry is managed in Postgres and no longer mirrors the file")
+        return
     uniq = players_by_first_upid(load(root, "data/combined_players.json"))
     rng = random.Random(seed)
     # half owned, half not, so contract/team mapping is exercised (most players are unowned)
