@@ -31,6 +31,11 @@ For Zach to mark up. Draft 6, 2026-12-13, from his decisions and the simulations
 - **Proposed, not yet confirmed:** auctions run one player at a time. A claim opens a three-day
   window on that player. Anyone may bid during it. When it closes the claimer may match the highest
   bid; if he does not, the highest bidder gets the player. Bids are in whole dollars, $1 minimum.
+- **Proposed (Zach, 2026-12-13): the buyout.** For when a manager just needs the player. He posts an
+  amount with the claim. If nobody bids more than that by the next day, the claim clears then, two days
+  sooner than a normal one. It also stops another team bidding only to make a team in need pay more:
+  to interfere, they have to beat the posted amount. **Open:** whether the claimer pays the posted
+  amount when nobody tops it, and what happens when somebody does.
 
 ## Lineup
 
