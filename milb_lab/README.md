@@ -21,8 +21,15 @@ any script with `MILB_DATA=milb_data` (needs numpy for `levels.py`).
   quarter runs; pitching is seven starts a week plus two relievers, a relief outing of three innings
   or more counting as a start.
 
-Level weights in the simulations are half the measured gap between levels, because promoted players
-were picked for being hot and some of the drop is them cooling off. Provisional.
+- `levels2.py`: level weights corrected for the hot streak that gets a player promoted. Each step up
+  costs a hitter 5 to 12% of his bases per plate appearance from A to High-A and High-A to AA, and
+  0 to 5% from AA to AAA. A pitcher allows 6 to 16% more bases at each of the first two steps and
+  14 to 22% more from AA to AAA, and loses 12 to 19% of his strikeouts at every step. The low end
+  of each range is the corrected figure and the high end is as measured; the correction pulls
+  promoted players toward the league average, which is a little too far, so the truth is between.
+
+The weights used in `sim.py` and `sim2.py` were set before `levels2.py` at half the first measured
+gap; they land close to the middle of those ranges.
 
 ## Decided by Zach, 2026-12-13
 
