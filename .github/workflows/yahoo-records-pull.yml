@@ -5,6 +5,11 @@ name: Yahoo records pull
 
 on:
   workflow_dispatch:
+    inputs:
+      rosters_for:
+        description: "Also pull weekly rosters and trades: 'all', or seasons like '2026 2025' (blank: skip)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -12,7 +17,7 @@ permissions:
 jobs:
   pull:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,12 +28,18 @@ jobs:
         env:
           YAHOO_CLIENT_ID: ${{ secrets.YAHOO_CLIENT_ID }}
           YAHOO_CLIENT_SECRET: ${{ secrets.YAHOO_CLIENT_SECRET }}
-        run: python3 data_pipeline/fetch_yahoo_records_data.py
+          ROSTERS_FOR: ${{ inputs.rosters_for }}
+        run: |
+          python3 data_pipeline/fetch_yahoo_records_data.py
+          if [ -n "$ROSTERS_FOR" ]; then
+            if [ "$ROSTERS_FOR" = "all" ]; then ROSTERS_FOR=""; fi
+            python3 data_pipeline/fetch_yahoo_weekly_rosters.py $ROSTERS_FOR
+          fi
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/historical/yahoo_records_data.json token.json
+          git add data/historical/yahoo_records_data.json data/historical/yahoo_rosters token.json
           git diff --staged --quiet && { echo "No change."; exit 0; }
           git commit -m "Yahoo records data $(date +%F)"
           git pull -q --rebase origin main
