@@ -9,7 +9,8 @@ For Zach to mark up. Draft 7, 2026-12-13, from his decisions and the simulations
   roster or ownership, and nothing carries over from one year to the next.
 - Players: everyone in AAA, AA, High-A and Single-A. No rookie or complex leagues.
 - Site order: Keeper selection, then Draft, then League.
-- Weekly head-to-head. Games are Tuesday to Sunday; Monday is for setting lineups.
+- Weekly head-to-head. The minor leagues play Tuesday to Sunday and schedule nothing on Monday
+  (their off day, not a league rule). A Monday game that is played counts.
 - Playoffs: the top four teams, two weeks, taken off the end of the regular season (2026 would have
   been 21 weeks and 2 of playoffs).
 - A prize for winning. **Open:** what it is.
@@ -49,6 +50,8 @@ buyout into an auction; and a bid at or below a hidden buyout amount simply does
 
 ## Lineup
 
+- Lineups can be changed all week. A player is locked for the day once his game starts. (Zach,
+  2026-12-13. The simulations set one lineup a week; scores need re-running with daily changes.)
 - Hitters: C, 1B, 2B, SS, 3B, CF, OF, OF and a DH/utility spot that any hitter can fill.
 - Positions go by starts: ten starts at a position last season makes a player eligible there, and
   ten starts this season adds a position as the year goes on. A centre fielder can also play OF. OF
