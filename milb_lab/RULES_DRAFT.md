@@ -1,6 +1,6 @@
-# Minor league game: rules draft 6
+# Minor league game: rules draft 7
 
-For Zach to mark up. Draft 6, 2026-12-13, from his decisions and the simulations in `analysis/`
+For Zach to mark up. Draft 7, 2026-12-13, from his decisions and the simulations in `analysis/`
 (`sim7.py` with `RP_SLOTS=3` is the one behind these numbers). Nothing here is built. "Open" marks what is undecided.
 
 ## The league
@@ -24,18 +24,26 @@ For Zach to mark up. Draft 6, 2026-12-13, from his decisions and the simulations
   position is settled by an auction, paid from the same $100.
 - Trades work as they do in the dynasty league.
 - Budget: $100 a team for the season, for this league only. It has nothing to do with WizBucks. It
-  pays for draft position and for every contested pickup.
-- Every pickup goes through the auction; there are no separate waivers. Claiming a free agent is an
-  opening bid of $0. If nobody else bids, the claim is free. If someone does, it becomes an auction
-  under the usual rules, and the manager who claimed first can match the top bid to keep the player.
-- **Proposed, not yet confirmed:** auctions run one player at a time. A claim opens a three-day
-  window on that player. Anyone may bid during it. When it closes the claimer may match the highest
-  bid; if he does not, the highest bidder gets the player. Bids are in whole dollars, $1 minimum.
-- **Proposed (Zach, 2026-12-13): the buyout.** For when a manager just needs the player. He posts an
-  amount with the claim. If nobody bids more than that by the next day, the claim clears then, two days
-  sooner than a normal one. It also stops another team bidding only to make a team in need pay more:
-  to interfere, they have to beat the posted amount. **Open:** whether the claimer pays the posted
-  amount when nobody tops it, and what happens when somebody does.
+  pays for draft position and for every contested pickup. Bids are whole dollars.
+
+## Pickups
+
+Every pickup goes through an auction on that one player; there are no separate waivers.
+
+- **A claim** names the player wanted and the player to drop. A keeper cannot be the drop.
+- **A normal claim** is an opening bid of $0. It opens a three-day window. Anyone may bid, $1 or more,
+  and every bid is visible. If nobody bids, the claimer gets the player free. If somebody does, the
+  claimer has 24 hours after the window closes to match the highest bid; if he does not, the highest
+  bidder gets the player.
+- **A buyout claim** is for when a manager just needs the player. He posts an amount with the claim.
+  Nobody else can see it. If nobody bids more than that by the next day, the claim clears then and he
+  pays the amount: the price of speed. If somebody does bid more, it becomes a normal three-day
+  auction and the claimer keeps his right to match. The posted amount is never shown.
+- Money in every open bid, a hidden buyout amount included, counts against the $100 until that
+  auction is settled. The site keeps track; a bid a manager cannot cover is refused.
+
+Assumed, say if wrong: the three days run from the original claim, not from the bid that turned a
+buyout into an auction; and a bid at or below a hidden buyout amount simply does not stop it.
 
 ## Lineup
 
@@ -82,14 +90,14 @@ more than a single, a walk less than half a single, a strikeout about -0.05.
 
 | | Runs |
 |---|---|
-| Clean inning (a full inning, no run) | +0.130 |
-| Strikeout | +0.066 |
+| Clean inning (a full inning, no run) | +0.135 |
+| Strikeout | +0.063 |
 | Out recorded | +0.009 |
-| Hit allowed | -0.023 |
-| Each total base allowed | -0.019 |
-| Walk or hit batter | -0.070 |
-| Earned run | -0.086 |
-| Home run allowed, on top of the hit, bases and run | -0.103 |
+| Hit allowed | -0.022 |
+| Each total base allowed | -0.018 |
+| Walk or hit batter | -0.067 |
+| Earned run | -0.083 |
+| Home run allowed, on top of the hit, bases and run | -0.100 |
 
 No quality start, no saves or holds, and no point for appearing. Relievers score on the same things
 as starters. (Those two, and a higher clean-inning value, were what
@@ -111,7 +119,7 @@ The same performance is worth less at a lower level (AAA = 1.00).
 Twelve teams of 14 hitters, 8 starters and 4 relievers, drafted on 2025 numbers from players who were
 not called up in 2026 (the nearest thing to a lockout), every pairing every week:
 
-- Average score 4.5. A shutout in about one game in eight. 0-0 in about one game in 200.
+- Average score about 4.4. A shutout in about one game in eight. 0-0 in about one game in 300.
 - Tied at whole runs, decided by decimals: about one game in eight.
 - Decided by less than a run: about one game in four.
 - Hitting and pitching each decide about half the games.
@@ -124,13 +132,11 @@ not called up in 2026 (the nearest thing to a lockout), every pairing every week
 ## Open
 
 1. The prize.
-2. Rolling auctions (above): confirm, and settle the details. Does a claim name the player to drop?
-   How long does the claimer have to match? Are bids visible while the window is open? Does money
-   in an open bid count as spent until it resolves?
-3. The run values above were fitted before positions went by starts. Fuller lineups lift the average
-   score from 4.5 to about 4.7, so the values get one last re-fit once the rules are settled.
-4. Level weights are the middle of a measured range (`analysis/levels2.py`); look again after a few
+2. Level weights are the middle of a measured range (`analysis/levels2.py`); look again after a few
    weeks of real play.
+
+The run values were re-fitted for the settled rules (positions by starts, three relievers): a clean
+inning is 0.27 points before conversion to runs, and the score starts 0-0 with no adjustment.
 
 ## Why $100
 
