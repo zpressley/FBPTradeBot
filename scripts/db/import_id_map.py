@@ -49,18 +49,19 @@ def import_rows(conn, rows, *, apply):
                 continue
         wrong = [f"{source} {value} is on UPID {held[(source, value)]}" for source, value in ids.items()
                  if (source, value) in held and identity._survivor(conn, held[(source, value)]) != hit]
-        mine = {r[0]: r[1] for r in conn.execute(
-            "select source, external_id from player_external_ids where upid = %s order by added_at desc, external_id", (hit,))}
+        mine = {}
+        for source, value in conn.execute("select source, external_id from player_external_ids where upid = %s", (hit,)):
+            mine.setdefault(source, set()).add(value)
         # FanGraphs gives a minor leaguer an "sa" ID and a new number when he debuts. Both are his.
-        graduated = ("fangraphs" in ids and mine.get("fangraphs", "").startswith("sa")
-                     and not ids["fangraphs"].startswith("sa"))
-        wrong += [f"we hold {source} {mine[source]}, the map says {value}" for source, value in ids.items()
-                  if source in mine and mine[source] != value and not (source == "fangraphs" and graduated)]
+        graduated = ("fangraphs" in ids and not ids["fangraphs"].startswith("sa")
+                     and all(v.startswith("sa") for v in mine.get("fangraphs", ())))
+        wrong += [f"we hold {source} {', '.join(sorted(mine[source]))}, the map says {value}" for source, value in ids.items()
+                  if source in mine and value not in mine[source] and not (source == "fangraphs" and graduated)]
         if wrong:
             conflicts.append(f"UPID {hit} {name}: " + "; ".join(wrong))
             continue
         new = {source: value for source, value in ids.items()
-               if source not in mine or (source == "fangraphs" and graduated)}
+               if source not in mine or (source == "fangraphs" and graduated and value not in mine[source])}
         if not new:
             counts["already complete"] += 1
             continue

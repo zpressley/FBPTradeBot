@@ -277,5 +277,7 @@ def test_an_id_map_only_adds_ids_to_players_we_already_have(conn):
     assert count(conn, "select count(*) from player_external_ids where upid = 't1'") == 3
     assert count(conn, "select count(*) from player_external_ids where upid = 't2'") == 1      # left alone
     assert count(conn, "select count(*) from players") == before and count(conn, "select count(*) from player_review_queue where name_raw = 'Total Stranger'") == 0
+    again, _ = import_rows(conn, rows, apply=True)
+    assert again["ids added"] == 0                                    # a second run has nothing left to add
     assert seed(conn, {"by_upid": {"t1": {"approved_dupes": "TRUE"}, "t2": {"approved_dupes": "FALSE"}}}) == 1
     assert seed(conn, {"by_upid": {"t1": {"approved_dupes": "TRUE"}}}) == 0
