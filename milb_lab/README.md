@@ -82,3 +82,11 @@ Zach's lineup (C, 1B, 2B, SS, 3B, CF, OF, OF, utility), 25-man rosters, and a sc
 - Taking the head start off the scoreboard by re-scaling alone left pitching worth almost nothing. It
   comes off cleanly when pitching points average near zero: 0.25 a clean inning and no point for
   appearing.
+
+## Relievers (`analysis/sim7.py`)
+
+Tested ways to make the reliever spots count for more: saves, holds and blown saves; inherited
+runners stranded or let in; a relief-only appearance point; a doubled clean inning for relievers; and
+a third reliever spot (`RP_SLOTS=3`). Categories with a matching penalty (saves with blown saves,
+stranded with let in) and a third spot add weight without bringing back the head start. A flat
+appearance point or a bigger clean inning brings it back.
