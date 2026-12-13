@@ -61,3 +61,13 @@ Zach, 2026-12-13: no quality start; a pitcher earns points for each clean inning
 no run). The pulled data has outing totals only, so clean innings are estimated from outs and runs;
 the exact count needs the inning-by-inning game feed. `sim4.py` is the earlier comparison that still
 had the quality start.
+
+## The clean-inning estimate holds up (`check_clean_innings.py`)
+
+Checked against 505 real 2026 games read inning by inning (3,847 pitching lines): starters average
+2.93 real clean innings an outing against 2.97 estimated, relievers 0.94 against 1.02. The estimate
+is exact for 64% of starts and within one inning for 96%. It is a little generous at two runs
+allowed and too harsh at five or more, which roughly cancel. Live scoring would count them exactly.
+
+Settled after that (Zach, 2026-12-13): 0.40 points per clean inning, no quality start, and the
+scale set so about one game in eight has a shutout. See `RULES_DRAFT.md`.
