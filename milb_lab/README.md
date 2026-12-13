@@ -44,3 +44,13 @@ gap; they land close to the middle of those ranges.
 
 With five starts and ten starters drafted on last year's numbers, a team filled 4.0 to 4.3 of its five
 starts a week and all five in 51 to 61% of weeks, before any in-season pickups.
+
+## Hitters against pitchers on the 20 categories (`analysis/sim3.py`)
+
+Zach, 2026-12-13: point values come from the dynasty league's 20 categories (what one of each stat is
+worth there, fitted on its 2024-2026 matchups), quality starts included. Each team's hitters earn runs
+and the other team's pitchers take them off the board; decimals decide a tie.
+
+Applied as they are, those values make the average minor league start negative (starts are 4.2
+innings and the values were tuned on major league starts), so the script's last section gives every
+start a fixed credit for taking the ball and sizes pitching to swing a game as much as hitting does.
