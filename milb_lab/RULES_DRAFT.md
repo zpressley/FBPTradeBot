@@ -29,6 +29,9 @@ For Zach to mark up. Draft 3, 2026-12-13, from his decisions and the simulations
 ## Lineup
 
 - Hitters: C, 1B, 2B, SS, 3B, CF, OF, OF and a DH/utility spot that any hitter can fill.
+- Centre field goes by games played there: 10 or more at CF last season, or 10 or more this season.
+  A centre fielder can also play OF. (**Open:** the number; 10 is a proposal. In 2025, 410 minor
+  leaguers reached it, 497 reached 5 and 299 reached 20.)
 - Pitchers: five starts a week, chosen by the manager, and three reliever spots that stay in all week.
   A relief outing of three innings or more counts as a start, and does not count once the five are used.
 
@@ -110,7 +113,6 @@ not called up in 2026 (the nearest thing to a lockout), every pairing every week
 2. Draft order and clock.
 3. The auction budget.
 4. Waiver rules.
-5. Centre field: the data feed labels most outfielders plain "OF", so who may play CF needs deciding
-   (for example, a set number of games played there, which the feed has).
+5. Whether the other positions also go by games played, or by the position the feed lists.
 6. Level weights are the middle of a measured range (`analysis/levels2.py`); look again after a few
    weeks of real play.
