@@ -43,7 +43,7 @@ jobs:
           else
             git checkout -q --orphan milb-data && git rm -rq --cached .
           fi
-          mkdir -p data && cp /tmp/keep/* data/
-          git add -f data
+          mkdir -p milb_data && cp /tmp/keep/* milb_data/
+          git add -f milb_data
           git commit -qm "MiLB ${{ inputs.kind }} ${{ inputs.first }}-${{ inputs.last }}" || echo "No change."
           git push -q origin milb-data
