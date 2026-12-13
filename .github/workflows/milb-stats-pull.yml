@@ -9,7 +9,7 @@ on:
       kind:
         description: "seasons (a line per player per level), weeks (per player per week) or days (per pitcher per day)"
         type: choice
-        options: [seasons, weeks, days, majors]
+        options: [seasons, weeks, days, majors, fielding]
         default: seasons
       first:
         description: "First season"

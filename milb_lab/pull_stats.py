@@ -80,6 +80,19 @@ def majors(first, last):
         print(f"✅ majors {group} {first}-{last}")
 
 
+def fielding(first, last):
+    """Games played at each position, for position eligibility (centre field above all)."""
+    n = 0
+    with gzip.open(OUT / "season_fielding.jsonl.gz", "wt") as f:
+        for season in range(first, last + 1):
+            for sport_id, level in LEVELS.items():
+                for s in lines({"stats": "season", "group": "fielding", "sportId": sport_id, "season": season,
+                                "gameType": "R", "playerPool": "ALL"}):
+                    f.write(json.dumps(row(s, season=season, level=level)) + "\n")
+                    n += 1
+            print(f"✅ fielding {season}: running total {n} lines")
+
+
 def weeks(first, last):
     for group in ("hitting", "pitching"):
         n = 0
@@ -119,4 +132,4 @@ def days(first, last):
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     kind, first, last = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-    {"seasons": seasons, "weeks": weeks, "days": days, "majors": majors}[kind](first, last)
+    {"seasons": seasons, "weeks": weeks, "days": days, "majors": majors, "fielding": fielding}[kind](first, last)
