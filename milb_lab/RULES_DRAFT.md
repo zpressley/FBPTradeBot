@@ -31,8 +31,8 @@ For Zach to mark up. Draft 7, 2026-12-13, from his decisions and the simulations
 Every pickup goes through an auction on that one player; there are no separate waivers.
 
 - **A claim** names the player wanted and the player to drop. A keeper cannot be the drop.
-- One claim a day per team, normal or buyout. A day is the calendar day in Eastern time. Bidding on
-  other teams' claims is not limited.
+- Up to three claims a day per team, normal or buyout. A team may bid on another team's claim once a
+  day per auction. A day is the calendar day in Eastern time.
 - **A normal claim** is an opening bid of $0. It opens a three-day window. Anyone may bid, $1 or more,
   and every bid is visible. If nobody bids, the claimer gets the player free. If somebody does, the
   claimer has 24 hours after the window closes to match the highest bid; if he does not, the highest
@@ -44,7 +44,7 @@ Every pickup goes through an auction on that one player; there are no separate w
 - Money in every open bid, a hidden buyout amount included, counts against the $100 until that
   auction is settled. The site keeps track; a bid a manager cannot cover is refused.
 
-Assumed, say if wrong: the one-a-day limit covers both kinds of claim; the three days run from the original claim, not from the bid that turned a
+Assumed, say if wrong: the three-a-day limit covers both kinds of claim together; the three days run from the original claim, not from the bid that turned a
 buyout into an auction; and a bid at or below a hidden buyout amount simply does not stop it.
 
 ## Lineup
