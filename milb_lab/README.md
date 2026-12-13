@@ -71,3 +71,14 @@ allowed and too harsh at five or more, which roughly cancel. Live scoring would 
 
 Settled after that (Zach, 2026-12-13): 0.40 points per clean inning, no quality start, and the
 scale set so about one game in eight has a shutout. See `RULES_DRAFT.md`.
+
+## Draft 2 numbers (`analysis/sim6.py`)
+
+Zach's lineup (C, 1B, 2B, SS, 3B, CF, OF, OF, utility), 25-man rosters, and a score that starts 0-0.
+
+- Why lineups were hard to fill in the earlier runs: call-ups. Of the 168 best hitters by 2025
+  numbers, 99 played in the majors in 2026. Drafting only from players who stayed in the minors (run
+  with `POOL=stayed`, the default; `POOL=all` for everyone) fills 8.7 of 9 spots and 4.9 of 5 starts.
+- Taking the head start off the scoreboard by re-scaling alone left pitching worth almost nothing. It
+  comes off cleanly when pitching points average near zero: 0.25 a clean inning and no point for
+  appearing.
