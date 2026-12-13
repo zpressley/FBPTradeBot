@@ -1,10 +1,15 @@
-name: MiLB clean-inning check
+name: MiLB data checks
 
-# Analysis only (milb_lab/README.md). Reads a sample of 2026 minor league games inning by inning
-# from the public MLB Stats API and prints how the clean-inning estimate compares. Saves nothing.
+# Analysis only (milb_lab/README.md). Read-only checks against the public MLB Stats API.
 
 on:
   workflow_dispatch:
+    inputs:
+      check:
+        description: "Which check to run"
+        type: choice
+        options: [data_source, clean_innings]
+        default: data_source
 
 permissions:
   contents: read
@@ -19,4 +24,4 @@ jobs:
         with:
           python-version: "3.10"
       - run: pip install requests
-      - run: python3 milb_lab/check_clean_innings.py
+      - run: python3 milb_lab/check_${{ inputs.check == 'data_source' && 'data_source' || 'clean_innings' }}.py
