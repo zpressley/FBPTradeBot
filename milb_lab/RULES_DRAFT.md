@@ -1,7 +1,7 @@
-# Minor league game: rules draft 2
+# Minor league game: rules draft 3
 
-For Zach to mark up. Draft 2, 2026-12-13, from his decisions and the simulations in `analysis/`
-(`sim6.py` is the one behind these numbers). Nothing here is built. "Open" marks what is undecided.
+For Zach to mark up. Draft 3, 2026-12-13, from his decisions and the simulations in `analysis/`
+(`sim7.py` with `RP_SLOTS=3` is the one behind these numbers). Nothing here is built. "Open" marks what is undecided.
 
 ## The league
 
@@ -17,7 +17,7 @@ For Zach to mark up. Draft 2, 2026-12-13, from his decisions and the simulations
 
 ## Rosters
 
-- 25 players.
+- 26 players.
 - Keepers: each manager picks five from his dynasty minor league roster. A keeper cannot be dropped.
   He can be traded.
 - Everyone else comes from a full redraft. **Open:** draft order and clock.
@@ -29,7 +29,7 @@ For Zach to mark up. Draft 2, 2026-12-13, from his decisions and the simulations
 ## Lineup
 
 - Hitters: C, 1B, 2B, SS, 3B, CF, OF, OF and a DH/utility spot that any hitter can fill.
-- Pitchers: five starts a week, chosen by the manager, and two reliever spots that stay in all week.
+- Pitchers: five starts a week, chosen by the manager, and three reliever spots that stay in all week.
   A relief outing of three innings or more counts as a start, and does not count once the five are used.
 
 ## A week's score
@@ -67,16 +67,17 @@ more than a single, a walk less than half a single, a strikeout about -0.05.
 
 | | Runs |
 |---|---|
-| Clean inning (a full inning, no run) | +0.135 |
-| Strikeout | +0.068 |
+| Clean inning (a full inning, no run) | +0.130 |
+| Strikeout | +0.066 |
 | Out recorded | +0.009 |
-| Hit allowed | -0.024 |
+| Hit allowed | -0.023 |
 | Each total base allowed | -0.019 |
-| Walk or hit batter | -0.072 |
-| Earned run | -0.090 |
-| Home run allowed, on top of the hit, bases and run | -0.107 |
+| Walk or hit batter | -0.070 |
+| Earned run | -0.086 |
+| Home run allowed, on top of the hit, bases and run | -0.103 |
 
-No quality start and no point for appearing. (Those two, and a higher clean-inning value, were what
+No quality start, no saves or holds, and no point for appearing. Relievers score on the same things
+as starters. (Those two, and a higher clean-inning value, were what
 made a head start on the scoreboard necessary. With these values the score starts at 0-0.)
 
 ## Level weights
@@ -92,14 +93,15 @@ The same performance is worth less at a lower level (AAA = 1.00).
 
 ## How it played on the 2026 season
 
-Twelve teams of 14 hitters, 8 starters and 3 relievers, drafted on 2025 numbers from players who were
+Twelve teams of 14 hitters, 8 starters and 4 relievers, drafted on 2025 numbers from players who were
 not called up in 2026 (the nearest thing to a lockout), every pairing every week:
 
-- Average score 4.5. A shutout in about one game in eight. 0-0 in about one game in 250.
+- Average score 4.5. A shutout in about one game in eight. 0-0 in about one game in 200.
 - Tied at whole runs, decided by decimals: about one game in eight.
 - Decided by less than a run: about one game in four.
 - Hitting and pitching each decide about half the games.
 - A poor start in place of an average one costs about 0.9 runs and flips about one game in five.
+- The three relievers swing a week by about two-thirds of a run and decide about one game in six.
 - Lineups: 8.7 of the 9 hitting spots and 4.9 of the 5 starts filled in an average week.
 
 ## Open

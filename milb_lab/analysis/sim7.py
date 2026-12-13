@@ -71,7 +71,7 @@ odd, even = weeks[::2], weeks[1::2]
 snake = lambda ranked, rounds: [[ranked[r * T + (t if r % 2 == 0 else T - 1 - t)][1] for r in range(rounds)] for t in range(T)]
 SLOTS = ['C', 'SS', '2B', '3B', '1B', 'CF', 'OF', 'OF', 'UT']       # scarce spots are filled first
 RP_SLOTS = int(os.environ.get('RP_SLOTS', 2))
-NH, NS, NR = (14, 8, 3) if RP_SLOTS == 2 else (14, 7, 4)       # 25 either way
+NH, NS, NR = (14, 8, 3) if RP_SLOTS == 2 else (14, 8, 4)       # 25 with two reliever spots, 26 with three (Zach's choice)
 FITS = {'C': {'C'}, '1B': {'1B'}, '2B': {'2B'}, 'SS': {'SS'}, '3B': {'3B'}, 'CF': {'CF', 'OF'}, 'OF': {'OF', 'CF', 'LF', 'RF'}}
 pos = {p: c.most_common(1)[0][0] for p, c in pos_seen.items()}
 fits = lambda p, slot: slot == 'UT' or pos.get(p) in FITS[slot]
@@ -206,11 +206,7 @@ head = ['version', 'avg start', 'negative', 'clean innings per start', 'starts f
         'bad start costs', 'games it flips', 'filling a start is worth', 'longer start scores more (corr)', 'the relievers take off', 'hitting points per run',
         'runs per pitching point', 'a team scores 10+', 'hitters earn (incl. head start)', 'hitting matters more', 'decided by under a run', 'HEAD START NEEDED',
         'relievers swing a week by', 'points per relief outing', 'relief outings a week', 'games the relievers decide']
-keep = [0, 15, 23, 24, 25, 26, 11, 12, 20, 8, 22]
-rows = [run('as in draft 2', {}),
-        run('save .40 hold .25 blown -.40', {'sv': .40, 'hld': .25, 'bs': -.40}),
-        run('+ stranded .10, let in -.15', {'sv': .40, 'hld': .25, 'bs': -.40, 'stranded': .10, 'let_in': -.15}),
-        run('+ relief appearance .15', {'sv': .40, 'hld': .25, 'bs': -.40, 'stranded': .10, 'let_in': -.15, 'app': .15}),
-        run('all that, clean inning doubled', {'sv': .40, 'hld': .25, 'bs': -.40, 'stranded': .10, 'let_in': -.15, 'app': .15, 'clean_extra': .25})]
+keep = [0, 15, 23, 24, 25, 26, 4, 1, 2, 11, 12, 20, 8, 9, 10, 21, 22, 16, 17]
+rows = [run('draft 3: three relievers, 26', {})]
 for i in keep:
     print(f"{head[i]:32}" + ' | '.join(f"{r[i]:>30}" for r in rows))
