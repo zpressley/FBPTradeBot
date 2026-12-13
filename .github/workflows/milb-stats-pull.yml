@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       kind:
-        description: "seasons (one line per player per level) or weeks (one line per player per week)"
+        description: "seasons (a line per player per level), weeks (per player per week) or days (per pitcher per day)"
         type: choice
-        options: [seasons, weeks]
+        options: [seasons, weeks, days]
         default: seasons
       first:
         description: "First season"

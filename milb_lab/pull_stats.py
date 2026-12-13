@@ -2,6 +2,7 @@
 
     python3 milb_lab/pull_stats.py seasons 2021 2026      # every player's season line, by level
     python3 milb_lab/pull_stats.py weeks 2025 2026        # every player's line for each Mon-Sun week
+    python3 milb_lab/pull_stats.py days 2025 2026         # every pitcher's line for each day
 
 One file per kind in milb_lab/out/: gzipped JSON lines, one player-line each, with the level,
 season (and week), the player's id, name, team and the full stat block as the API gives it.
@@ -88,7 +89,24 @@ def weeks(first, last):
                 print(f"✅ {group} weeks {season}: running total {n} lines")
 
 
+def days(first, last):
+    """One line per pitcher per day: with a start-by-start scoring model a week total is not enough."""
+    n = 0
+    with gzip.open(OUT / "daily_pitching.jsonl.gz", "wt") as f:
+        for season in range(first, last + 1):
+            day = date(season, 3, 25)
+            while day < date(season, 9, 30):
+                for sport_id, level in LEVELS.items():
+                    for s in lines({"stats": "byDateRange", "group": "pitching", "sportId": sport_id, "season": season,
+                                    "gameType": "R", "playerPool": "ALL", "startDate": day.isoformat(),
+                                    "endDate": day.isoformat()}):
+                        f.write(json.dumps(row(s, season=season, level=level, day=day.isoformat())) + "\n")
+                        n += 1
+                day += timedelta(days=1)
+            print(f"✅ pitching days {season}: running total {n} lines")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     kind, first, last = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-    {"seasons": seasons, "weeks": weeks}[kind](first, last)
+    {"seasons": seasons, "weeks": weeks, "days": days}[kind](first, last)
