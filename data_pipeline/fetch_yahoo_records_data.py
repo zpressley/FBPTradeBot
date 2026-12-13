@@ -22,6 +22,9 @@ NS = {"y": "http://fantasysports.yahooapis.com/fantasy/v2/base.rng"}
 API = "https://fantasysports.yahooapis.com/fantasy/v2"
 LEAGUE_NAMES = ("Money$Ball", "Fantasy Baseball Pantheon")
 PAUSE = 0.4
+# 2020 was not a season: the league was left open on Yahoo but nothing counted (Zach, 2026-12-13).
+# It is in no record, title count or seasons-played count.
+NOT_A_SEASON = {"2020"}
 
 
 def _text(node, path):
@@ -91,7 +94,7 @@ def _season(league, headers):
 if __name__ == "__main__":
     headers = {"Authorization": f"Bearer {get_access_token()}"}
     leagues = [lg for lg in _get("users;use_login=1/games;game_codes=mlb/leagues", headers).findall(".//y:league", NS)
-               if _text(lg, "y:name") in LEAGUE_NAMES]
+               if _text(lg, "y:name") in LEAGUE_NAMES and _text(lg, "y:season") not in NOT_A_SEASON]
     seasons = sorted((_season(lg, headers) for lg in leagues), key=lambda s: s["season"])
     with open("data/historical/yahoo_records_data.json", "w") as f:
         json.dump(seasons, f)
