@@ -24,11 +24,13 @@ rules can still change; this is the order of work and what each piece needs.
 
 ## Decisions needed before building
 
-1. **Player identity.** The dynasty league's rule is that every player is a UPID. This game's pool is
-   about 7,000 minor leaguers a year, most of whom have no UPID. Either every one gets a UPID (a large
-   import, with the registry's duplicate checks), or this game keys players by MLB id and attaches the
-   UPID when one exists. The second is far less work and cannot corrupt the registry, but it is an
-   exception to the rule, so it is Zach's call.
+1. **Player identity: decided (Zach, 2026-12-13).** One player database. Every player in this game
+   is a UPID, the same registry as the dynasty league. Of the 5,540 players who appeared at the four
+   levels in 2026, 2,481 already have a UPID that carries their MLB id. The other 3,059 go through the
+   registry's own path: match by MLB id first, then by name, team and position against the 1,635
+   registry records that have no MLB id yet (filling in the id), and only then create a new UPID.
+   Anything ambiguous goes to the admin review queue; nothing is matched on name alone. New players
+   who appear during the season get a UPID the same way, in the nightly pass.
 2. **The stats and weights** (the proposal with the admins).
 3. **The prize.**
 4. Whether this is built before or alongside the dynasty league's remaining 2027 work (pre-season
