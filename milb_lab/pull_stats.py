@@ -70,6 +70,16 @@ def seasons(first, last):
                 print(f"✅ {group} {season}: running total {n} lines")
 
 
+def majors(first, last):
+    """Major league season lines, only to tell which minor leaguers were called up."""
+    for group in ("hitting", "pitching"):
+        with gzip.open(OUT / f"mlb_{group}.jsonl.gz", "wt") as f:
+            for season in range(first, last + 1):
+                for s in lines({"stats": "season", "group": group, "sportId": 1, "season": season, "gameType": "R", "playerPool": "ALL"}):
+                    f.write(json.dumps(row(s, season=season, level="MLB")) + "\n")
+        print(f"✅ majors {group} {first}-{last}")
+
+
 def weeks(first, last):
     for group in ("hitting", "pitching"):
         n = 0
@@ -109,4 +119,4 @@ def days(first, last):
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     kind, first, last = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-    {"seasons": seasons, "weeks": weeks, "days": days}[kind](first, last)
+    {"seasons": seasons, "weeks": weeks, "days": days, "majors": majors}[kind](first, last)
