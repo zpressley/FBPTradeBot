@@ -74,13 +74,13 @@ RP_SLOTS = int(os.environ.get('RP_SLOTS', 2))
 NH, NS, NR = (14, 8, 3) if RP_SLOTS == 2 else (14, 8, 4)       # 25 with two reliever spots, 26 with three (Zach's choice)
 FITS = {'C': {'C'}, '1B': {'1B'}, '2B': {'2B'}, 'SS': {'SS'}, '3B': {'3B'}, 'CF': {'CF', 'OF'}, 'OF': {'OF', 'CF', 'LF', 'RF'}}
 pos = {p: c.most_common(1)[0][0] for p, c in pos_seen.items()}
-# Centre field by games played there (Zach, 2026-12-13): CF_GAMES or more at CF in the season before.
-CF_GAMES = int(os.environ.get('CF_GAMES', 10))
+# Centre field by starts there (Zach, 2026-12-13): five starts at CF, counted here from the season before.
+CF_GAMES = int(os.environ.get('CF_STARTS', 5))
 cf_games = collections.Counter()
 for line in gzip.open(S + 'season_fielding.jsonl.gz', 'rt'):
     r = json.loads(line)
     if r['season'] == 2025 and r['pos'] == 'CF':
-        cf_games[r['player_id']] += int(r['stat'].get('games') or 0)
+        cf_games[r['player_id']] += int(r['stat'].get('gamesStarted') or 0)
 centre = {p for p, g in cf_games.items() if g >= CF_GAMES}
 fits = lambda p, slot: slot == 'UT' or (p in centre if slot == 'CF' else pos.get(p) in FITS[slot] or (slot == 'OF' and p in centre))
 # A lockout keeps everyone in the minors. The nearest thing in 2026 is the players who were not called
@@ -121,7 +121,7 @@ def lineup(t, w):
 LINE = {(t, w): lineup(t, w) for t in range(T) for w in weeks}
 H = {k: v[0] for k, v in LINE.items()}
 mh, sh = st.mean(H.values()), st.pstdev(H.values())
-print(f"centre field: {CF_GAMES}+ games there in 2025; {sum(1 for p in ranked if p in centre)} of the {len(ranked)} hitters in the pool qualify; CF spot filled in {100 * sum(any((2026, w) in hit[p] and p in centre for p in hitters[t]) for t in range(T) for w in weeks) / (T * len(weeks)):.0f}% of team-weeks")
+print(f"centre field: {CF_GAMES}+ starts there in 2025; {sum(1 for p in ranked if p in centre)} of the {len(ranked)} hitters in the pool qualify; CF spot filled in {100 * sum(any((2026, w) in hit[p] and p in centre for p in hitters[t]) for t in range(T) for w in weeks) / (T * len(weeks)):.0f}% of team-weeks")
 print(f"hitting lineup: {st.mean(v[1] for v in LINE.values()):.1f} of 9 spots filled; all nine in {100 * sum(v[1] == 9 for v in LINE.values()) / len(LINE):.0f}% of team-weeks")
 gone = [p for t in range(T) for p in hitters[t] if not any(y == 2026 for (y, w) in hit[p])]
 part = [sum(1 for w in weeks if (2026, w) in hit[p]) / len(weeks) for t in range(T) for p in hitters[t] if any(y == 2026 for (y, w) in hit[p])]

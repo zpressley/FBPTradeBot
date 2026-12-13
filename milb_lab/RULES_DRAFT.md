@@ -1,6 +1,6 @@
-# Minor league game: rules draft 3
+# Minor league game: rules draft 4
 
-For Zach to mark up. Draft 3, 2026-12-13, from his decisions and the simulations in `analysis/`
+For Zach to mark up. Draft 4, 2026-12-13, from his decisions and the simulations in `analysis/`
 (`sim7.py` with `RP_SLOTS=3` is the one behind these numbers). Nothing here is built. "Open" marks what is undecided.
 
 ## The league
@@ -20,18 +20,20 @@ For Zach to mark up. Draft 3, 2026-12-13, from his decisions and the simulations
 - 26 players.
 - Keepers: each manager picks five from his dynasty minor league roster. A keeper cannot be dropped.
   He can be traded.
-- Everyone else comes from a full redraft. **Open:** draft order and clock.
+- Everyone else comes from a full redraft. It is a snake draft, and draft position is settled by an
+  auction. **Open:** the clock.
 - Trades work as they do in the dynasty league.
 - The auction works as it does in the dynasty league, on a budget that exists only for this league and
-  this season. It has nothing to do with WizBucks. **Open:** the budget.
+  this season: $100 a team. It has nothing to do with WizBucks. **Open:** whether the bid for draft
+  position comes out of the same $100 (assumed yes here, so a high pick costs auction money later).
 - Waivers. **Open:** the rules.
 
 ## Lineup
 
 - Hitters: C, 1B, 2B, SS, 3B, CF, OF, OF and a DH/utility spot that any hitter can fill.
-- Centre field goes by games played there: 10 or more at CF last season, or 10 or more this season.
-  A centre fielder can also play OF. (**Open:** the number; 10 is a proposal. In 2025, 410 minor
-  leaguers reached it, 497 reached 5 and 299 reached 20.)
+- Centre field goes by starts there: five starts at CF makes a player a centre fielder. A centre
+  fielder can also play OF. About 510 minor leaguers reach five CF starts in a season. **Open:**
+  whether last season's starts count on draft day (assumed yes here, or nobody is eligible in week 1).
 - Pitchers: five starts a week, chosen by the manager, and three reliever spots that stay in all week.
   A relief outing of three innings or more counts as a start, and does not count once the five are used.
 
@@ -110,9 +112,10 @@ not called up in 2026 (the nearest thing to a lockout), every pairing every week
 ## Open
 
 1. The prize.
-2. Draft order and clock.
-3. The auction budget.
+2. The draft clock.
+3. Whether the draft-position bid comes out of the $100.
 4. Waiver rules.
-5. Whether the other positions also go by games played, or by the position the feed lists.
-6. Level weights are the middle of a measured range (`analysis/levels2.py`); look again after a few
+5. Whether last season's CF starts count on draft day.
+6. Whether the other positions also go by starts, or by the position the feed lists.
+7. Level weights are the middle of a measured range (`analysis/levels2.py`); look again after a few
    weeks of real play.
