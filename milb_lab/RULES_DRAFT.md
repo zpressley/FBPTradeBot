@@ -1,7 +1,8 @@
 # Minor league game: rules draft 8
 
 For Zach to mark up. Draft 8, 2026-12-14, from his decisions and the simulations in `analysis/`
-(`sim8.py` is the one behind these numbers; `retro.py` has the comparisons). Nothing here is built. "Open" marks what is undecided.
+(`sim8.py` with 16 hitters is the one behind the presentation; the tables below are from the 14-hitter run
+and move by a few thousandths; `retro.py` has the comparisons). Nothing here is built. "Open" marks what is undecided.
 
 ## The league
 
@@ -18,7 +19,7 @@ For Zach to mark up. Draft 8, 2026-12-14, from his decisions and the simulations
 
 ## Rosters
 
-- 26 players.
+- 28 players: 16 hitters and 12 pitchers in the model (Zach, 2026-12-14: more hitters, so every starter has a backup).
 - No more than three players from the same minor league club (Zach, 2026-12-14, from Kyle's charter).
 - Keepers: each manager picks five from his dynasty minor league roster. A keeper cannot be dropped.
   He can be traded.
@@ -51,6 +52,12 @@ buyout into an auction; and a bid at or below a hidden buyout amount simply does
 
 ## Lineup
 
+- Starters and backups (Zach, 2026-12-14): the manager names nine starters and puts the other hitters
+  in a backup order. When a starter is not in his club's starting lineup, the first backup who fits the
+  spot and is starting counts instead, with no action from the manager. Lineups reach the feed about an
+  hour before first pitch (`check_lineup_timing.py`); the box score settles it afterwards. A Discord
+  message says what changed. On 2026 a first-choice nine has 2.8 men sitting a day
+  (`analysis/lineup_churn.py`); with backups 49.4 of 54 spots fill.
 - Lineups can be changed all week. A player is locked for the day once his game starts. (Zach,
   2026-12-13. The simulations set one lineup a week; scores need re-running with daily changes.)
 - Hitters: C, 1B, 2B, SS, 3B, CF, OF, OF and a DH/utility spot that any hitter can fill.
