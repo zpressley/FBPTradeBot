@@ -7,7 +7,9 @@ against what the matched record already holds, because a name alone is not proof
 """
 import gzip
 import json
+import re
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -25,25 +27,49 @@ SEASON = 2026
 
 
 def parent_orgs():
-    majors = {t["id"]: t["abbreviation"] for t in requests.get(f"{API}/teams", params={"sportId": 1, "season": SEASON}, timeout=30).json()["teams"]}
-    minors = requests.get(f"{API}/teams", params={"sportIds": "11,12,13,14", "season": SEASON}, timeout=30).json()["teams"]
-    return {t["name"]: majors.get(t.get("parentOrgId"), "") for t in minors}
+    """(season, minor league team name) -> parent club abbreviation, for every season in the data."""
+    out = {}
+    for season in range(2021, SEASON + 1):
+        clubs = requests.get(f"{API}/teams", params={"sportId": 1, "season": season}, timeout=30).json()["teams"]
+        majors = {t["id"]: t["abbreviation"] for t in clubs}
+        out.update({(season, t["name"]): t["abbreviation"] for t in clubs})
+        minors = requests.get(f"{API}/teams", params={"sportIds": "11,12,13,14", "season": season}, timeout=30).json()["teams"]
+        out.update({(season, t["name"]): majors.get(t.get("parentOrgId"), "") for t in minors})
+    return out
+
+
+def plain(name):
+    name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    name = re.sub(r"[^a-z ]", "", name)
+    return re.sub(r"\s+(jr|sr|ii|iii|iv)$", "", " ".join(name.split()))
 
 
 def pool(data_dir, orgs):
-    players = {}
+    """2026 players, each with every club he has played for since 2021, and how many men share each name."""
+    players, past, names = {}, defaultdict(set), defaultdict(set)
     for kind in ("hitting", "pitching"):
-        with gzip.open(Path(data_dir) / f"season_{kind}.jsonl.gz", "rt") as f:
-            for line in f:
-                r = json.loads(line)
-                if r["season"] != SEASON:
-                    continue
-                p = players.setdefault(str(r["player_id"]), {"name": r["name"], "pos": set(), "orgs": [], "levels": set()})
-                p["pos"].add(r.get("pos") or ("P" if kind == "pitching" else ""))
-                p["levels"].add(r["level"])
-                org = orgs.get(r["team"], "")
-                if org and org not in p["orgs"]:
-                    p["orgs"].append(org)
+        for prefix in ("season", "mlb"):
+            path = Path(data_dir) / f"{prefix}_{kind}.jsonl.gz"
+            if not path.exists():
+                continue
+            with gzip.open(path, "rt") as f:
+                for line in f:
+                    r = json.loads(line)
+                    pid = str(r["player_id"])
+                    names[plain(r["name"])].add(pid)
+                    org = orgs.get((r["season"], r.get("team")), "")
+                    if org:
+                        past[pid].add(org)
+                    if prefix != "season" or r["season"] != SEASON:
+                        continue
+                    p = players.setdefault(pid, {"name": r["name"], "pos": set(), "orgs": [], "levels": set()})
+                    p["pos"].add(r.get("pos") or ("P" if kind == "pitching" else ""))
+                    p["levels"].add(r["level"])
+                    if org and org not in p["orgs"]:
+                        p["orgs"].append(org)
+    for pid, p in players.items():
+        p["past"] = past[pid]
+        p["namesakes"] = len(names[plain(p["name"])])
     return players
 
 
@@ -53,9 +79,13 @@ def main(data_dir):
     counts, lists = Counter(), defaultdict(list)
     with connect() as conn:
         canon = {o: conn.execute("select mlb_abbr(%s)", (o,)).fetchone()[0] for o in set(orgs.values()) if o}
+        held = {r[0] for r in conn.execute("select external_id from player_external_ids where source = 'mlb'")}
         for mlb_id, p in sorted(players.items(), key=lambda kv: kv[1]["name"]):
             position = ",".join(sorted(x for x in p["pos"] if x))
-            team = p["orgs"][-1] if p["orgs"] else None
+            team = p["orgs"][-1] if p["orgs"] else None  # noqa
+            if mlb_id in held:
+                counts["1. already has a UPID with this MLB id"] += 1
+                continue
             how, hit = identity._find(conn, name=p["name"], team=team, position=position, ids={"mlb": mlb_id})
             who = f"{p['name']} ({position}, {'/'.join(p['orgs']) or '?'}, {'/'.join(sorted(p['levels']))}, MLB {mlb_id})"
             if how == "id":
@@ -65,6 +95,8 @@ def main(data_dir):
             elif how == "ambiguous":
                 counts["4. several records share the name: admin to pick"] += 1
                 lists["4"].append(who + " -> " + "; ".join(f"UPID {c['upid']} {c['name']} {c['team']} {c['positions']}" for c in hit))
+                if len({(" ".join(c["name"].split()), c["team"]) for c in hit}) == 1:
+                    lists["dup"].append("; ".join(f"UPID {c['upid']} '{c['name']}' {c['team']} {c['positions']}" for c in hit))
             else:
                 ours = conn.execute("""select p.upid, p.name, mlb_abbr(p.mlb_team), p.positions,
                                               (select string_agg(external_id, ',') from player_external_ids e
@@ -73,20 +105,28 @@ def main(data_dir):
                 _, our_name, our_team, our_pos, our_mlb = ours
                 card = f"UPID {hit} {our_name} {our_team} {our_pos}"
                 same_team = our_team in {canon[o] for o in p["orgs"]}
+                was_there = our_team in {canon[o] for o in p["past"]}
                 same_pos = bool(identity._position_groups(position) & identity._position_groups(our_pos))
+                only_one = p["namesakes"] == 1
                 if our_mlb:
                     counts["3. same name, but that record holds another MLB id: a different man, new UPID unless an admin says otherwise"] += 1
                     lists["3"].append(f"{who} -> {card} holds MLB {our_mlb}")
                 elif same_team and same_pos:
                     counts["2a. name, team and position agree with a record that has no MLB id: fill the id in"] += 1
                     lists["2a"].append(f"{who} -> {card}")
-                else:
-                    counts["2b. name matches a record with no MLB id, but team or position differs: admin to confirm"] += 1
+                elif was_there and same_pos:
+                    counts["2b. name and position agree, and he played for the record's club before 2026 (he moved): fill the id in"] += 1
                     lists["2b"].append(f"{who} -> {card}")
+                elif only_one and (same_pos or not our_pos) and (same_team or was_there or not our_team):
+                    counts["2c. the only pro player of that name since 2021, and nothing on the record disagrees (blank team or position): likely"] += 1
+                    lists["2c"].append(f"{who} -> {card}")
+                else:
+                    counts["2d. name matches a record with no MLB id, but team or position disagrees: admin to confirm"] += 1
+                    lists["2d"].append(f"{who} -> {card} [{p['namesakes']} pro player(s) of that name]")
     print(f"{len(players)} players appeared in AAA, AA, High-A or Single-A in {SEASON}\n")
     for label, n in sorted(counts.items()):
         print(f"{n:6d}  {label}")
-    for key in ("2a", "2b", "3", "4"):
+    for key in ("2a", "2b", "2c", "2d", "3", "4", "dup"):
         print(f"\n== {key} ({len(lists[key])}) ==")
         for row in lists[key]:
             print(row)
