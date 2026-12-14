@@ -19,6 +19,7 @@ For Zach to mark up. Draft 7, 2026-12-13, from his decisions and the simulations
 ## Rosters
 
 - 26 players.
+- No more than three players from the same minor league club (Zach, 2026-12-14, from Kyle's charter).
 - Keepers: each manager picks five from his dynasty minor league roster. A keeper cannot be dropped.
   He can be traded.
 - Everyone else comes from a full redraft. It is a snake draft with a three-minute clock. Draft
@@ -95,7 +96,7 @@ more than a single, a walk less than half a single, a strikeout about -0.05.
 
 | | Runs |
 |---|---|
-| Clean inning (a full inning, no run) | +0.135 |
+| Clean inning (see note) | +0.135 |
 | Strikeout | +0.063 |
 | Out recorded | +0.009 |
 | Hit allowed | -0.022 |
@@ -103,6 +104,10 @@ more than a single, a walk less than half a single, a strikeout about -0.05.
 | Walk or hit batter | -0.067 |
 | Earned run | -0.083 |
 | Home run allowed, on top of the hit, bases and run | -0.100 |
+
+Clean inning: changed by Zach, 2026-12-14, to three up, three down: a full inning with no hit, walk or
+hit batter. The +0.135 was fitted to the old meaning (no run scored) and has to be re-fitted; the strict
+kind is rarer and cannot be estimated from a box score, so it needs the play-by-play for the season.
 
 No quality start, no saves or holds, and no point for appearing. Relievers score on the same things
 as starters. (Those two, and a higher clean-inning value, were what
