@@ -1,0 +1,31 @@
+name: Discord read (encrypted output)
+
+# Read only. Output is encrypted because this repository's logs are public.
+
+on:
+  workflow_dispatch:
+    inputs:
+      channels:
+        description: "Channel names or ids, comma separated (blank: list the channels)"
+        type: string
+        default: ""
+      limit:
+        description: "Messages per channel, newest"
+        type: string
+        default: "200"
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests
+      - env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          CHANNELS: ${{ inputs.channels }}
+          LIMIT: ${{ inputs.limit }}
+        run: python3 scripts/discord/read_channel.py
