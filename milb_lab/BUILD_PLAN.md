@@ -69,6 +69,15 @@ the dynasty league.
      (AVG, OPS, ERA, K/9, H/9, BB/9) for reading only.
    - *Weighted*: the same table after the level weights, so a Single-A homer shows as 0.93 of one.
    - *Runs*: each stat times its run value, summing to hitters earned, pitchers took off, and the score.
+   **What it would take** (Zach, 2026-12-14). Categories tell a manager "two more hits and I take the
+   category"; a run total does not. The matchup page therefore says, for the team that is behind:
+   - the gap in runs, to two decimals;
+   - what is left: his hitter-games still to play, his starts still to come, and the other side's, with
+     what that many games and starts are usually worth (from the season so far);
+   - the gap in plain stats: about how many singles, or one home run plus so many hits, or a start of a
+     given line, would close it;
+   - the nearest thing: the single stat where the two teams are closest in runs, and the swing.
+   It is arithmetic on the run values and the weights already stored for the week.
    The same three views per player on the team page. The engine must therefore keep each lineup line's
    raw stats, its level, and the weights and run values in force that week, not only the total.
 
