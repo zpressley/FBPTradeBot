@@ -36,10 +36,10 @@ Every pickup goes through an auction on that one player; there are no separate w
 - **A claim** names the player wanted and the player to drop. A keeper cannot be the drop.
 - Up to three claims a day per team, normal or buyout. A team may bid on another team's claim once a
   day per auction. A day is the calendar day in Eastern time.
-- **A normal claim** is an opening bid of $0. It opens a three-day window. Anyone may bid, $1 or more,
-  and every bid is visible. If nobody bids, the claimer gets the player free. If somebody does, the
-  claimer has 24 hours after the window closes to match the highest bid; if he does not, the highest
-  bidder gets the player.
+- **A normal claim** is an opening bid of $0, posted for the league to see. If nobody bids within 24
+  hours the claimer gets the player free (Zach, 2026-12-14; it was three days). A bid of $1 or more in
+  that time turns it into an auction that runs three more days. Every bid is visible. When it closes,
+  the claimer has 24 hours to match the highest bid; if he does not, the highest bidder gets the player.
 - **A buyout claim** is for when a manager just needs the player. He posts an amount with the claim.
   Nobody else can see it. If nobody bids more than that by the next day, the claim clears then and he
   pays the amount: the price of speed. If somebody does bid more, it becomes a normal three-day

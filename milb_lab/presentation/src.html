@@ -19,7 +19,7 @@ section{padding-block:56px;border-top:1px solid var(--rule)}
 h1,h2,h3{font-family:var(--f-title);font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
 h1{font-size:clamp(2.4rem,8vw,4.6rem)}
 h2{font-size:clamp(1.8rem,5.2vw,2.9rem);margin-bottom:14px}
-h3{font-size:1.25rem;margin-bottom:6px}
+h3{font-family:var(--f-body);font-weight:700;font-size:1.2rem;line-height:1.25;margin-bottom:6px}
 p{margin:0 0 14px;max-width:64ch}
 .kicker{font-family:var(--f-label);font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--kicker);margin-bottom:10px}
 .script{font-family:var(--f-script);color:var(--accent);font-size:1.5rem;line-height:1.2}
@@ -75,7 +75,7 @@ button:disabled{opacity:.4;cursor:default}
 select{max-width:100%;min-width:0;font-family:var(--f-body);font-size:.95rem;padding:8px;border:2px solid var(--ink);background:var(--surface);color:var(--ink);border-radius:0}
 .days{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:10px 0}
 .days button{padding:8px 2px;font-size:.72rem}
-.now{font-family:var(--f-title);font-size:1.4rem}
+.now{font-family:var(--f-body);font-weight:700;font-size:1.3rem}
 .clock{font-family:var(--f-label);letter-spacing:.08em;color:var(--kicker);text-transform:uppercase;font-size:.85rem}
 /* lineup card */
 .card{display:grid;gap:0;border-top:2px solid var(--ink)}
@@ -105,9 +105,33 @@ dl.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap
 dl.set div{padding:14px 12px;border-bottom:1px solid var(--rule);border-right:1px solid var(--rule)}
 dl.set dt{font-family:var(--f-label);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--kicker)}
 dl.set dd{margin:4px 0 0;font-size:1rem}
-dl.set dd b{font-family:var(--f-title);font-weight:400;font-size:1.3rem;display:block}
+dl.set dd b{font-family:var(--f-body);font-weight:700;font-size:1.15rem;display:block}
 .note{font-size:.9rem;color:var(--muted)}
 footer{padding-block:40px;border-top:2px solid var(--ink);font-size:.9rem;color:var(--muted)}
+
+/* per-player tables, Yahoo style */
+table.pl td,table.pl th{padding:6px 7px;white-space:nowrap}
+table.pl td:nth-child(2),table.pl th:nth-child(2){text-align:left;white-space:normal;min-width:170px}
+table.pl td.p{font-family:var(--f-label);font-size:.8rem;color:var(--kicker)}
+table.pl .out{text-decoration:line-through;color:var(--muted);font-weight:400;display:block;font-size:.85rem}
+table.pl tr.swap td{background:var(--wash)}
+table.pl tr.wait td{color:var(--muted)}
+table.pl tr.dropd td{color:var(--muted)}
+table.pl td.tot{font-weight:700}
+table.pl tr.sub th{background:transparent;color:var(--kicker);border-bottom:2px solid var(--ink);text-align:left}
+.pos{color:var(--green)} .neg{color:var(--accent)}
+/* auction story */
+.auc{border:2px solid var(--ink);background:var(--surface);padding:18px}
+.auc .who{font-family:var(--f-label);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--kicker)}
+.log{list-style:none;margin:14px 0;padding:0;border-top:2px solid var(--ink)}
+.log li{display:grid;grid-template-columns:92px 1fr auto;gap:10px;padding:9px 4px;border-bottom:1px solid var(--rule);align-items:baseline}
+.log li .t{font-family:var(--f-label);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.log li .amt{font-weight:700;font-variant-numeric:tabular-nums}
+.log li.you{background:var(--wash)}
+.log li:last-child{animation:slide .45s ease}
+@media (prefers-reduced-motion:reduce){.log li:last-child{animation:none}}
+input[type=number]{font-family:var(--f-body);font-size:1rem;padding:8px;border:2px solid var(--ink);background:var(--page);color:var(--ink);width:5.5em;border-radius:0}
+.verdict{font-weight:700;font-size:1.1rem;margin:10px 0 0}
 </style>
 
 <header class="hero"><div class="wrap">
@@ -170,10 +194,35 @@ footer{padding-block:40px;border-top:2px solid var(--ink);font-size:.9rem;color:
   <p class="note">Scores are whole runs, rounded down. The decimals break ties, so nothing ends level. Numbers are from replaying the full 2026 minor league season with twelve drafted teams.</p>
 </div></section>
 
+<section><div class="wrap">
+  <div class="kicker">Why points and not categories</div>
+  <h2>Because nobody plays the same number of games.</h2>
+  <p class="lead">Our dynasty league runs on 20 categories. That works when every team plays every day. The minors don't.</p>
+  <div class="two">
+    <div>
+      <h3>The schedule is uneven</h3>
+      <ul class="plain">
+        <li>A minor league club plays <b>5.7 days a week</b> on average, and fewer than six in <b>1 week out of 4</b>. Rain, travel, breaks.</li>
+        <li>A regular hitter is in <b>3 of every 4</b> of those games.</li>
+        <li>So two rosters can have very different amounts of baseball in the same week. Counting categories like hits and strikeouts mostly reward whoever got more games in.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Points fix that, and stay simple</h3>
+      <ul class="plain">
+        <li>One number to follow. You look at a score, not a 20-row grid.</li>
+        <li>Every stat still matters. The point values are built from our own 20 categories, and they pick the same winner as the categories <b>84% of the time</b>.</li>
+        <li>You can still see every category behind the score. One tap.</li>
+        <li>It's light enough to keep running on the side even if the majors come back.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
 <section id="week"><div class="wrap">
   <div class="kicker">Play a real week</div>
   <h2>Two rosters, one week of July 2026.</h2>
-  <p>These are real minor leaguers and their real box scores from the week of <span id="wkname"></span>. Step through it and watch what you would have seen.</p>
+  <p>These are real minor leaguers and their real box scores from the week of <span id="wkname"></span>. Step through it and watch what you would have seen. Nobody on either team touches their lineup all week.</p>
 
   <div class="sticky"><div class="board" aria-live="polite">
     <div class="cap"><span id="capL"></span><span id="capR"></span></div>
@@ -200,74 +249,56 @@ footer{padding-block:40px;border-top:2px solid var(--ink);font-size:.9rem;color:
   </div>
   <p class="note" id="viewnote"></p>
 
-  <div class="two">
-    <div>
-      <h3 id="cardh">Lineup</h3>
-      <div class="card" id="card"></div>
-      <p class="note" id="benchnote"></p>
-    </div>
-    <div>
-      <h3>Starts this week</h3>
-      <div id="starts"></div>
-      <p class="note" id="startnote"></p>
-      <h3 style="margin-top:18px">Relievers</h3>
-      <div id="relief"></div>
-    </div>
-  </div>
+  <h3 id="cardh" style="margin-top:8px">Lineup</h3>
+  <div class="tw"><table class="pl" id="card"></table></div>
+  <p class="note" id="benchnote" style="margin-top:8px"></p>
 
-  <h3 style="margin-top:28px">Everything feeding the score</h3>
-  <p class="note">Same numbers three ways. Stats is what happened. Weighted is after the level adjustment. Runs is what it was worth.</p>
+  <h3 style="margin-top:28px" id="pith">Pitching</h3>
+  <p class="note" id="startnote"></p>
+  <div class="tw"><table class="pl" id="starts"></table></div>
+
+  <h3 style="margin-top:28px">Both teams, side by side</h3>
+  <p class="note">The team totals from the tables above, for both sides. In Runs, the bottom lines are the scoreboard.</p>
   <div class="tw"><table id="feed"></table></div>
-
-  <div class="panel" style="margin-top:28px">
-    <h3>Try a pickup</h3>
-    <p>Claiming a free agent costs nothing unless another manager bids. Add one to <b id="fateam"></b>, pick who he replaces, and the week re-scores with him as a backup.</p>
-    <div class="ctl">
-      <select id="fa" aria-label="Free agent"></select>
-      <span>replaces</span>
-      <select id="dropsel" aria-label="Player to drop"></select>
-      <button class="primary" id="claim">Claim for $0</button>
-      <button id="undo">Undo pickups</button>
-    </div>
-    <p class="note" id="famsg">You are not shown what he did that week before you claim. No picking with hindsight.</p>
-  </div>
 </div></section>
 
 <section><div class="wrap">
   <div class="kicker">Four levels, one league</div>
   <h2>Why a Single-A strikeout isn't a Triple-A strikeout.</h2>
-  <p class="lead">We use all four full-season levels. The hitters and pitchers at the bottom are facing weaker competition, so the same line means less.</p>
+  <p class="lead">We use all four full-season levels. The players at the bottom are facing weaker competition, so the same line means less.</p>
   <div class="two">
     <div>
-      <h3>What the 2026 numbers say</h3>
+      <h3>What the numbers say</h3>
       <ul class="plain">
         <li>When a pitcher moves up one level, his strikeouts drop 12–19%. Every step.</li>
-        <li>Of the 50 best strikeout rates in the minors, <b>16 were in Single-A and 6 in Triple-A</b>.</li>
-        <li>Leave the stats raw and the best pitching staffs lean toward the lowest level. You'd draft Single-A arms to beat up on teenagers.</li>
+        <li><b>16 of the best strikeout rates were in Single-A, only 6 were in Triple-A</b> (ranking the 50 best strikeout rates of 2026).</li>
+        <li>Without weighted stats, Single-A pitching would be ranked highest, since they're beating up on teenagers.</li>
       </ul>
     </div>
     <div>
-      <h3>But don't overdo it</h3>
+      <h3>The risk of no weights</h3>
       <ul class="plain">
-        <li>Apply the full measured gap and Single-A disappears: <b>1%</b> of the best pitchers would come from there.</li>
-        <li>Then half the prospects you actually care about aren't worth rostering.</li>
-        <li>So we use <b>one third</b> of the gap. Higher levels are worth a bit more, every level is playable.</li>
+        <li><b>You'd have to scout the hardest league to follow.</b> The best arms to own would be in Single-A, where there's the least coverage and the most roster churn.</li>
+        <li><b>Your ace would get worse for being good.</b> He earns a promotion, his numbers drop at the next level, and you're punished for drafting well.</li>
+        <li><b>Lineups post latest down there.</b> One Single-A game in five had its lineup up less than 30 minutes before first pitch.</li>
+        <li>Weights make a good week in Triple-A and a good week in Single-A worth about the same, so you can just draft good players.</li>
       </ul>
     </div>
   </div>
-  <h3 style="margin-top:22px">Where the best 240 pitchers come from</h3>
-  <div class="legend"><span>Single-A</span><span>High-A</span><span>Double-A</span><span>Triple-A</span></div>
-  <div class="note">No weights</div><div class="bar"><i style="width:27%">27</i><i style="width:21%">21</i><i style="width:31%">31</i><i style="width:21%">21</i></div>
-  <div class="note"><b>Our weights (one third)</b></div><div class="bar"><i style="width:14%">14</i><i style="width:14%">14</i><i style="width:32%">32</i><i style="width:40%">40</i></div>
-  <div class="note">Full measured gap</div><div class="bar"><i style="width:1%"></i><i style="width:4%">4</i><i style="width:26%">26</i><i style="width:69%">69</i></div>
-  <div class="tw" style="margin-top:14px"><table>
+  <h3 style="margin-top:22px">Our weights</h3>
+  <div class="figs">
+    <div class="fig"><b>6</b><span>seasons of minor league data, 2021 to 2026</span></div>
+    <div class="fig"><b>3.67M</b><span>plate appearances across the four levels</span></div>
+    <div class="fig"><b>3,000+</b><span>players measured at two levels in the same season</span></div>
+  </div>
+  <div class="tw"><table>
     <tr><th>What it's worth</th><th>Single-A</th><th>High-A</th><th>Double-A</th><th>Triple-A</th></tr>
     <tr><td>A hitter's production</td><td>93%</td><td>96%</td><td>99%</td><td>100%</td></tr>
     <tr><td>A pitcher's strikeout</td><td>85%</td><td>89%</td><td>94%</td><td>100%</td></tr>
     <tr><td>A pitcher's outs and clean innings</td><td>89%</td><td>92%</td><td>95%</td><td>100%</td></tr>
     <tr><td>Damage a pitcher allows</td><td>+13%</td><td>+9%</td><td>+6%</td><td>as is</td></tr>
   </table></div>
-  <p class="note" style="margin-top:10px">We'd look at these again after four weeks of real play, then leave them alone.</p>
+  <p class="note" style="margin-top:10px">We measured how the same players' numbers change when they move up a level, then set the weights so every level is worth rostering. We'd look at them again after four weeks of real play, then leave them alone.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -279,7 +310,7 @@ footer{padding-block:40px;border-top:2px solid var(--ink);font-size:.9rem;color:
     <div><dt>The draft</dt><dd><b>Snake, 3-minute clock</b>Everyone else is a full redraft.</dd></div>
     <div><dt>Draft position</dt><dd><b>Bid for your slot</b>An auction decides the order, paid from your season budget.</dd></div>
     <div><dt>Budget</dt><dd><b>$100 for the season</b>Its own money. Nothing to do with WizBucks.</dd></div>
-    <div><dt>Pickups</dt><dd><b>Free unless contested</b>Claim a player at $0. If someone bids, it's a three-day auction and you can match.</dd></div>
+    <div><dt>Pickups</dt><dd><b>Free unless contested</b>Claim a player at $0. Nobody bids in 24 hours, he's yours. Somebody does, it's a three-day auction and you can match.</dd></div>
     <div><dt>Need him now?</dt><dd><b>Hidden buyout</b>Post a secret price. If nobody tops it by tomorrow, he's yours.</dd></div>
     <div><dt>Rosters</dt><dd><b>28 players</b>16 hitters, 12 pitchers. No more than three from one minor league club.</dd></div>
     <div><dt>Lineup</dt><dd><b>C 1B 2B SS 3B CF OF OF UT</b>Ten starts at a position makes a player eligible there.</dd></div>
@@ -299,6 +330,20 @@ footer{padding-block:40px;border-top:2px solid var(--ink);font-size:.9rem;color:
     </div>
   </div>
   <p class="note" style="margin-top:12px">These come from our own 20 categories. Each value is what that stat has been worth toward winning a week in the dynasty league, turned into runs.</p>
+</div></section>
+
+<section id="auction"><div class="wrap">
+  <div class="kicker">Picking up a player</div>
+  <h2>Free if nobody wants him. An auction if somebody does.</h2>
+  <p class="lead">There are no waivers. Every pickup starts as a $0 claim, and every manager has $100 for the season.</p>
+  <div class="auc">
+    <div class="who">You want</div>
+    <h3 style="font-size:1.4rem">John Rave · CF/OF · Triple-A Omaha</h3>
+    <p class="note" id="aucsub"></p>
+    <ol class="log" id="auclog"></ol>
+    <p id="aucsay" class="lead" aria-live="polite"></p>
+    <div class="ctl" id="aucctl"></div>
+  </div>
 </div></section>
 
 <section><div class="wrap">
@@ -323,7 +368,6 @@ const HLBL = {hits:'Hits',totalBases:'Total bases',homeRuns:'Home runs',runs:'Ru
 const HORDER = ['hits','totalBases','homeRuns','runs','rbi','baseOnBalls','stolenBases','atBats','strikeOuts'];
 const PLBL = [['cl','Clean innings'],['k','Strikeouts'],['outs','Outs'],['h','Hits allowed'],['tb','Total bases allowed'],['bb','Walks + hit batters'],['er','Earned runs'],['hr','Home runs allowed']];
 const PW = {cl:W.clean_w,k:W.K_W,outs:W.OUT_W,h:W.BAD.hits,tb:W.BAD.totalBases,bb:W.WALK,er:W.BAD.earnedRuns,hr:W.BAD.homeRuns};
-const orig = JSON.parse(JSON.stringify(D.teams.map(t => t.hit)));
 let step = 0, team = 0, view = 'runs';
 const $ = id => document.getElementById(id);
 const fits = (p, s) => s === 'UT' || p.pos.includes(s) || (s === 'OF' && p.pos.includes('CF'));
@@ -375,9 +419,19 @@ function totals(t){
 }
 function score(){ const a = totals(0), b = totals(1); return [a, b, a.earned - b.off, b.earned - a.off] }
 
-function stat(l){ const x = []; x.push(l[1] + '-' + l[0]); if (l[4]) x.push(l[4] > 1 ? l[4] + ' HR' : 'HR'); if (l[2]) x.push(l[2] + ' R'); if (l[3]) x.push(l[3] + ' RBI'); if (l[6]) x.push(l[6] + ' BB'); if (l[5]) x.push(l[5] + ' SB'); if (l[7]) x.push(l[7] + ' K'); return x.join(', ') }
 function ip(o){ return Math.floor(o / 3) + (o % 3 ? '.' + o % 3 : '') }
 function lvtag(lv){ return '<span class="tag lv">' + lv + '</span>' }
+const HCOL = [['AB','atBats'],['H','hits'],['R','runs'],['RBI','rbi'],['HR','homeRuns'],['SB','stolenBases'],['BB','baseOnBalls'],['K','strikeOuts'],['TB','totalBases']];
+const PCOL = [['IP','outs'],['H','h'],['ER','er'],['BB','bb'],['K','k'],['HR','hr'],['TB','tb'],['CL','cl']];
+function sgn(v){ return '<span class="' + (v >= 0 ? 'pos' : 'neg') + '">' + f2(v) + '</span>' }
+function hcells(l, lv){            // one hitter line in the chosen view
+  return HCOL.map(([, k]) => { const v = l[HK.indexOf(k)], w = hw(k, lv);
+    return '<td>' + (view === 'stats' ? v : view === 'weighted' ? (v * w).toFixed(w === 1 ? 0 : 1) : (v ? f2(W.HIT_W[k] * v * w / W.A) : '·')) + '</td>' }).join('');
+}
+function pcells(a){
+  return PCOL.map(([, k]) => { const v = a[k], w = pw(k, a.lv);
+    return '<td>' + (view === 'stats' ? (k === 'outs' ? ip(v) : v) : view === 'weighted' ? (k === 'outs' ? ip(Math.round(v * w)) : (v * w).toFixed(1)) : (v ? f2(PW[k] * v * w * W.B) : '·')) + '</td>' }).join('');
+}
 
 function render(){
   const d = dayOf(), ph = phase(), [a, b, sa, sb] = score(), fin = step >= 18;
@@ -391,7 +445,7 @@ function render(){
   $('now').textContent = fin ? 'Sunday night' : ['Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][d];
   $('clock').textContent = fin ? 'final' : ['8:30 AM', 'about an hour before first pitch', 'games final'][ph];
   const L = lineup(team, d), sit = L.filter(x => !x.starter || !x.starter.d[d]).length, cov = L.filter(x => x.who && x.who !== x.starter).length;
-  $('story').textContent = fin ? 'That\'s the week. ' + (sa > sb ? TEAMS[0] : TEAMS[1]) + ' take it ' + Math.max(0, Math.floor(Math.max(sa, sb))) + '–' + Math.max(0, Math.floor(Math.min(sa, sb))) + '. Flip the numbers between Stats, Weighted and Runs below to see what built it.'
+  $('story').textContent = fin ? 'That\'s the week. ' + (sa > sb ? TEAMS[0] : TEAMS[1]) + ' take it ' + Math.max(0, Math.floor(Math.max(sa, sb))) + '–' + Math.max(0, Math.floor(Math.min(sa, sb))) + '. Flip between Stats, Weighted and Runs to see what built it.'
     : ph === 0 ? 'Morning. Your nine starters are set. Nothing for you to do.'
     : ph === 1 ? (sit ? sit + ' of the ' + TEAMS[team] + ' starters ' + (sit === 1 ? 'is' : 'are') + ' not in tonight\'s lineups. ' + (cov ? cov + ' backup' + (cov === 1 ? ' steps' : 's step') + ' in automatically.' : 'No backup is playing at those spots tonight.') : 'All nine starters are in the lineup tonight. That doesn\'t happen often.')
     : 'Games are final. The box scores are in and the scoreboard has moved.';
@@ -399,38 +453,51 @@ function render(){
   $('days').innerHTML = DAY.map((x, i) => '<button data-d="' + i + '" aria-pressed="' + (i === d && !fin) + '">' + x + '</button>').join('');
   $('teamseg').innerHTML = TEAMS.map((x, i) => '<button data-t="' + i + '" aria-pressed="' + (i === team) + '">' + x + '</button>').join('');
   document.querySelectorAll('#viewseg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === view));
-  $('viewnote').textContent = view === 'stats' ? 'Stats: the raw box score numbers.' : view === 'weighted' ? 'Weighted: after the level adjustment. A Single-A hit counts as ' + W.LH.A.toFixed(2) + ' of a hit.' : 'Runs: what each line was worth on the scoreboard.';
-  $('cardh').textContent = TEAMS[team] + ' lineup, ' + DAY[d];
-  $('card').innerHTML = L.map(x => {
-    const st = x.starter, playing = st && st.d[d], show = ph > 0;
-    let who = '', val = '', cls = 'slot';
-    if (!show || playing) {
-      who = '<div class="nm">' + (st ? st.n : 'Empty') + ' ' + (st ? lvtag(st.lv) : '') + '</div>';
-      if (ph === 2 && playing) { who += '<div class="ln">' + stat(st.d[d]) + '</div>'; val = cell(st.d[d], st.lv) }
-      else who += '<div class="ln">' + (st ? st.club : '') + '</div>';
-    } else {
-      cls += ' swap';
-      who = '<div class="nm out">' + (st ? st.n : 'Empty') + '</div>';
-      if (x.who) { who += '<div class="nm">' + x.who.n + ' ' + lvtag(x.who.lv) + ' <span class="tag in">Backup in</span></div>';
-        if (ph === 2) { who += '<div class="ln">' + stat(x.who.d[d]) + '</div>'; val = cell(x.who.d[d], x.who.lv) } }
-      else who += '<div class="ln"><span class="tag sit">No backup playing</span></div>';
-    }
-    return '<div class="' + cls + '"><div class="p">' + x.slot + '</div><div class="who">' + who + '</div><div class="val">' + val + '</div></div>';
-  }).join('');
+  $('viewnote').textContent = view === 'stats' ? 'Stats: the raw box score numbers, the way you see them in Yahoo today.' : view === 'weighted' ? 'Weighted: after the level adjustment. A Single-A hit counts as ' + W.LH.A.toFixed(2) + ' of a hit. Outs and strikeouts against a hitter are not discounted.' : 'Runs: what each stat was worth on the scoreboard.';
+
+  // lineup, one row per spot, every category in line
+  $('cardh').textContent = TEAMS[team] + ' lineup · ' + DAY[d] + (ph === 2 ? '' : ph === 1 ? ' (lineups posted)' : ' (morning)');
+  const empty = HCOL.map(() => '<td></td>').join('');
+  let h = '<tr><th>Pos</th><th>Player</th>' + HCOL.map(c => '<th>' + c[0] + '</th>').join('') + '<th>Runs</th></tr>', dayRuns = 0;
+  L.forEach(x => {
+    const st = x.starter, playing = st && st.d[d], who = ph > 0 ? x.who : st, swapped = ph > 0 && !playing;
+    let name = '';
+    if (swapped) name += '<span class="out">' + (st ? st.n : 'Empty') + '</span>';
+    name += who ? '<b>' + who.n + '</b> ' + lvtag(who.lv) + (swapped ? ' <span class="tag in">Backup in</span>' : '') : '<span class="tag sit">No backup playing</span>';
+    let cells = empty, tot = '';
+    if (ph === 2 && who && who.d[d]) { cells = hcells(who.d[d], who.lv); const v = hitRuns(who.d[d], who.lv); dayRuns += v; tot = sgn(v) }
+    h += '<tr class="' + (swapped ? 'swap' : '') + '"><td class="p">' + x.slot + '</td><td>' + name + '</td>' + cells + '<td class="tot">' + tot + '</td></tr>';
+  });
+  if (ph === 2) h += '<tr class="sum"><td></td><td>' + DAY[d] + ' total</td>' + HCOL.map(([, k]) => { let t = 0; L.forEach(x => { if (x.who && x.who.d[d]) { const v = x.who.d[d][HK.indexOf(k)], w = hw(k, x.who.lv); t += view === 'stats' ? v : view === 'weighted' ? v * w : W.HIT_W[k] * v * w / W.A } }); return '<td>' + (view === 'stats' ? t : view === 'weighted' ? t.toFixed(1) : f2(t)) + '</td>' }).join('') + '<td class="tot">' + sgn(dayRuns) + '</td></tr>';
+  $('card').innerHTML = h;
   $('benchnote').textContent = 'Backups, in order: ' + nine(team).bench.map(p => p.n + ' (' + (p.pos.join('/') || 'UT') + ')').join(', ') + '.';
-  const P = pitching(team);
-  $('starts').innerHTML = P.cand.length ? P.cand.map(c => '<div class="start' + (c.keep ? '' : ' drop') + '"><div><b>' + c.p.n + '</b> ' + lvtag(c.a.lv) + '<div class="ln muted num">' + DAY[c.a.d] + ': ' + ip(c.a.outs) + ' IP, ' + c.a.h + ' H, ' + c.a.er + ' ER, ' + c.a.bb + ' BB, ' + c.a.k + ' K, ' + c.a.cl + ' clean</div></div><div>' + (c.keep ? '<span class="tag in">Counts</span>' : '<span class="tag lv">Dropped</span>') + '</div><div class="val ' + (c.v >= 0 ? 'pos' : 'neg') + '">' + f2(c.v) + '</div></div>').join('') : '<p class="muted">No starts yet this week.</p>';
-  const tot = D.teams[team].sp.reduce((s, p) => s + p.apps.filter(x => x.gs).length, 0);
-  $('startnote').textContent = P.cand.length + ' of ' + tot + ' starts made so far. The best five count toward runs taken off the other team' + (P.cand.length > 5 ? '; the rest fall away.' : '.');
-  $('relief').innerHTML = P.rel.length ? P.rel.map(c => '<div class="start"><div><b>' + c.p.n + '</b> ' + lvtag(c.a.lv) + '<div class="ln muted num">' + DAY[c.a.d] + ': ' + ip(c.a.outs) + ' IP, ' + c.a.er + ' ER, ' + c.a.k + ' K, ' + c.a.cl + ' clean</div></div><div></div><div class="val ' + (c.v >= 0 ? 'pos' : 'neg') + '">' + f2(c.v) + '</div></div>').join('') : '<p class="muted">No relief outings yet.</p>';
+
+  // pitching: every starter and when he goes, then the three relievers
+  const P = pitching(team), kept = new Map(P.cand.map(c => [c.a, c]));
+  let t = '<tr><th>Day</th><th>Starter</th>' + PCOL.map(c => '<th>' + c[0] + '</th>').join('') + '<th>Runs</th><th></th></tr>';
+  const rows = [];
+  D.teams[team].sp.forEach(p => { const st = p.apps.filter(x => x.gs); if (!st.length) rows.push({p, a: null, d: 9}); st.forEach(x => rows.push({p, a: x, d: x.d})) });
+  D.teams[team].rp.filter(p => p.apps.length).slice(0, 3).forEach(p => p.apps.filter(x => x.gs || x.outs >= 9).forEach(x => rows.push({p, a: x, d: x.d, long: 1})));
+  rows.sort((x, y) => x.d - y.d);
+  rows.forEach(r => {
+    const blank = PCOL.map(() => '<td></td>').join('');
+    if (!r.a) { t += '<tr class="wait"><td>–</td><td><b>' + r.p.n + '</b> ' + lvtag(r.p.lv) + '</td>' + blank + '<td></td><td>No start this week</td></tr>'; return }
+    const c = kept.get(r.a);
+    if (!c) { t += '<tr class="wait"><td>' + DAY[r.d] + '</td><td><b>' + r.p.n + '</b> ' + lvtag(r.a.lv) + (r.long ? ' <span class="tag lv">long relief</span>' : '') + '</td>' + blank + '<td></td><td>' + (r.d === d && ph < 2 ? 'Tonight' : 'To come') + '</td></tr>'; return }
+    t += '<tr class="' + (c.keep ? '' : 'dropd') + '"><td>' + DAY[r.d] + '</td><td><b>' + r.p.n + '</b> ' + lvtag(r.a.lv) + (r.long ? ' <span class="tag lv">long relief</span>' : '') + '</td>' + pcells(r.a) + '<td class="tot">' + sgn(c.v) + '</td><td>' + (c.keep ? '<span class="tag in">Counts</span>' : '<span class="tag lv">Dropped</span>') + '</td></tr>';
+  });
+  t += '<tr class="sub"><th colspan="' + (PCOL.length + 4) + '">Relievers (three stay in all week)</th></tr>';
+  D.teams[team].rp.filter(p => p.apps.length).slice(0, 3).forEach(p => {
+    const mine = p.apps.filter(x => !(x.gs || x.outs >= 9));
+    if (!mine.length) t += '<tr class="wait"><td>–</td><td><b>' + p.n + '</b> ' + lvtag(p.lv) + '</td>' + PCOL.map(() => '<td></td>').join('') + '<td></td><td></td></tr>';
+    mine.forEach(x => { const on = done(x.d);
+      t += '<tr class="' + (on ? '' : 'wait') + '"><td>' + DAY[x.d] + '</td><td><b>' + p.n + '</b> ' + lvtag(x.lv) + '</td>' + (on ? pcells(x) + '<td class="tot">' + sgn(pitRuns(x)) + '</td><td></td>' : PCOL.map(() => '<td></td>').join('') + '<td></td><td>' + (x.d === d && ph < 2 ? 'Tonight' : 'To come') + '</td>') + '</tr>' });
+  });
+  $('starts').innerHTML = t;
+  const made = P.cand.length, tot = rows.filter(r => r.a).length;
+  $('pith').textContent = TEAMS[team] + ' pitching · the week';
+  $('startnote').textContent = made + ' of ' + tot + ' starts in so far. The best five count' + (made > 5 ? '; the rest are dropped.' : '.') + ' These runs come off the other team\'s score.';
   feed(a, b, sa, sb);
-  $('fateam').textContent = TEAMS[team];
-  $('dropsel').innerHTML = nine(team).bench.map(p => '<option value="' + D.teams[team].hit.indexOf(p) + '">' + p.n + '</option>').join('');
-}
-function cell(l, lv){
-  if (view === 'runs') { const v = hitRuns(l, lv); return '<span class="' + (v >= 0 ? 'pos' : 'neg') + '">' + f2(v) + '</span>' }
-  if (view === 'weighted') return (l[8] * W.LH[lv]).toFixed(1) + '<div class="ln">TB</div>';
-  return l[8] + '<div class="ln">TB</div>';
 }
 function feed(a, b, sa, sb){
   const pick = (t, kind, k) => view === 'stats' ? fmt(t[kind][k], 0) : view === 'weighted' ? fmt(t[kind + 'wt'][k], 1) : f2(t[kind + 'r'][k]);
@@ -450,7 +517,6 @@ function values(){
   $('hv').innerHTML = '<tr><th>Stat</th><th>Runs</th></tr>' + hv.map(([l, k]) => '<tr><td>' + l + '</td><td>' + (W.HIT_W[k] / W.A >= 0 ? '+' : '−') + Math.abs(W.HIT_W[k] / W.A).toFixed(3) + '</td></tr>').join('');
   const pv = [['Clean inning','cl'],['Strikeout','k'],['Out','outs'],['Hit allowed','h'],['Total base allowed','tb'],['Walk or hit batter','bb'],['Earned run','er'],['Home run allowed, extra','hr']];
   $('pv').innerHTML = '<tr><th>Stat</th><th>Runs</th></tr>' + pv.map(([l, k]) => '<tr><td>' + l + '</td><td>' + (PW[k] >= 0 ? '+' : '−') + Math.abs(PW[k] * W.B).toFixed(3) + '</td></tr>').join('');
-  $('fa').innerHTML = D.fa.map((p, i) => '<option value="' + i + '">' + p.n + ' · ' + (p.pos.join('/') || 'UT') + ' · ' + p.lv + ' · ' + p.club + '</option>').join('');
 }
 $('next').onclick = () => { if (step < 18) step++; render() };
 $('prev').onclick = () => { if (step > 0) step--; render() };
@@ -458,14 +524,55 @@ $('reset').onclick = () => { step = 0; render() };
 $('days').onclick = e => { const b = e.target.closest('button'); if (b) { step = b.dataset.d * 3 + 1; render() } };
 $('teamseg').onclick = e => { const b = e.target.closest('button'); if (b) { team = +b.dataset.t; render() } };
 $('viewseg').onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; render() } };
-$('claim').onclick = () => {
-  const fa = D.fa[+$('fa').value], i = +$('dropsel').value, t = D.teams[team].hit;
-  if (!fa || isNaN(i) || t.includes(fa)) { $('famsg').textContent = 'He is already on the roster.'; return }
-  const out = t[i]; t[i] = fa;
-  const g = Object.keys(fa.d).length;
-  $('famsg').textContent = fa.n + ' is in for ' + out.n + ', as a backup at ' + (fa.pos.join(', ') || 'utility') + '. He played ' + g + ' game' + (g === 1 ? '' : 's') + ' that week; step through to see whether he gets in.';
-  render();
-};
-$('undo').onclick = () => { D.teams.forEach((t, i) => t.hit = orig[i].map(p => D.teams[i].hit.find(q => q.n === p.n) || p)); D.teams.forEach((t, i) => t.hit = JSON.parse(JSON.stringify(orig[i]))); $('famsg').textContent = 'Pickups undone.'; render() };
 values(); render();
+
+// ---------------------------------------------------------------- the pickup story
+const RIVAL = 10;                           // what the Andromedans would open with
+const FREE = [
+  {say: 'Rave is a free agent. You put in a claim. It costs nothing to ask.', btn: 'Claim for $0'},
+  {t: 'Mon 9:00 AM', who: 'You', txt: 'claim John Rave', amt: '$0', you: 1, say: 'The claim is posted for the whole league to see. Everyone has 24 hours to bid. If nobody does, he\'s yours for free.', btn: 'Run the clock'},
+  {t: 'Mon 9:00 PM', who: 'Andromedans', txt: 'bid', amt: '$10', say: 'Twelve hours in, the Andromedans want him too. Their $10 turns your claim into a real auction: three more days, every bid visible.', btn: 'Next day'},
+  {t: 'Tue 2:15 PM', who: 'Jepordizers!', txt: 'bid', amt: '$14', say: 'A third manager drops in. You don\'t have to do anything yet. The original claimer never has to bid.', btn: 'Next day'},
+  {t: 'Wed 8:40 PM', who: 'Andromedans', txt: 'bid', amt: '$17', say: 'The Andromedans come back over the top. One bid per manager per day, so it can\'t turn into a sniping war.', btn: 'Run out the clock'},
+  {t: 'Thu 9:00 PM', who: 'Auction', txt: 'closes. High bid: Andromedans', amt: '$17', say: 'Bidding is closed at $17. Because you made the original claim, you get the last word: 24 hours to match.', choice: 1},
+];
+let auc = {mode: 'free', i: 0, end: null, post: 12};
+function aucRender(){
+  const log = $('auclog'), ctl = $('aucctl'); let rows = [], say = '', html = '';
+  const li = r => '<li class="' + (r.you ? 'you' : '') + '"><span class="t">' + r.t + '</span><span><b>' + r.who + '</b> ' + r.txt + '</span><span class="amt">' + (r.amt || '') + '</span></li>';
+  if (auc.mode === 'free') {
+    rows = FREE.slice(1, auc.i + 1); const cur = FREE[auc.i]; say = cur.say;
+    if (auc.end === 'match') { rows.push({t: 'Fri 10:00 AM', who: 'You', txt: 'match. John Rave joins your roster', amt: '$17', you: 1}); say = 'You matched. He\'s yours for $17, and you have $83 left for the season. Nobody else ever knew how high you\'d go.' }
+    else if (auc.end === 'pass') { rows.push({t: 'Fri 9:00 PM', who: 'Andromedans', txt: 'win John Rave', amt: '$17'}); say = 'You let him go. The Andromedans pay $17, you keep all $100, and you made a rival spend money.' }
+    if (auc.end) html = '<button class="primary" id="a-need">But what if you needed him tomorrow?</button><button id="a-again">Start over</button>';
+    else if (cur.choice) html = '<button class="primary" id="a-match">Match $17</button><button id="a-pass">Let him go</button>';
+    else html = '<button class="primary" id="a-go">' + cur.btn + ' ▸</button>';
+  } else {
+    if (auc.i === 0) {
+      say = 'Your catcher just got hurt and you need a bat by tomorrow. Post a price with your claim. Nobody else can see it. If no one bids more by the same time tomorrow, he\'s yours at that price.';
+      html = '<label for="a-amt">Your hidden price $</label><input type="number" id="a-amt" min="1" max="100" value="' + auc.post + '"><button class="primary" id="a-post">Post it and run the clock ▸</button>';
+    } else {
+      rows = [{t: 'Mon 9:00 AM', who: 'You', txt: 'claim John Rave with a hidden price', amt: '$??', you: 1}];
+      if (auc.post >= RIVAL) {
+        rows.push({t: 'Mon 9:00 PM', who: 'Andromedans', txt: 'bid, and it isn\'t enough', amt: '$10'});
+        rows.push({t: 'Tue 9:00 AM', who: 'You', txt: 'get John Rave. No auction', amt: '$' + auc.post, you: 1});
+        say = 'Their $10 didn\'t beat your hidden $' + auc.post + ', so the claim cleared in 24 hours. You paid $' + auc.post + ' instead of waiting four days and maybe matching $17. That\'s the price of speed.';
+      } else {
+        rows.push({t: 'Mon 9:00 PM', who: 'Andromedans', txt: 'bid, and it beats your price', amt: '$10'});
+        rows.push({t: 'Mon 9:00 PM', who: 'Auction', txt: 'opens for three days. You can still match at the end', amt: ''});
+        say = 'Your hidden $' + auc.post + ' wasn\'t enough: the Andromedans bid $10. It becomes the normal three-day auction, and you still get the right to match. Your price is never shown. Try a higher one.';
+      }
+      html = '<button class="primary" id="a-retry">Try another price</button><button id="a-again">Back to the free claim</button>';
+    }
+  }
+  $('aucsub').textContent = auc.mode === 'free' ? 'Your budget: $100 for the season. Example with made-up bids.' : 'The buyout. Your budget: $100. Example with made-up bids.';
+  log.innerHTML = rows.map(li).join(''); $('aucsay').textContent = say; ctl.innerHTML = html;
+  const on = (id, fn) => { const e = $(id); if (e) e.onclick = () => { fn(); aucRender() } };
+  on('a-go', () => auc.i++); on('a-match', () => auc.end = 'match'); on('a-pass', () => auc.end = 'pass');
+  on('a-again', () => auc = {mode: 'free', i: 0, end: null, post: auc.post});
+  on('a-need', () => auc = {mode: 'buy', i: 0, end: null, post: auc.post});
+  on('a-post', () => { auc.post = Math.max(1, Math.min(100, Math.round(+$('a-amt').value || 1))); auc.i = 1 });
+  on('a-retry', () => auc.i = 0);
+}
+aucRender();
 </script>
