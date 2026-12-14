@@ -1,7 +1,7 @@
-# Minor league game: rules draft 7
+# Minor league game: rules draft 8
 
-For Zach to mark up. Draft 7, 2026-12-13, from his decisions and the simulations in `analysis/`
-(`sim7.py` with `RP_SLOTS=3` is the one behind these numbers). Nothing here is built. "Open" marks what is undecided.
+For Zach to mark up. Draft 8, 2026-12-14, from his decisions and the simulations in `analysis/`
+(`sim8.py` is the one behind these numbers; `retro.py` has the comparisons). Nothing here is built. "Open" marks what is undecided.
 
 ## The league
 
@@ -58,8 +58,12 @@ buyout into an auction; and a bid at or below a hidden buyout amount simply does
   ten starts this season adds a position as the year goes on. A centre fielder can also play OF. OF
   takes ten starts across left, centre and right. Anyone can fill the utility spot, and a player with
   no position at ten starts is utility only.
-- Pitchers: five starts a week, chosen by the manager, and three reliever spots that stay in all week.
-  A relief outing of three innings or more counts as a start, and does not count once the five are used.
+- Pitchers: five starts a week and three reliever spots that stay in all week. The site counts the
+  team's best five starts of the week, and all five count, good or bad. (Claude's pick of the two Zach
+  liked; the other, keep or pass on each start the day after with all five used, plays almost the
+  same but needs a daily login. Letting a manager skip bad starts was tested and rejected: staffs
+  come out alike and hitting decides about 70% of games.) A relief outing of three innings or more
+  goes into the same pool of starts.
 
 ## A week's score
 
@@ -79,74 +83,80 @@ What each stat is worth in the dynasty league's 20 categories, in runs.
 
 | | Runs |
 |---|---|
-| Hit | +0.084 |
-| Each total base | +0.037 |
+| Hit | +0.087 |
+| Each total base | +0.038 |
 | Home run, on top of the hit and bases | +0.014 |
-| Run scored | +0.049 |
-| RBI | +0.044 |
-| Walk | +0.039 |
-| Stolen base | +0.113 |
-| At-bat | -0.024 |
-| Strikeout, on top of the at-bat | -0.030 |
+| Run scored | +0.050 |
+| RBI | +0.046 |
+| Walk | +0.041 |
+| Stolen base | +0.116 |
+| At-bat | -0.025 |
+| Strikeout, on top of the at-bat | -0.031 |
 
-Put together: a single is about +0.10, a double +0.13, a solo home run about +0.31, a steal a little
-more than a single, a walk less than half a single, a strikeout about -0.05.
+Put together: a single is about +0.10, a double +0.14, a solo home run about +0.32, a steal a little
+more than a single, a walk less than half a single, a strikeout about -0.06.
 
 ## What pitchers take off
 
 | | Runs |
 |---|---|
-| Clean inning (see note) | +0.135 |
-| Strikeout | +0.063 |
-| Out recorded | +0.009 |
-| Hit allowed | -0.022 |
-| Each total base allowed | -0.018 |
-| Walk or hit batter | -0.067 |
-| Earned run | -0.083 |
-| Home run allowed, on top of the hit, bases and run | -0.100 |
+| Clean inning (three up, three down) | +0.267 |
+| Strikeout | +0.076 |
+| Out recorded | +0.010 |
+| Hit allowed | -0.026 |
+| Each total base allowed | -0.022 |
+| Walk or hit batter | -0.081 |
+| Earned run | -0.100 |
+| Home run allowed, on top of the hit, bases and run | -0.120 |
 
-Clean inning: changed by Zach, 2026-12-14, to three up, three down: a full inning with no hit, walk or
-hit batter. The +0.135 was fitted to the old meaning (no run scored) and has to be re-fitted; the strict
-kind is rarer and cannot be estimated from a box score, so it needs the play-by-play for the season.
+A clean inning is a full inning by one pitcher in which he faces three batters and retires all three:
+no hit, walk, hit batter or error (Zach, 2026-12-14). Extra innings do not count, since they start
+with a runner on. Counted from the play-by-play of every 2026 game: 30% of full innings are clean
+this way, against 73% with no run scored, which is why one is now worth twice as much.
 
 No quality start, no saves or holds, and no point for appearing. Relievers score on the same things
-as starters. (Those two, and a higher clean-inning value, were what
-made a head start on the scoreboard necessary. With these values the score starts at 0-0.)
+as starters. With these values the score starts at 0-0 with nothing added.
 
 ## Level weights
 
-The same performance is worth less at a lower level (AAA = 1.00).
+The same performance is worth a little less at a lower level (AAA = 1.00).
 
 | | A | High-A | AA | AAA |
 |---|---|---|---|---|
-| What a hitter earns (positive stats) | 0.81 | 0.89 | 0.98 | 1.00 |
-| A pitcher's strikeout | 0.61 | 0.71 | 0.83 | 1.00 |
-| A pitcher's outs and clean innings | 0.69 | 0.77 | 0.85 | 1.00 |
-| What a pitcher allows | 1.44x | 1.30x | 1.18x | 1.00x |
+| What a hitter earns (positive stats) | 0.93 | 0.96 | 0.99 | 1.00 |
+| A pitcher's strikeout | 0.85 | 0.89 | 0.94 | 1.00 |
+| A pitcher's outs and clean innings | 0.89 | 0.92 | 0.95 | 1.00 |
+| What a pitcher allows | 1.13x | 1.09x | 1.06x | 1.00x |
+
+These are one third of the step measured when the same player moves up a level. At the full step
+(draft 7) Single-A was unplayable: of the best 240 pitchers on 2026 numbers 1% were in Single-A and
+69% in AAA. At a third, Single-A has 12-14% of the best 240 hitters and pitchers and AAA about 40%.
 
 ## How it played on the 2026 season
 
 Twelve teams of 14 hitters, 8 starters and 4 relievers, drafted on 2025 numbers from players who were
-not called up in 2026 (the nearest thing to a lockout), every pairing every week:
+not called up in 2026 (the nearest thing to a lockout), three to a club at most, lineups changed
+daily, the best five starts counted, every pairing every week:
 
-- Average score about 4.4. A shutout in about one game in eight. 0-0 in about one game in 300.
-- Tied at whole runs, decided by decimals: about one game in eight.
+- Average score 4.4. A shutout in about one game in seven. 0-0 in about one game in 300.
+- Tied at whole runs, decided by decimals: about one game in nine.
 - Decided by less than a run: about one game in four.
-- Hitting and pitching each decide about half the games.
-- A poor start in place of an average one costs about 0.9 runs and flips about one game in five.
-- The three relievers swing a week by about two-thirds of a run and decide about one game in six.
-- Lineups: 8.8 of the 9 hitting spots and 4.9 of the 5 starts filled in an average week. Of the 1,232
-  hitters in that pool, 563 were eligible at two or more positions and 218 were utility only. By
-  position: C 191, 1B 202, 2B 259, SS 214, 3B 258, CF 213, OF 422.
+- Hitting decides 47% of games, pitching 53%.
+- A team has about seven starts a week to draw its five from. A poor start in place of an average one
+  costs about 0.7 runs and flips about one game in six. 28% of counted starts cost the team runs.
+- The three relievers swing a week by about 0.8 runs and decide about one game in five.
+- Hitters fill 47.5 of the 54 lineup spots in a week (nine spots, six days).
+- A good staff stays good: the odd-week and even-week results of a staff agree at 0.53, up from about
+  0.3 when a clean inning only meant no run.
 
 ## Open
 
 1. The prize.
-2. Level weights are the middle of a measured range (`analysis/levels2.py`); look again after a few
-   weeks of real play.
+2. Level weights are a third of the measured step (`analysis/levels2.py`, `sim8.py` with `LEVEL_F`);
+   look again after a few weeks of real play.
+3. Whether relievers can be swapped daily like hitters, or stay in all week as written.
+4. When a hitter locks: at his own game's start (as written) or at the day's first game.
 
-The run values were re-fitted for the settled rules (positions by starts, three relievers): a clean
-inning is 0.27 points before conversion to runs, and the score starts 0-0 with no adjustment.
 
 ## Why $100
 
