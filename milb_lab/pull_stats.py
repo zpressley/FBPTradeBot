@@ -129,7 +129,24 @@ def days(first, last):
             print(f"✅ pitching days {season}: running total {n} lines")
 
 
+def hitdays(first, last):
+    """One line per hitter per day, for formats where the lineup changes daily."""
+    n = 0
+    with gzip.open(OUT / "daily_hitting.jsonl.gz", "wt") as f:
+        for season in range(first, last + 1):
+            day = date(season, 3, 25)
+            while day < date(season, 9, 30):
+                for sport_id, level in LEVELS.items():
+                    for s in lines({"stats": "byDateRange", "group": "hitting", "sportId": sport_id, "season": season,
+                                    "gameType": "R", "playerPool": "ALL", "startDate": day.isoformat(),
+                                    "endDate": day.isoformat()}):
+                        f.write(json.dumps(row(s, season=season, level=level, day=day.isoformat())) + "\n")
+                        n += 1
+                day += timedelta(days=1)
+            print(f"✅ hitting days {season}: running total {n} lines")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     kind, first, last = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-    {"seasons": seasons, "weeks": weeks, "days": days, "majors": majors, "fielding": fielding}[kind](first, last)
+    {"seasons": seasons, "weeks": weeks, "days": days, "hitdays": hitdays, "majors": majors, "fielding": fielding}[kind](first, last)
