@@ -19,7 +19,10 @@ and move by a few thousandths; `retro.py` has the comparisons). Nothing here is 
 
 ## Rosters
 
-- 28 players: 16 hitters and 12 pitchers in the model (Zach, 2026-12-14: more hitters, so every starter has a backup).
+- 28 players: 16 hitters and 12 pitchers, and the split is fixed (Zach, 2026-12-14). A hitter spot
+  cannot hold a pitcher, so nobody stacks extra starters on the bench. Any of the 12 pitchers can go in
+  a reliever spot.
+- No minimum from each level. The level weights do that job, and the three-per-club cap stops stacking.
 - No more than three players from the same minor league club (Zach, 2026-12-14, from Kyle's charter).
 - Keepers: each manager picks five from his dynasty minor league roster. A keeper cannot be dropped.
   He can be traded.
@@ -155,6 +158,20 @@ daily, the best five starts counted, every pairing every week:
 - Hitters fill 47.5 of the 54 lineup spots in a week (nine spots, six days).
 - A good staff stays good: the odd-week and even-week results of a staff agree at 0.53, up from about
   0.3 when a clean inning only meant no run.
+
+## Rulings (Zach, 2026-12-14)
+
+- **Doubleheaders:** everything counts. All of a hitter's stats on a day go to his line. (Rainouts are
+  often made up the next day, so this also settles those.)
+- **Promotions:** each game is weighted at the level it was played.
+- **Postponed and suspended games:** whatever stats come over from the feed are counted, on the day
+  the feed puts them.
+- **Stat corrections:** the week ends when Sunday's last game is final. A win is not taken back for a
+  later correction. Open: whether a very large correction is an exception, and how large.
+- **Standings and playoff tiebreakers:** the FBP rules, unchanged.
+- **Relievers:** three reliever spots, held all week, open to any of the 12 pitchers. An outing of
+  three innings or more from a reliever spot is a start and goes into the best-five pool. Pitching can
+  cost as well as save; the values should make filling the spots worth the risk.
 
 ## Open
 

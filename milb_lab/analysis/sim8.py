@@ -23,11 +23,15 @@ F = float(os.environ.get('LEVEL_F', 1 / 3))
 RULE = os.environ.get('STARTS_RULE', 'best5')
 CLEAN = os.environ.get('CLEAN', 'perfect')
 CAP = int(os.environ.get('CLUB_CAP', 3))
-STARTS, T, RP_SLOTS, NS, NR = 5, 12, 3, 8, 4
+STARTS, T = 5, 12
+NS, NR, RP_SLOTS = int(os.environ.get('NS', 8)), int(os.environ.get('NR', 4)), int(os.environ.get('RP_SLOTS', 3))
+AB_F = float(os.environ.get('AB_F', 1))           # how much of the at-bat penalty to keep (1 = as fitted)
+SOLVE = os.environ.get('SOLVE', 'clean')         # which value is searched so the score starts 0-0: clean inning or out
 NH = int(os.environ.get('HITTERS', 16))      # nine starters and their backups (Zach, 2026-12-14)
 HIT_W = {'runs': .111, 'hits': .192, 'homeRuns': .031, 'rbi': .101, 'stolenBases': .258, 'baseOnBalls': .090, 'strikeOuts': -.068, 'totalBases': .084, 'atBats': -.055}
 BAD = {'earnedRuns': -.166, 'homeRuns': -.199, 'totalBases': -.036, 'hits': -.044}
 WALK, K_W, OUT_W = -.134, .126, .017
+HIT_W['atBats'] *= AB_F
 LH = {lv: v ** F for lv, v in {'A': .81, 'A+': .89, 'AA': .98, 'AAA': 1.0}.items()}
 LA = {lv: v ** F for lv, v in {'A': 1.44, 'A+': 1.30, 'AA': 1.18, 'AAA': 1.0}.items()}
 LK = {lv: v ** F for lv, v in {'A': .61, 'A+': .71, 'AA': .83, 'AAA': 1.0}.items()}
@@ -176,9 +180,9 @@ mh, sh = st.mean(H.values()), st.pstdev(H.values())
 print(f"hitting, {NH} hitters, a backup steps in when a starter sits: {st.mean(v[1] for v in LINE.values()):.1f} hitter-games a week of a possible 54")
 
 
-def run(clean_w, target=1 / 8, full=False):
+def run(clean_w, target=1 / 8, full=False, out_w=OUT_W):
     def pts(a):
-        return (OUT_W * a['outs'] + clean_w * a['clean']) / LA[a['lv']] + K_W * a['k'] * LK[a['lv']] + a['bad']
+        return (out_w * a['outs'] + clean_w * a['clean']) / LA[a['lv']] + K_W * a['k'] * LK[a['lv']] + a['bad']
     sp, rp = [], []
     for p, al in raw.items():
         s25 = [pts(a) for a in al if a['season'] == 2025 and a['start']]
@@ -259,14 +263,28 @@ def run(clean_w, target=1 / 8, full=False):
     print(f"\n   RUN VALUES ({A:.2f} hitting points to a run, {B:.2f} runs to a pitching point)")
     print('   hitting:  ' + ', '.join(f"{k} {w / A:+.3f}" for k, w in HIT_W.items()))
     out = {'A': A, 'B': B, 'clean_w': clean_w, 'starters': starters, 'relievers': relievers, 'games': dict(zip(PAIRS, games)), 'earned': earned, 'off': off, 'pts': pts}
-    print(f"   pitching: clean inning {B * clean_w:+.3f}, strikeout {B * K_W:+.3f}, out {B * OUT_W:+.3f}, hit {B * BAD['hits']:+.3f}, total base {B * BAD['totalBases']:+.3f}, "
+    print(f"   pitching: clean inning {B * clean_w:+.3f}, strikeout {B * K_W:+.3f}, out {B * out_w:+.3f}, hit {B * BAD['hits']:+.3f}, total base {B * BAD['totalBases']:+.3f}, "
           f"walk/HBP {B * WALK:+.3f}, earned run {B * BAD['earnedRuns']:+.3f}, home run {B * BAD['homeRuns']:+.3f}")
+    print(f"SUMMARY ab_f={AB_F} ns={NS} nr={NR} slots={RP_SLOTS} | hitters earn {st.mean(earned.values()):.1f}, pitchers take off {st.mean(off.values()):.1f}, avg score {st.mean(max(0, x) for s in games for x in s):.1f}, "
+          f"shutouts {100 * sum(min(s) == 0 for s in fl) / g:.0f}%, 10+ {100 * sum(max(f_) >= 10 for f_ in fl) / g:.0f}%, ties {100 * sum(a == b for a, b in fl) / g:.0f}%, under a run {100 * sum(abs(a - b) < 1 for a, b in games) / g:.0f}%, "
+          f"hitting decides {100 * sum(abs(earned[(a, w)] - earned[(b, w)]) > abs(off[(a, w)] - off[(b, w)]) for a, b, w in PAIRS) / g:.0f}%, out {B * out_w:+.3f}, clean {B * clean_w:+.3f}, head {head:+.2f}, "
+          f"sd of a team's week: score {st.pstdev([x for s in games for x in s]):.2f}")
+    out['out_w'] = out_w
     return out
 
 
-lo, hi = 0.0, 2.0
-for _ in range(18):                     # a bigger clean-inning value makes pitching worth more and the head start bigger
-    mid = (lo + hi) / 2
-    lo, hi = (lo, mid) if run(mid) > 0 else (mid, hi)
+if SOLVE == 'out':                       # a bigger out value lifts every staff: pitchers take more off, on average
+    CW = float(os.environ.get('CLEAN_W', .406))
+    lo, hi = -.05, .40
+    for _ in range(18):
+        mid = (lo + hi) / 2
+        lo, hi = (lo, mid) if run(CW, out_w=mid) > 0 else (mid, hi)
+    SOLVED = dict(clean_w=CW, out_w=round((lo + hi) / 2, 4))
+else:
+    lo, hi = 0.0, 2.0
+    for _ in range(18):                     # a bigger clean-inning value makes pitching worth more and the head start bigger
+        mid = (lo + hi) / 2
+        lo, hi = (lo, mid) if run(mid) > 0 else (mid, hi)
+    SOLVED = dict(clean_w=round((lo + hi) / 2, 3), out_w=OUT_W)
 print(f"rule for the five starts: {RULE}; clean inning: {CLEAN}; club cap {CAP}")
-RESULT = run(round((lo + hi) / 2, 3), full=True)
+RESULT = run(SOLVED['clean_w'], full=True, out_w=SOLVED['out_w'])
