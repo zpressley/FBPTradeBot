@@ -62,6 +62,16 @@ the dynasty league.
 6. **Trades.** The dynasty league's trade engine, pointed at this league's rosters and budget.
 7. **The site.** Its own menu: Keeper selection, Draft, League (scoreboard, matchup, standings), Team,
    Players, Pickups, Trades. Scores shown as whole runs with the decimals available.
+   The matchup page shows everything that feeds the score, in three views of the same lineup lines
+   (Zach, 2026-12-14). Points decide the game; the other two are there so a manager can see why.
+   - *Stats*: the raw totals for both teams in every stat that counts (R, H, HR, RBI, SB, BB, K, TB,
+     AB; outs, clean innings, K, H, TB, BB/HBP, ER, HR allowed), with the familiar rates beside them
+     (AVG, OPS, ERA, K/9, H/9, BB/9) for reading only.
+   - *Weighted*: the same table after the level weights, so a Single-A homer shows as 0.93 of one.
+   - *Runs*: each stat times its run value, summing to hitters earned, pitchers took off, and the score.
+   The same three views per player on the team page. The engine must therefore keep each lineup line's
+   raw stats, its level, and the weights and run values in force that week, not only the total.
+
 8. **Dress rehearsal.** A replayed week of 2026 run end to end with the admins as managers.
 
 ## Rough size
