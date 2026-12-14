@@ -1,0 +1,471 @@
+<title>FBP Farm League</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A proposal to the Fantasy Baseball Pantheon league for a minor league fantasy season during an MLB lockout. It walks through the league settings, level weights and scoring, and lets you play through a real 2026 week between two rosters day by day, watching backups step in and the score build. Styled like the league site's Pennant look with a ballpark scoreboard.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Graduate&family=Bitter:wght@400;600;700&family=Pacifico&display=swap">
+<style>
+/* Layout: one column of ruled, flat sections like a game programme; a green scoreboard is the one loud object and it follows the reader through the week. */
+:root{
+  --page:#F5EEDC; --surface:#FCF8EC; --ink:#231F1C; --muted:#6B625A; --rule:rgba(35,31,28,.18); --wash:rgba(35,31,28,.06);
+  --band:#862633; --on-band:#F5EEDC; --gold:#FEB200; --on-gold:#231F1C; --accent:#862633; --green:#154734; --kicker:#8A6410;
+  --board:#173B2C; --board-edge:#0E271C; --plate:#0B1C14; --chalk:#F3EFE2; --chalk-dim:#BFC9BE; --lamp:#FEB200;
+  --f-title:'Alfa Slab One',Rockwell,Georgia,serif; --f-label:'Graduate',Rockwell,Georgia,serif; --f-body:'Bitter',Georgia,serif; --f-script:'Pacifico',cursive;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#211A18;--surface:#2C2320;--ink:#F5EEDC;--muted:#B5A99A;--rule:rgba(245,238,220,.16);--wash:rgba(245,238,220,.07);--accent:#FEB200;--green:#6ECEB2;--kicker:#FEB200;color-scheme:dark}}
+:root[data-theme="dark"]{--page:#211A18;--surface:#2C2320;--ink:#F5EEDC;--muted:#B5A99A;--rule:rgba(245,238,220,.16);--wash:rgba(245,238,220,.07);--accent:#FEB200;--green:#6ECEB2;--kicker:#FEB200;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--page);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;margin:0}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+section{padding-block:56px;border-top:1px solid var(--rule)}
+h1,h2,h3{font-family:var(--f-title);font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.4rem,8vw,4.6rem)}
+h2{font-size:clamp(1.8rem,5.2vw,2.9rem);margin-bottom:14px}
+h3{font-size:1.25rem;margin-bottom:6px}
+p{margin:0 0 14px;max-width:64ch}
+.kicker{font-family:var(--f-label);font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--kicker);margin-bottom:10px}
+.script{font-family:var(--f-script);color:var(--accent);font-size:1.5rem;line-height:1.2}
+.lead{font-size:1.15rem}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+/* hero */
+.hero{background:var(--band);color:var(--on-band);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 48px);padding-bottom:48px}
+.hero .kicker{color:var(--gold)}
+.hero p{font-size:1.2rem;max-width:52ch;margin-top:16px}
+.hero .script{color:var(--gold)}
+/* big figures */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);margin:22px 0}
+.fig{padding:16px 14px;border-right:1px solid var(--rule)}
+.fig:last-child{border-right:0}
+.fig b{display:block;font-family:var(--f-title);font-weight:400;font-size:2.5rem;line-height:1;color:var(--accent)}
+.fig span{display:block;font-size:.95rem;margin-top:6px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px}
+.two>*{min-width:0}
+ul.plain{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+ul.plain li{padding-left:22px;position:relative}
+ul.plain li::before{content:"";position:absolute;left:0;top:.62em;width:10px;height:10px;background:var(--gold);transform:rotate(45deg)}
+.panel{background:var(--surface);border:1px solid var(--rule);padding:18px}
+.tag{font-family:var(--f-label);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border:1px solid currentColor;white-space:nowrap}
+.tag.sit{color:var(--accent)} .tag.in{background:var(--gold);color:var(--on-gold);border-color:var(--gold)} .tag.lv{color:var(--muted)}
+/* tables */
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th{font-family:var(--f-label);font-weight:400;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;text-align:right;padding:7px 8px;background:var(--band);color:var(--on-band)}
+th:first-child,td:first-child{text-align:left}
+td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums}
+tr.sum td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+/* scoreboard */
+.board{background:var(--board);color:var(--chalk);border:5px solid var(--board-edge);padding:10px 14px}
+.board .row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:5px 0;border-bottom:1px solid rgba(243,239,226,.18)}
+.board .row:last-of-type{border-bottom:0}
+.board .tm{font-family:var(--f-title);font-size:1.15rem;line-height:1.1}
+.board .sub{font-size:.82rem;color:var(--chalk-dim);font-variant-numeric:tabular-nums}
+.board .sc{font-family:var(--f-title);font-size:2.1rem;line-height:1;background:var(--plate);color:var(--lamp);min-width:1.6em;text-align:center;padding:5px 8px;font-variant-numeric:tabular-nums}
+.board .cap{font-family:var(--f-label);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--chalk-dim);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.sticky{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;padding-block:8px;background:var(--page)}
+/* controls */
+button{font-family:var(--f-label);font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;border:2px solid var(--ink);background:transparent;color:var(--ink);padding:9px 14px;cursor:pointer;border-radius:0}
+button:hover{background:var(--wash)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.primary{background:var(--band);color:var(--on-band);border-color:var(--band)}
+button[aria-pressed="true"]{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
+button:disabled{opacity:.4;cursor:default}
+.seg{display:inline-flex;flex-wrap:wrap}
+.seg button{margin-right:-2px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.ctl>*{min-width:0;max-width:100%}
+select{max-width:100%;min-width:0;font-family:var(--f-body);font-size:.95rem;padding:8px;border:2px solid var(--ink);background:var(--surface);color:var(--ink);border-radius:0}
+.days{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:10px 0}
+.days button{padding:8px 2px;font-size:.72rem}
+.now{font-family:var(--f-title);font-size:1.4rem}
+.clock{font-family:var(--f-label);letter-spacing:.08em;color:var(--kicker);text-transform:uppercase;font-size:.85rem}
+/* lineup card */
+.card{display:grid;gap:0;border-top:2px solid var(--ink)}
+.slot{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--rule);min-height:52px}
+.slot .p{font-family:var(--f-label);font-size:.85rem;color:var(--kicker)}
+.slot .who{min-width:0}
+.slot .nm{font-weight:700}
+.slot .nm.out{text-decoration:line-through;color:var(--muted);font-weight:400}
+.slot .ln{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.slot .val{font-family:var(--f-title);font-size:1.15rem;font-variant-numeric:tabular-nums;text-align:right;min-width:3.2em}
+.slot.swap{background:var(--wash);animation:slide .5s ease}
+@keyframes slide{from{transform:translateX(18px);opacity:.3}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.slot.swap{animation:none}}
+.start{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--rule)}
+.start.drop{color:var(--muted)}
+.start .val{font-family:var(--f-title);font-variant-numeric:tabular-nums}
+.pos{color:var(--green)} .neg{color:var(--accent)}
+.bar{height:22px;display:flex;border:1px solid var(--rule);margin:4px 0 12px}
+.bar i{display:block;height:100%;font-style:normal;font-size:.72rem;color:var(--on-band);text-align:center;line-height:22px;overflow:hidden;font-family:var(--f-label)}
+.bar i:nth-child(1){background:#C9A227;color:#231F1C}.bar i:nth-child(2){background:#B5651D}.bar i:nth-child(3){background:#862633}.bar i:nth-child(4){background:#154734}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;margin-bottom:12px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px}
+.legend span:nth-child(1)::before{background:#C9A227}.legend span:nth-child(2)::before{background:#B5651D}.legend span:nth-child(3)::before{background:#862633}.legend span:nth-child(4)::before{background:#154734}
+.eq{font-family:var(--f-title);font-size:clamp(1.1rem,3.6vw,1.7rem);line-height:1.3;padding:18px;border:2px solid var(--ink);background:var(--surface);text-align:center}
+.eq em{font-style:normal;color:var(--accent)}
+dl.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0;margin:18px 0;border-top:2px solid var(--ink)}
+dl.set div{padding:14px 12px;border-bottom:1px solid var(--rule);border-right:1px solid var(--rule)}
+dl.set dt{font-family:var(--f-label);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--kicker)}
+dl.set dd{margin:4px 0 0;font-size:1rem}
+dl.set dd b{font-family:var(--f-title);font-weight:400;font-size:1.3rem;display:block}
+.note{font-size:.9rem;color:var(--muted)}
+footer{padding-block:40px;border-top:2px solid var(--ink);font-size:.9rem;color:var(--muted)}
+</style>
+
+<header class="hero"><div class="wrap">
+  <div class="kicker">Fantasy Baseball Pantheon · a proposal for the lockout</div>
+  <h1>If the majors lock out, we play the farm.</h1>
+  <p>A one-season league built on the minor leagues. Real prospects, real games, scores that look like baseball. And a week you can run from your phone in two minutes.</p>
+  <div class="script">Set it Monday. Check the score all week.</div>
+</div></header>
+
+<main>
+<section><div class="wrap">
+  <div class="kicker">The catch with minor league baseball</div>
+  <h2>Nobody plays every day down there.</h2>
+  <p class="lead">Minor league clubs rest guys constantly. Catchers split time. Prospects get days off. If you had to chase that yourself, this league would be a second job.</p>
+  <p>We checked every game of the 2026 season:</p>
+  <div class="figs">
+    <div class="fig"><b>75%</b><span>of his club's games is all a regular hitter plays</span></div>
+    <div class="fig"><b>61%</b><span>for catchers</span></div>
+    <div class="fig"><b>2.8</b><span>of your nine starters sit on a normal day</span></div>
+    <div class="fig"><b>4%</b><span>of days all nine of your starters are in the lineup</span></div>
+  </div>
+  <p>Keeping a nine-man lineup full by hand would take <b>about 11 swaps a week</b>, on nearly every day. A manager who never looked would give up more than a run a week, in a game where the average score is 4.5.</p>
+  <p class="script">So the site does it for you.</p>
+</div></section>
+
+<section><div class="wrap">
+  <div class="kicker">How we fixed it</div>
+  <h2>Starters, backups, and the best five starts.</h2>
+  <div class="two">
+    <div>
+      <h3>Hitters: name your backups once</h3>
+      <p>You carry 16 hitters. Nine start, seven back them up, in the order you choose. When a starter isn't in his club's lineup, your first backup who is playing steps in. No click needed. You get a Discord ping telling you what happened.</p>
+      <p>That fills <b>49 of your 54 lineup spots</b> in an average week without you touching anything.</p>
+    </div>
+    <div>
+      <h3>Pitchers: your best five starts count</h3>
+      <p>Eight starters give you about seven starts a week. The site counts your best five. A blow-up outing usually just falls off the bottom.</p>
+      <p>All five count, good or bad, so pitching still matters. It decides about half the games.</p>
+    </div>
+  </div>
+  <div class="figs">
+    <div class="fig"><b>0</b><span>decisions you have to make on a game day</span></div>
+    <div class="fig"><b>1</b><span>lineup order to set, whenever you like</span></div>
+    <div class="fig"><b>1 hr</b><span>before first pitch, lineups hit the feed and backups are in</span></div>
+  </div>
+  <p class="muted">Want to be hands-on? You still can: change your order any day, work the pickup auctions, make trades. You just don't have to.</p>
+</div></section>
+
+<section><div class="wrap">
+  <div class="kicker">The score</div>
+  <h2>Your hitters put runs on the board. Their pitchers take them off.</h2>
+  <div class="eq">Your score = <em>runs your hitters earned</em> − <em>runs their pitchers took off</em></div>
+  <p style="margin-top:16px">Every hit, walk, steal and homer is worth a fraction of a run. Every strikeout and clean inning by the other team's staff takes a fraction back. Both teams start at 0-0 and the final looks like a ballgame.</p>
+  <div class="figs">
+    <div class="fig"><b>4.5</b><span>runs is the average score</span></div>
+    <div class="fig"><b>1 in 5</b><span>games decided by less than a run</span></div>
+    <div class="fig"><b>1 in 8</b><span>games has a shutout</span></div>
+    <div class="fig"><b>50/50</b><span>hitting and pitching decide about half each</span></div>
+  </div>
+  <p class="note">Scores are whole runs, rounded down. The decimals break ties, so nothing ends level. Numbers are from replaying the full 2026 minor league season with twelve drafted teams.</p>
+</div></section>
+
+<section id="week"><div class="wrap">
+  <div class="kicker">Play a real week</div>
+  <h2>Two rosters, one week of July 2026.</h2>
+  <p>These are real minor leaguers and their real box scores from the week of <span id="wkname"></span>. Step through it and watch what you would have seen.</p>
+
+  <div class="sticky"><div class="board" aria-live="polite">
+    <div class="cap"><span id="capL"></span><span id="capR"></span></div>
+    <div class="row"><div><div class="tm" id="tm0"></div><div class="sub" id="sub0"></div></div><div class="sc" id="sc0">0</div></div>
+    <div class="row"><div><div class="tm" id="tm1"></div><div class="sub" id="sub1"></div></div><div class="sc" id="sc1">0</div></div>
+  </div></div>
+
+  <div class="ctl">
+    <button class="primary" id="next">Next ▸</button>
+    <button id="prev">◂ Back</button>
+    <button id="reset">Start over</button>
+    <span><span class="now" id="now"></span> <span class="clock" id="clock"></span></span>
+  </div>
+  <div class="days" id="days"></div>
+  <p id="story" class="lead"></p>
+
+  <div class="ctl">
+    <span class="kicker" style="margin:0">Showing</span>
+    <div class="seg" id="teamseg"></div>
+    <span class="kicker" style="margin:0">Numbers as</span>
+    <div class="seg" id="viewseg">
+      <button data-v="stats" aria-pressed="false">Stats</button><button data-v="weighted" aria-pressed="false">Weighted</button><button data-v="runs" aria-pressed="true">Runs</button>
+    </div>
+  </div>
+  <p class="note" id="viewnote"></p>
+
+  <div class="two">
+    <div>
+      <h3 id="cardh">Lineup</h3>
+      <div class="card" id="card"></div>
+      <p class="note" id="benchnote"></p>
+    </div>
+    <div>
+      <h3>Starts this week</h3>
+      <div id="starts"></div>
+      <p class="note" id="startnote"></p>
+      <h3 style="margin-top:18px">Relievers</h3>
+      <div id="relief"></div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:28px">Everything feeding the score</h3>
+  <p class="note">Same numbers three ways. Stats is what happened. Weighted is after the level adjustment. Runs is what it was worth.</p>
+  <div class="tw"><table id="feed"></table></div>
+
+  <div class="panel" style="margin-top:28px">
+    <h3>Try a pickup</h3>
+    <p>Claiming a free agent costs nothing unless another manager bids. Add one to <b id="fateam"></b>, pick who he replaces, and the week re-scores with him as a backup.</p>
+    <div class="ctl">
+      <select id="fa" aria-label="Free agent"></select>
+      <span>replaces</span>
+      <select id="dropsel" aria-label="Player to drop"></select>
+      <button class="primary" id="claim">Claim for $0</button>
+      <button id="undo">Undo pickups</button>
+    </div>
+    <p class="note" id="famsg">You are not shown what he did that week before you claim. No picking with hindsight.</p>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="kicker">Four levels, one league</div>
+  <h2>Why a Single-A strikeout isn't a Triple-A strikeout.</h2>
+  <p class="lead">We use all four full-season levels. The hitters and pitchers at the bottom are facing weaker competition, so the same line means less.</p>
+  <div class="two">
+    <div>
+      <h3>What the 2026 numbers say</h3>
+      <ul class="plain">
+        <li>When a pitcher moves up one level, his strikeouts drop 12–19%. Every step.</li>
+        <li>Of the 50 best strikeout rates in the minors, <b>16 were in Single-A and 6 in Triple-A</b>.</li>
+        <li>Leave the stats raw and the best pitching staffs lean toward the lowest level. You'd draft Single-A arms to beat up on teenagers.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>But don't overdo it</h3>
+      <ul class="plain">
+        <li>Apply the full measured gap and Single-A disappears: <b>1%</b> of the best pitchers would come from there.</li>
+        <li>Then half the prospects you actually care about aren't worth rostering.</li>
+        <li>So we use <b>one third</b> of the gap. Higher levels are worth a bit more, every level is playable.</li>
+      </ul>
+    </div>
+  </div>
+  <h3 style="margin-top:22px">Where the best 240 pitchers come from</h3>
+  <div class="legend"><span>Single-A</span><span>High-A</span><span>Double-A</span><span>Triple-A</span></div>
+  <div class="note">No weights</div><div class="bar"><i style="width:27%">27</i><i style="width:21%">21</i><i style="width:31%">31</i><i style="width:21%">21</i></div>
+  <div class="note"><b>Our weights (one third)</b></div><div class="bar"><i style="width:14%">14</i><i style="width:14%">14</i><i style="width:32%">32</i><i style="width:40%">40</i></div>
+  <div class="note">Full measured gap</div><div class="bar"><i style="width:1%"></i><i style="width:4%">4</i><i style="width:26%">26</i><i style="width:69%">69</i></div>
+  <div class="tw" style="margin-top:14px"><table>
+    <tr><th>What it's worth</th><th>Single-A</th><th>High-A</th><th>Double-A</th><th>Triple-A</th></tr>
+    <tr><td>A hitter's production</td><td>93%</td><td>96%</td><td>99%</td><td>100%</td></tr>
+    <tr><td>A pitcher's strikeout</td><td>85%</td><td>89%</td><td>94%</td><td>100%</td></tr>
+    <tr><td>A pitcher's outs and clean innings</td><td>89%</td><td>92%</td><td>95%</td><td>100%</td></tr>
+    <tr><td>Damage a pitcher allows</td><td>+13%</td><td>+9%</td><td>+6%</td><td>as is</td></tr>
+  </table></div>
+  <p class="note" style="margin-top:10px">We'd look at these again after four weeks of real play, then leave them alone.</p>
+</div></section>
+
+<section><div class="wrap">
+  <div class="kicker">The league</div>
+  <h2>The settings we're proposing.</h2>
+  <dl class="set">
+    <div><dt>Who's in the pool</dt><dd><b>AAA, AA, High-A, Single-A</b>Every player at the four full-season levels.</dd></div>
+    <div><dt>Your five keepers</dt><dd><b>5 from your FBP farm</b>They can be traded, not dropped. Your dynasty roster doesn't change.</dd></div>
+    <div><dt>The draft</dt><dd><b>Snake, 3-minute clock</b>Everyone else is a full redraft.</dd></div>
+    <div><dt>Draft position</dt><dd><b>Bid for your slot</b>An auction decides the order, paid from your season budget.</dd></div>
+    <div><dt>Budget</dt><dd><b>$100 for the season</b>Its own money. Nothing to do with WizBucks.</dd></div>
+    <div><dt>Pickups</dt><dd><b>Free unless contested</b>Claim a player at $0. If someone bids, it's a three-day auction and you can match.</dd></div>
+    <div><dt>Need him now?</dt><dd><b>Hidden buyout</b>Post a secret price. If nobody tops it by tomorrow, he's yours.</dd></div>
+    <div><dt>Rosters</dt><dd><b>28 players</b>16 hitters, 12 pitchers. No more than three from one minor league club.</dd></div>
+    <div><dt>Lineup</dt><dd><b>C 1B 2B SS 3B CF OF OF UT</b>Ten starts at a position makes a player eligible there.</dd></div>
+    <div><dt>Pitching</dt><dd><b>Best 5 starts + 3 relievers</b>No saves, no holds, no quality starts.</dd></div>
+    <div><dt>The week</dt><dd><b>Head-to-head, Tue–Sun</b>The minors are off on Monday.</dd></div>
+    <div><dt>Playoffs</dt><dd><b>Top four, two weeks</b>One season. Nothing carries over.</dd></div>
+  </dl>
+  <div class="two" style="margin-top:22px">
+    <div>
+      <h3>What hitters earn</h3>
+      <div class="tw"><table id="hv"></table></div>
+    </div>
+    <div>
+      <h3>What pitchers take off</h3>
+      <div class="tw"><table id="pv"></table></div>
+      <p class="note" style="margin-top:8px">A clean inning is three up, three down: no hit, no walk, no hit batter.</p>
+    </div>
+  </div>
+  <p class="note" style="margin-top:12px">These come from our own 20 categories. Each value is what that stat has been worth toward winning a week in the dynasty league, turned into runs.</p>
+</div></section>
+
+<section><div class="wrap">
+  <div class="kicker">What we need from you</div>
+  <h2>Tell us if you're in.</h2>
+  <ul class="plain">
+    <li><b>Would you play?</b> It only runs if the majors don't.</li>
+    <li><b>What should the winner get?</b> That's the one setting still wide open.</li>
+    <li><b>Anything look off?</b> The values and weights above are a starting point, tested on last season.</li>
+  </ul>
+  <p class="script" style="margin-top:20px">Fun to play. Hard to mess up.</p>
+</div></section>
+</main>
+<footer><div class="wrap">Player stats are real 2026 minor league box scores from MLB's public stats feed. The two rosters were drafted by a simulation on 2025 numbers; team names are borrowed for the example. Nothing here is built yet.</div></footer>
+
+<script>
+const D = /*DATA*/null;
+const W = D.W, SLOTS = ['C','1B','2B','SS','3B','CF','OF','OF','UT'], DAY = ['Tue','Wed','Thu','Fri','Sat','Sun'];
+const TEAMS = ['Weekend Warriors','Whiz Kids'];
+const HK = ['atBats','hits','runs','rbi','homeRuns','stolenBases','baseOnBalls','strikeOuts','totalBases'];
+const HLBL = {hits:'Hits',totalBases:'Total bases',homeRuns:'Home runs',runs:'Runs scored',rbi:'RBI',baseOnBalls:'Walks',stolenBases:'Stolen bases',atBats:'At-bats',strikeOuts:'Strikeouts'};
+const HORDER = ['hits','totalBases','homeRuns','runs','rbi','baseOnBalls','stolenBases','atBats','strikeOuts'];
+const PLBL = [['cl','Clean innings'],['k','Strikeouts'],['outs','Outs'],['h','Hits allowed'],['tb','Total bases allowed'],['bb','Walks + hit batters'],['er','Earned runs'],['hr','Home runs allowed']];
+const PW = {cl:W.clean_w,k:W.K_W,outs:W.OUT_W,h:W.BAD.hits,tb:W.BAD.totalBases,bb:W.WALK,er:W.BAD.earnedRuns,hr:W.BAD.homeRuns};
+const orig = JSON.parse(JSON.stringify(D.teams.map(t => t.hit)));
+let step = 0, team = 0, view = 'runs';
+const $ = id => document.getElementById(id);
+const fits = (p, s) => s === 'UT' || p.pos.includes(s) || (s === 'OF' && p.pos.includes('CF'));
+const f2 = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2);
+const fmt = (x, d) => x.toFixed(d);
+
+function hw(k, lv){ return W.HIT_W[k] > 0 ? W.LH[lv] : 1 }
+function hitRuns(line, lv){ return HK.reduce((s, k, i) => s + W.HIT_W[k] * line[i] * hw(k, lv), 0) / W.A }
+function pw(k, lv){ return k === 'k' ? W.LK[lv] : (k === 'cl' || k === 'outs') ? 1 / W.LA[lv] : W.LA[lv] }
+function pitRuns(a){ return PLBL.reduce((s, [k]) => s + PW[k] * a[k] * pw(k, a.lv), 0) * W.B }
+
+function nine(t){                       // the manager's first choice at each spot, in roster order
+  const left = D.teams[t].hit.slice(), out = [];
+  SLOTS.forEach(s => { const i = left.findIndex(p => fits(p, s)); out.push(i < 0 ? null : left.splice(i, 1)[0]) });
+  return {start: out, bench: left};
+}
+function lineup(t, d){                  // who actually counts on day d: starter if he plays, else first backup who does
+  const n = nine(t), bench = n.bench.slice();
+  return SLOTS.map((s, i) => {
+    const st = n.start[i];
+    if (st && st.d[d]) return {slot: s, starter: st, who: st};
+    const j = bench.findIndex(p => fits(p, s) && p.d[d]);
+    return {slot: s, starter: st, who: j < 0 ? null : bench.splice(j, 1)[0]};
+  });
+}
+const dayOf = () => Math.min(5, Math.floor(step / 3)), phase = () => step >= 18 ? 2 : step % 3;
+const done = d => d < dayOf() || (d === dayOf() && phase() === 2);   // is day d final yet
+
+function pitching(t){
+  const cand = [], rel = [];
+  D.teams[t].sp.forEach(p => p.apps.forEach(a => { if (a.gs && done(a.d)) cand.push({p, a, v: pitRuns(a)}) }));
+  D.teams[t].rp.filter(p => p.apps.length).slice(0, 3).forEach(p => p.apps.forEach(a => {
+    if (!done(a.d)) return;
+    (a.outs >= 9 || a.gs ? cand : rel).push({p, a, v: pitRuns(a)});
+  }));
+  cand.sort((x, y) => y.v - x.v);
+  cand.forEach((c, i) => c.keep = i < 5);
+  return {cand, rel};
+}
+function totals(t){
+  const h = {}, hwt = {}, hr = {}; HK.forEach(k => h[k] = hwt[k] = hr[k] = 0);
+  for (let d = 0; d < 6; d++) if (done(d)) lineup(t, d).forEach(x => { if (!x.who) return; const l = x.who.d[d], lv = x.who.lv;
+    HK.forEach((k, i) => { h[k] += l[i]; hwt[k] += l[i] * hw(k, lv); hr[k] += W.HIT_W[k] * l[i] * hw(k, lv) / W.A }) });
+  const p = {}, pwt = {}, pr = {}; PLBL.forEach(([k]) => p[k] = pwt[k] = pr[k] = 0);
+  const P = pitching(t);
+  P.cand.filter(c => c.keep).concat(P.rel).forEach(c => PLBL.forEach(([k]) => { p[k] += c.a[k]; pwt[k] += c.a[k] * pw(k, c.a.lv); pr[k] += PW[k] * c.a[k] * pw(k, c.a.lv) * W.B }));
+  const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+  return {h, hwt, hr, p, pwt, pr, earned: sum(hr), off: sum(pr)};
+}
+function score(){ const a = totals(0), b = totals(1); return [a, b, a.earned - b.off, b.earned - a.off] }
+
+function stat(l){ const x = []; x.push(l[1] + '-' + l[0]); if (l[4]) x.push(l[4] > 1 ? l[4] + ' HR' : 'HR'); if (l[2]) x.push(l[2] + ' R'); if (l[3]) x.push(l[3] + ' RBI'); if (l[6]) x.push(l[6] + ' BB'); if (l[5]) x.push(l[5] + ' SB'); if (l[7]) x.push(l[7] + ' K'); return x.join(', ') }
+function ip(o){ return Math.floor(o / 3) + (o % 3 ? '.' + o % 3 : '') }
+function lvtag(lv){ return '<span class="tag lv">' + lv + '</span>' }
+
+function render(){
+  const d = dayOf(), ph = phase(), [a, b, sa, sb] = score(), fin = step >= 18;
+  $('wkname').textContent = new Date(D.days[0] + 'T12:00').toLocaleDateString('en-US', {month: 'long', day: 'numeric'});
+  $('tm0').textContent = TEAMS[0]; $('tm1').textContent = TEAMS[1];
+  $('sc0').textContent = Math.max(0, Math.floor(sa)); $('sc1').textContent = Math.max(0, Math.floor(sb));
+  $('sub0').textContent = 'hitters ' + a.earned.toFixed(2) + ' − their pitchers ' + b.off.toFixed(2) + ' = ' + sa.toFixed(2);
+  $('sub1').textContent = 'hitters ' + b.earned.toFixed(2) + ' − their pitchers ' + a.off.toFixed(2) + ' = ' + sb.toFixed(2);
+  $('capL').textContent = fin ? 'Final' : DAY[d] + ' · ' + ['morning', 'lineups posted', 'games final'][ph];
+  $('capR').textContent = fin ? (sa > sb ? TEAMS[0] : TEAMS[1]) + ' win' : 'Week in progress';
+  $('now').textContent = fin ? 'Sunday night' : ['Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][d];
+  $('clock').textContent = fin ? 'final' : ['8:30 AM', 'about an hour before first pitch', 'games final'][ph];
+  const L = lineup(team, d), sit = L.filter(x => !x.starter || !x.starter.d[d]).length, cov = L.filter(x => x.who && x.who !== x.starter).length;
+  $('story').textContent = fin ? 'That\'s the week. ' + (sa > sb ? TEAMS[0] : TEAMS[1]) + ' take it ' + Math.max(0, Math.floor(Math.max(sa, sb))) + '–' + Math.max(0, Math.floor(Math.min(sa, sb))) + '. Flip the numbers between Stats, Weighted and Runs below to see what built it.'
+    : ph === 0 ? 'Morning. Your nine starters are set. Nothing for you to do.'
+    : ph === 1 ? (sit ? sit + ' of the ' + TEAMS[team] + ' starters ' + (sit === 1 ? 'is' : 'are') + ' not in tonight\'s lineups. ' + (cov ? cov + ' backup' + (cov === 1 ? ' steps' : 's step') + ' in automatically.' : 'No backup is playing at those spots tonight.') : 'All nine starters are in the lineup tonight. That doesn\'t happen often.')
+    : 'Games are final. The box scores are in and the scoreboard has moved.';
+  $('next').disabled = fin; $('prev').disabled = step === 0;
+  $('days').innerHTML = DAY.map((x, i) => '<button data-d="' + i + '" aria-pressed="' + (i === d && !fin) + '">' + x + '</button>').join('');
+  $('teamseg').innerHTML = TEAMS.map((x, i) => '<button data-t="' + i + '" aria-pressed="' + (i === team) + '">' + x + '</button>').join('');
+  document.querySelectorAll('#viewseg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === view));
+  $('viewnote').textContent = view === 'stats' ? 'Stats: the raw box score numbers.' : view === 'weighted' ? 'Weighted: after the level adjustment. A Single-A hit counts as ' + W.LH.A.toFixed(2) + ' of a hit.' : 'Runs: what each line was worth on the scoreboard.';
+  $('cardh').textContent = TEAMS[team] + ' lineup, ' + DAY[d];
+  $('card').innerHTML = L.map(x => {
+    const st = x.starter, playing = st && st.d[d], show = ph > 0;
+    let who = '', val = '', cls = 'slot';
+    if (!show || playing) {
+      who = '<div class="nm">' + (st ? st.n : 'Empty') + ' ' + (st ? lvtag(st.lv) : '') + '</div>';
+      if (ph === 2 && playing) { who += '<div class="ln">' + stat(st.d[d]) + '</div>'; val = cell(st.d[d], st.lv) }
+      else who += '<div class="ln">' + (st ? st.club : '') + '</div>';
+    } else {
+      cls += ' swap';
+      who = '<div class="nm out">' + (st ? st.n : 'Empty') + '</div>';
+      if (x.who) { who += '<div class="nm">' + x.who.n + ' ' + lvtag(x.who.lv) + ' <span class="tag in">Backup in</span></div>';
+        if (ph === 2) { who += '<div class="ln">' + stat(x.who.d[d]) + '</div>'; val = cell(x.who.d[d], x.who.lv) } }
+      else who += '<div class="ln"><span class="tag sit">No backup playing</span></div>';
+    }
+    return '<div class="' + cls + '"><div class="p">' + x.slot + '</div><div class="who">' + who + '</div><div class="val">' + val + '</div></div>';
+  }).join('');
+  $('benchnote').textContent = 'Backups, in order: ' + nine(team).bench.map(p => p.n + ' (' + (p.pos.join('/') || 'UT') + ')').join(', ') + '.';
+  const P = pitching(team);
+  $('starts').innerHTML = P.cand.length ? P.cand.map(c => '<div class="start' + (c.keep ? '' : ' drop') + '"><div><b>' + c.p.n + '</b> ' + lvtag(c.a.lv) + '<div class="ln muted num">' + DAY[c.a.d] + ': ' + ip(c.a.outs) + ' IP, ' + c.a.h + ' H, ' + c.a.er + ' ER, ' + c.a.bb + ' BB, ' + c.a.k + ' K, ' + c.a.cl + ' clean</div></div><div>' + (c.keep ? '<span class="tag in">Counts</span>' : '<span class="tag lv">Dropped</span>') + '</div><div class="val ' + (c.v >= 0 ? 'pos' : 'neg') + '">' + f2(c.v) + '</div></div>').join('') : '<p class="muted">No starts yet this week.</p>';
+  const tot = D.teams[team].sp.reduce((s, p) => s + p.apps.filter(x => x.gs).length, 0);
+  $('startnote').textContent = P.cand.length + ' of ' + tot + ' starts made so far. The best five count toward runs taken off the other team' + (P.cand.length > 5 ? '; the rest fall away.' : '.');
+  $('relief').innerHTML = P.rel.length ? P.rel.map(c => '<div class="start"><div><b>' + c.p.n + '</b> ' + lvtag(c.a.lv) + '<div class="ln muted num">' + DAY[c.a.d] + ': ' + ip(c.a.outs) + ' IP, ' + c.a.er + ' ER, ' + c.a.k + ' K, ' + c.a.cl + ' clean</div></div><div></div><div class="val ' + (c.v >= 0 ? 'pos' : 'neg') + '">' + f2(c.v) + '</div></div>').join('') : '<p class="muted">No relief outings yet.</p>';
+  feed(a, b, sa, sb);
+  $('fateam').textContent = TEAMS[team];
+  $('dropsel').innerHTML = nine(team).bench.map(p => '<option value="' + D.teams[team].hit.indexOf(p) + '">' + p.n + '</option>').join('');
+}
+function cell(l, lv){
+  if (view === 'runs') { const v = hitRuns(l, lv); return '<span class="' + (v >= 0 ? 'pos' : 'neg') + '">' + f2(v) + '</span>' }
+  if (view === 'weighted') return (l[8] * W.LH[lv]).toFixed(1) + '<div class="ln">TB</div>';
+  return l[8] + '<div class="ln">TB</div>';
+}
+function feed(a, b, sa, sb){
+  const pick = (t, kind, k) => view === 'stats' ? fmt(t[kind][k], 0) : view === 'weighted' ? fmt(t[kind + 'wt'][k], 1) : f2(t[kind + 'r'][k]);
+  let h = '<tr><th>Hitting</th><th>' + TEAMS[0] + '</th><th>' + TEAMS[1] + '</th></tr>';
+  HORDER.forEach(k => h += '<tr><td>' + HLBL[k] + '</td><td>' + pick(a, 'h', k) + '</td><td>' + pick(b, 'h', k) + '</td></tr>');
+  if (view === 'runs') h += '<tr class="sum"><td>Hitters earned</td><td>' + a.earned.toFixed(2) + '</td><td>' + b.earned.toFixed(2) + '</td></tr>';
+  else if (view === 'stats') h += '<tr class="sum"><td>Batting average</td><td>' + (a.h.atBats ? (a.h.hits / a.h.atBats).toFixed(3).slice(1) : '–') + '</td><td>' + (b.h.atBats ? (b.h.hits / b.h.atBats).toFixed(3).slice(1) : '–') + '</td></tr>';
+  h += '<tr><th>Pitching</th><th>' + TEAMS[0] + '</th><th>' + TEAMS[1] + '</th></tr>';
+  PLBL.forEach(([k, lbl]) => h += '<tr><td>' + lbl + '</td><td>' + pick(a, 'p', k) + '</td><td>' + pick(b, 'p', k) + '</td></tr>');
+  if (view === 'runs') { h += '<tr class="sum"><td>Pitchers took off the other team</td><td>' + a.off.toFixed(2) + '</td><td>' + b.off.toFixed(2) + '</td></tr>';
+    h += '<tr class="sum"><td>Score (own hitters − other pitchers)</td><td>' + sa.toFixed(2) + '</td><td>' + sb.toFixed(2) + '</td></tr>' }
+  else if (view === 'stats') { const era = t => t.p.outs ? (27 * t.p.er / t.p.outs).toFixed(2) : '–'; h += '<tr class="sum"><td>ERA</td><td>' + era(a) + '</td><td>' + era(b) + '</td></tr>' }
+  $('feed').innerHTML = h;
+}
+function values(){
+  const hv = [['Hit','hits'],['Each total base','totalBases'],['Home run, extra','homeRuns'],['Run scored','runs'],['RBI','rbi'],['Walk','baseOnBalls'],['Stolen base','stolenBases'],['At-bat','atBats'],['Strikeout, extra','strikeOuts']];
+  $('hv').innerHTML = '<tr><th>Stat</th><th>Runs</th></tr>' + hv.map(([l, k]) => '<tr><td>' + l + '</td><td>' + (W.HIT_W[k] / W.A >= 0 ? '+' : '−') + Math.abs(W.HIT_W[k] / W.A).toFixed(3) + '</td></tr>').join('');
+  const pv = [['Clean inning','cl'],['Strikeout','k'],['Out','outs'],['Hit allowed','h'],['Total base allowed','tb'],['Walk or hit batter','bb'],['Earned run','er'],['Home run allowed, extra','hr']];
+  $('pv').innerHTML = '<tr><th>Stat</th><th>Runs</th></tr>' + pv.map(([l, k]) => '<tr><td>' + l + '</td><td>' + (PW[k] >= 0 ? '+' : '−') + Math.abs(PW[k] * W.B).toFixed(3) + '</td></tr>').join('');
+  $('fa').innerHTML = D.fa.map((p, i) => '<option value="' + i + '">' + p.n + ' · ' + (p.pos.join('/') || 'UT') + ' · ' + p.lv + ' · ' + p.club + '</option>').join('');
+}
+$('next').onclick = () => { if (step < 18) step++; render() };
+$('prev').onclick = () => { if (step > 0) step--; render() };
+$('reset').onclick = () => { step = 0; render() };
+$('days').onclick = e => { const b = e.target.closest('button'); if (b) { step = b.dataset.d * 3 + 1; render() } };
+$('teamseg').onclick = e => { const b = e.target.closest('button'); if (b) { team = +b.dataset.t; render() } };
+$('viewseg').onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; render() } };
+$('claim').onclick = () => {
+  const fa = D.fa[+$('fa').value], i = +$('dropsel').value, t = D.teams[team].hit;
+  if (!fa || isNaN(i) || t.includes(fa)) { $('famsg').textContent = 'He is already on the roster.'; return }
+  const out = t[i]; t[i] = fa;
+  const g = Object.keys(fa.d).length;
+  $('famsg').textContent = fa.n + ' is in for ' + out.n + ', as a backup at ' + (fa.pos.join(', ') || 'utility') + '. He played ' + g + ' game' + (g === 1 ? '' : 's') + ' that week; step through to see whether he gets in.';
+  render();
+};
+$('undo').onclick = () => { D.teams.forEach((t, i) => t.hit = orig[i].map(p => D.teams[i].hit.find(q => q.n === p.n) || p)); D.teams.forEach((t, i) => t.hit = JSON.parse(JSON.stringify(orig[i]))); $('famsg').textContent = 'Pickups undone.'; render() };
+values(); render();
+</script>

@@ -23,7 +23,8 @@ F = float(os.environ.get('LEVEL_F', 1 / 3))
 RULE = os.environ.get('STARTS_RULE', 'best5')
 CLEAN = os.environ.get('CLEAN', 'perfect')
 CAP = int(os.environ.get('CLUB_CAP', 3))
-STARTS, T, RP_SLOTS, NH, NS, NR = 5, 12, 3, 14, 8, 4
+STARTS, T, RP_SLOTS, NS, NR = 5, 12, 3, 8, 4
+NH = int(os.environ.get('HITTERS', 16))      # nine starters and their backups (Zach, 2026-12-14)
 HIT_W = {'runs': .111, 'hits': .192, 'homeRuns': .031, 'rbi': .101, 'stolenBases': .258, 'baseOnBalls': .090, 'strikeOuts': -.068, 'totalBases': .084, 'atBats': -.055}
 BAD = {'earnedRuns': -.166, 'homeRuns': -.199, 'totalBases': -.036, 'hits': -.044}
 WALK, K_W, OUT_W = -.134, .126, .017
@@ -144,6 +145,9 @@ for rnd in range(NH):
                         open_slots.remove(sl)
                         break
             need = [sl for sl in open_slots if sl != 'UT'] or None
+        else:                                   # the bench: a backup for each position before anything else
+            have = collections.Counter(sl for q in hitters[t] for sl in ('C', 'SS', 'CF', '2B', '3B', '1B') if fits(q, sl))
+            need = [sl for sl in ('C', 'SS', 'CF', '2B', '3B', '1B') if have[sl] < 2] or None
         pick = next(p for p in ranked if p not in taken and ok(t, p) and (need is None or any(fits(p, sl) for sl in need)))
         hitters[t].append(pick)
         taken.add(pick)
@@ -169,7 +173,7 @@ def lineup(t, w):
 LINE = {(t, w): lineup(t, w) for t in range(T) for w in weeks}
 H = {k: v[0] for k, v in LINE.items()}
 mh, sh = st.mean(H.values()), st.pstdev(H.values())
-print(f"hitting: {st.mean(v[1] for v in LINE.values()):.1f} hitter-games a week of a possible 54 (nine spots, six days)")
+print(f"hitting, {NH} hitters, a backup steps in when a starter sits: {st.mean(v[1] for v in LINE.values()):.1f} hitter-games a week of a possible 54")
 
 
 def run(clean_w, target=1 / 8, full=False):
@@ -254,8 +258,10 @@ def run(clean_w, target=1 / 8, full=False):
     print(f"   drafted pitchers by level: " + ', '.join(f"{k} {v}" for k, v in sorted(lv.items())) + f"; most from one club on a roster: {max(max(c.values()) for c in clubs)}")
     print(f"\n   RUN VALUES ({A:.2f} hitting points to a run, {B:.2f} runs to a pitching point)")
     print('   hitting:  ' + ', '.join(f"{k} {w / A:+.3f}" for k, w in HIT_W.items()))
+    out = {'A': A, 'B': B, 'clean_w': clean_w, 'starters': starters, 'relievers': relievers, 'games': dict(zip(PAIRS, games)), 'earned': earned, 'off': off, 'pts': pts}
     print(f"   pitching: clean inning {B * clean_w:+.3f}, strikeout {B * K_W:+.3f}, out {B * OUT_W:+.3f}, hit {B * BAD['hits']:+.3f}, total base {B * BAD['totalBases']:+.3f}, "
           f"walk/HBP {B * WALK:+.3f}, earned run {B * BAD['earnedRuns']:+.3f}, home run {B * BAD['homeRuns']:+.3f}")
+    return out
 
 
 lo, hi = 0.0, 2.0
@@ -263,4 +269,4 @@ for _ in range(18):                     # a bigger clean-inning value makes pitc
     mid = (lo + hi) / 2
     lo, hi = (lo, mid) if run(mid) > 0 else (mid, hi)
 print(f"rule for the five starts: {RULE}; clean inning: {CLEAN}; club cap {CAP}")
-run(round((lo + hi) / 2, 3), full=True)
+RESULT = run(round((lo + hi) / 2, 3), full=True)
