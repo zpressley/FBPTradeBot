@@ -9,7 +9,7 @@ on:
       kind:
         description: "seasons (a line per player per level), weeks (per player per week) or days (per pitcher per day)"
         type: choice
-        options: [seasons, weeks, days, hitdays, majors, fielding]
+        options: [seasons, weeks, days, hitdays, majors, fielding, innings]
         default: seasons
       first:
         description: "First season"
@@ -31,7 +31,10 @@ jobs:
         with:
           python-version: "3.10"
       - run: pip install requests
-      - run: python3 milb_lab/pull_stats.py ${{ inputs.kind }} ${{ inputs.first }} ${{ inputs.last }}
+      - if: ${{ inputs.kind != 'innings' }}
+        run: python3 milb_lab/pull_stats.py ${{ inputs.kind }} ${{ inputs.first }} ${{ inputs.last }}
+      - if: ${{ inputs.kind == 'innings' }}
+        run: python3 milb_lab/pull_innings.py ${{ inputs.last }}
       # The data is kept on its own branch, milb-data, so the main branch stays small.
       - name: Save to the milb-data branch
         run: |
