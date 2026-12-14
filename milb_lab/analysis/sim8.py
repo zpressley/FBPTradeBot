@@ -25,8 +25,9 @@ CLEAN = os.environ.get('CLEAN', 'perfect')
 CAP = int(os.environ.get('CLUB_CAP', 3))
 STARTS, T = 5, 12
 NS, NR, RP_SLOTS = int(os.environ.get('NS', 8)), int(os.environ.get('NR', 4)), int(os.environ.get('RP_SLOTS', 3))
-AB_F = float(os.environ.get('AB_F', 1))           # how much of the at-bat penalty to keep (1 = as fitted)
-SOLVE = os.environ.get('SOLVE', 'clean')         # which value is searched so the score starts 0-0: clean inning or out
+AB_F = float(os.environ.get('AB_F', .5))          # how much of the at-bat penalty to keep (1 = as fitted)
+LONG = os.environ.get('LONG', 'ignore')           # an outing of 3+ innings from a reliever spot: ignore (Zach, 2026-12-14) or start
+SOLVE = os.environ.get('SOLVE', 'out')        # which value is searched so the score starts 0-0: clean inning or out
 NH = int(os.environ.get('HITTERS', 16))      # nine starters and their backups (Zach, 2026-12-14)
 HIT_W = {'runs': .111, 'hits': .192, 'homeRuns': .031, 'rbi': .101, 'stolenBases': .258, 'baseOnBalls': .090, 'strikeOuts': -.068, 'totalBases': .084, 'atBats': -.055}
 BAD = {'earnedRuns': -.166, 'homeRuns': -.199, 'totalBases': -.036, 'hits': -.044}
@@ -214,7 +215,8 @@ def run(clean_w, target=1 / 8, full=False, out_w=OUT_W):
             for p in [q for q in relievers[t] if any(a['season'] == 2026 and a['wk'] == w for a in raw[q])][:RP_SLOTS]:
                 for a in (a for a in raw[p] if a['season'] == 2026 and a['wk'] == w):
                     if a['outs'] >= 9 or a['start']:
-                        cand.append(a)
+                        if LONG == 'start':             # the old rule: a long outing from a reliever spot is a start
+                            cand.append(a)
                     else:
                         relief += pts(a)
                         relapps.append(pts(a))

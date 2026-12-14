@@ -89,43 +89,44 @@ Over a season the average staff comes out near zero.
 
 ## What hitters earn
 
-What each stat is worth in the dynasty league's 20 categories, in runs.
+What each stat is worth in the dynasty league's 20 categories, in runs (`sim8.py`, 2026-12-14).
 
 | | Runs |
 |---|---|
-| Hit | +0.087 |
-| Each total base | +0.038 |
-| Home run, on top of the hit and bases | +0.014 |
-| Run scored | +0.050 |
-| RBI | +0.046 |
-| Walk | +0.041 |
-| Stolen base | +0.116 |
-| At-bat | -0.025 |
-| Strikeout, on top of the at-bat | -0.031 |
+| Hit | +0.072 |
+| Each total base | +0.032 |
+| Home run, on top of the hit and bases | +0.012 |
+| Run scored | +0.042 |
+| RBI | +0.038 |
+| Walk | +0.034 |
+| Stolen base | +0.097 |
+| At-bat | -0.010 |
+| Strikeout, on top of the at-bat | -0.026 |
 
-Put together: a single is about +0.10, a double +0.14, a solo home run about +0.32, a steal a little
-more than a single, a walk less than half a single, a strikeout about -0.06.
+The at-bat penalty is half of what the categories imply (Claude's pick, not yet confirmed by Zach). At
+the full penalty an average lineup earned 5.9 runs and an average staff took off 1.4, which made
+pitching look as if it hardly mattered. At half, lineups earn 7.1 and staffs take off 2.6, with the
+same average score. With no penalty it is 8.5 and 3.9, but making an out then costs nothing.
 
 ## What pitchers take off
 
 | | Runs |
 |---|---|
-| Clean inning (three up, three down) | +0.267 |
-| Strikeout | +0.076 |
-| Out recorded | +0.010 |
-| Hit allowed | -0.026 |
-| Each total base allowed | -0.022 |
-| Walk or hit batter | -0.081 |
-| Earned run | -0.100 |
-| Home run allowed, on top of the hit, bases and run | -0.120 |
+| Clean inning (three up, three down) | +0.233 |
+| Strikeout | +0.072 |
+| Out recorded | +0.026 |
+| Hit allowed | -0.025 |
+| Each total base allowed | -0.021 |
+| Walk or hit batter | -0.077 |
+| Earned run | -0.095 |
+| Home run allowed, on top of the hit, bases and run | -0.114 |
 
 A clean inning is a full inning by one pitcher in which he faces three batters and retires all three:
-no hit, walk, hit batter or error (Zach, 2026-12-14). Extra innings do not count, since they start
-with a runner on. Counted from the play-by-play of every 2026 game: 30% of full innings are clean
-this way, against 73% with no run scored, which is why one is now worth twice as much.
+no hit, walk, hit batter or error (Zach, 2026-12-14). Extra innings do not count. Counted from the
+play-by-play of every 2026 game: 30% of full innings are clean this way.
 
-No quality start, no saves or holds, and no point for appearing. Relievers score on the same things
-as starters. With these values the score starts at 0-0 with nothing added.
+The value of an out is what was searched for so that the score starts at 0-0 with nothing added.
+No quality start, no saves or holds, and no point for appearing.
 
 ## Level weights
 
@@ -144,20 +145,18 @@ These are one third of the step measured when the same player moves up a level. 
 
 ## How it played on the 2026 season
 
-Twelve teams of 14 hitters, 8 starters and 4 relievers, drafted on 2025 numbers from players who were
-not called up in 2026 (the nearest thing to a lockout), three to a club at most, lineups changed
-daily, the best five starts counted, every pairing every week:
+Twelve teams of 16 hitters, 8 starters and 4 relievers, drafted on 2025 numbers from players who were
+not called up in 2026, three to a club at most, backups stepping in for starters who sit, the best
+five starts counted, every pairing every week:
 
-- Average score 4.4. A shutout in about one game in seven. 0-0 in about one game in 300.
-- Tied at whole runs, decided by decimals: about one game in nine.
-- Decided by less than a run: about one game in four.
-- Hitting decides 47% of games, pitching 53%.
-- A team has about seven starts a week to draw its five from. A poor start in place of an average one
-  costs about 0.7 runs and flips about one game in six. 28% of counted starts cost the team runs.
-- The three relievers swing a week by about 0.8 runs and decide about one game in five.
-- Hitters fill 47.5 of the 54 lineup spots in a week (nine spots, six days).
-- A good staff stays good: the odd-week and even-week results of a staff agree at 0.53, up from about
-  0.3 when a clean inning only meant no run.
+- Average score 4.5: lineups earn 7.1, staffs take off 2.6.
+- A shutout in 12% of games; 0-0 in 0.1%; tied at whole runs 11%; decided by under a run 21%.
+- Hitting decides 46% of games, pitching 54%.
+- About seven starts a week to draw the five from. A poor start in place of an average one costs about
+  0.7 runs and flips 14% of games. 18% of counted starts cost the team runs.
+- The three reliever spots swing a week by 0.8 runs and decide one game in five. A reliever spot is
+  worth about +0.2 runs a week; leaving the spots empty costs 0.5 to 1.0 (`analysis/stacking.py`).
+- Hitters fill 49.4 of the 54 lineup spots in a week.
 
 ## Rulings (Zach, 2026-12-14)
 
@@ -170,8 +169,9 @@ daily, the best five starts counted, every pairing every week:
   later correction. Open: whether a very large correction is an exception, and how large.
 - **Standings and playoff tiebreakers:** the FBP rules, unchanged.
 - **Relievers:** three reliever spots, held all week, open to any of the 12 pitchers. An outing of
-  three innings or more from a reliever spot is a start and goes into the best-five pool. Pitching can
-  cost as well as save; the values should make filling the spots worth the risk.
+  three innings or more from a reliever spot does not count at all (Zach, 2026-12-14). When such an
+  outing counted as a start, carrying 11 or 12 starters was worth 0.4 to 0.6 runs a week, because the
+  site then had about ten starts to take its best five from.
 
 ## Open
 

@@ -184,7 +184,8 @@ input[type=number]{font-family:var(--f-body);font-size:1rem;padding:8px;border:2
   <div class="kicker">The score</div>
   <h2>Your hitters put runs on the board. Their pitchers take them off.</h2>
   <div class="eq">Your score = <em>runs your hitters earned</em> − <em>runs their pitchers took off</em></div>
-  <p style="margin-top:16px">Every hit, walk, steal and homer is worth a fraction of a run. Every strikeout and clean inning by the other team's staff takes a fraction back. Both teams start at 0-0 and the final looks like a ballgame.</p>
+  <p style="margin-top:16px">Every hit, walk, steal and homer is worth a fraction of a run. Every out, strikeout and clean inning by the other team's staff takes a fraction back. Both teams start at 0-0 and the final looks like a ballgame.</p>
+  <p>In an average week a lineup earns about <b>7 runs</b> and the staff across from it takes about <b>2.6</b> back off. A great staff takes off five. A bad one hands you runs.</p>
   <div class="figs">
     <div class="fig"><b>4.5</b><span>runs is the average score</span></div>
     <div class="fig"><b>1 in 5</b><span>games decided by less than a run</span></div>
@@ -221,7 +222,7 @@ input[type=number]{font-family:var(--f-body);font-size:1rem;padding:8px;border:2
 
 <section id="week"><div class="wrap">
   <div class="kicker">Play a real week</div>
-  <h2>Two rosters, one week of July 2026.</h2>
+  <h2>Two rosters, one week of August 2026.</h2>
   <p>These are real minor leaguers and their real box scores from the week of <span id="wkname"></span>. Step through it and watch what you would have seen. Nobody on either team touches their lineup all week.</p>
 
   <div class="sticky"><div class="board" aria-live="polite">
@@ -311,9 +312,9 @@ input[type=number]{font-family:var(--f-body);font-size:1rem;padding:8px;border:2
     <div><dt>Budget</dt><dd><b>$100 for the season</b>Its own money. Nothing to do with WizBucks.</dd></div>
     <div><dt>Pickups</dt><dd><b>Free unless contested</b>Claim a player at $0. Nobody bids in 24 hours, he's yours. Somebody does, it's a three-day auction and you can match.</dd></div>
     <div><dt>Need him now?</dt><dd><b>Hidden buyout</b>Post a secret price. If nobody tops it by tomorrow, he's yours.</dd></div>
-    <div><dt>Rosters</dt><dd><b>28 players</b>16 hitters, 12 pitchers. No more than three from one minor league club.</dd></div>
+    <div><dt>Rosters</dt><dd><b>28 players</b>16 hitters and 12 pitchers, and that split is fixed. No more than three from one minor league club.</dd></div>
     <div><dt>Lineup</dt><dd><b>C 1B 2B SS 3B CF OF OF UT</b>Ten starts at a position makes a player eligible there.</dd></div>
-    <div><dt>Pitching</dt><dd><b>Best 5 starts + 3 relievers</b>No saves, no holds, no quality starts.</dd></div>
+    <div><dt>Pitching</dt><dd><b>Best 5 starts + 3 reliever spots</b>Any pitcher can sit in a reliever spot, but an outing of 3+ innings from there doesn't count. No saves, holds or quality starts.</dd></div>
     <div><dt>The week</dt><dd><b>Head-to-head, Tue–Sun</b>The minors are off on Monday.</dd></div>
     <div><dt>Playoffs</dt><dd><b>Top four, two weeks</b>One season. Nothing carries over.</dd></div>
   </dl>
@@ -400,7 +401,7 @@ function pitching(t){
   D.teams[t].sp.forEach(p => p.apps.forEach(a => { if (a.gs && done(a.d)) cand.push({p, a, v: pitRuns(a)}) }));
   D.teams[t].rp.filter(p => p.apps.length).slice(0, 3).forEach(p => p.apps.forEach(a => {
     if (!done(a.d)) return;
-    (a.outs >= 9 || a.gs ? cand : rel).push({p, a, v: pitRuns(a)});
+    if (!(a.outs >= 9 || a.gs)) rel.push({p, a, v: pitRuns(a)});      // 3+ innings from a reliever spot does not count
   }));
   cand.sort((x, y) => y.v - x.v);
   cand.forEach((c, i) => c.keep = i < 5);
@@ -476,7 +477,6 @@ function render(){
   let t = '<tr><th>Day</th><th>Starter</th>' + PCOL.map(c => '<th>' + c[0] + '</th>').join('') + '<th>Runs</th><th></th></tr>';
   const rows = [];
   D.teams[team].sp.forEach(p => { const st = p.apps.filter(x => x.gs); if (!st.length) rows.push({p, a: null, d: 9}); st.forEach(x => rows.push({p, a: x, d: x.d})) });
-  D.teams[team].rp.filter(p => p.apps.length).slice(0, 3).forEach(p => p.apps.filter(x => x.gs || x.outs >= 9).forEach(x => rows.push({p, a: x, d: x.d, long: 1})));
   rows.sort((x, y) => x.d - y.d);
   rows.forEach(r => {
     const blank = PCOL.map(() => '<td></td>').join('');
@@ -485,11 +485,12 @@ function render(){
     if (!c) { t += '<tr class="wait"><td>' + DAY[r.d] + '</td><td><b>' + r.p.n + '</b> ' + lvtag(r.a.lv) + (r.long ? ' <span class="tag lv">long relief</span>' : '') + '</td>' + blank + '<td></td><td>' + (r.d === d && ph < 2 ? 'Tonight' : 'To come') + '</td></tr>'; return }
     t += '<tr class="' + (c.keep ? '' : 'dropd') + '"><td>' + DAY[r.d] + '</td><td><b>' + r.p.n + '</b> ' + lvtag(r.a.lv) + (r.long ? ' <span class="tag lv">long relief</span>' : '') + '</td>' + pcells(r.a) + '<td class="tot">' + sgn(c.v) + '</td><td>' + (c.keep ? '<span class="tag in">Counts</span>' : '<span class="tag lv">Dropped</span>') + '</td></tr>';
   });
-  t += '<tr class="sub"><th colspan="' + (PCOL.length + 4) + '">Relievers (three stay in all week)</th></tr>';
+  t += '<tr class="sub"><th colspan="' + (PCOL.length + 4) + '">Relievers · three spots, held all week · any of your 12 pitchers can sit here, but an outing of 3+ innings from a reliever spot doesn\'t count</th></tr>';
   D.teams[team].rp.filter(p => p.apps.length).slice(0, 3).forEach(p => {
-    const mine = p.apps.filter(x => !(x.gs || x.outs >= 9));
+    const mine = p.apps;
     if (!mine.length) t += '<tr class="wait"><td>–</td><td><b>' + p.n + '</b> ' + lvtag(p.lv) + '</td>' + PCOL.map(() => '<td></td>').join('') + '<td></td><td></td></tr>';
-    mine.forEach(x => { const on = done(x.d);
+    mine.forEach(x => { const on = done(x.d), long = x.gs || x.outs >= 9;
+      if (long && on) { t += '<tr class="dropd"><td>' + DAY[x.d] + '</td><td><b>' + p.n + '</b> ' + lvtag(x.lv) + '</td>' + pcells(x) + '<td></td><td>3+ innings: doesn\'t count</td></tr>'; return }
       t += '<tr class="' + (on ? '' : 'wait') + '"><td>' + DAY[x.d] + '</td><td><b>' + p.n + '</b> ' + lvtag(x.lv) + '</td>' + (on ? pcells(x) + '<td class="tot">' + sgn(pitRuns(x)) + '</td><td></td>' : PCOL.map(() => '<td></td>').join('') + '<td></td><td>' + (x.d === d && ph < 2 ? 'Tonight' : 'To come') + '</td>') + '</tr>' });
   });
   $('starts').innerHTML = t;

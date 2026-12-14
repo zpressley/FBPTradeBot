@@ -68,7 +68,7 @@ def pitcher(p):
     return {'n': names.get(p, '?'), 'lv': level.get(p, ''), 'club': clubn.get(p, club.get(p, '')), 'apps': sorted(P.get(p, []), key=lambda a: a['d'])}
 
 
-W = {'A': R['A'], 'B': R['B'], 'clean_w': R['clean_w'], 'HIT_W': g['HIT_W'], 'BAD': g['BAD'], 'WALK': g['WALK'], 'K_W': g['K_W'], 'OUT_W': g['OUT_W'],
+W = {'A': R['A'], 'B': R['B'], 'clean_w': R['clean_w'], 'HIT_W': g['HIT_W'], 'BAD': g['BAD'], 'WALK': g['WALK'], 'K_W': g['K_W'], 'OUT_W': R['out_w'],
      'LH': g['LH'], 'LA': g['LA'], 'LK': g['LK']}
 out = {'week': wk, 'days': days, 'W': W, 'check': [x, y],
        'teams': [{'hit': [hitter(p) for p in hitters[t]], 'sp': [pitcher(p) for p in R['starters'][t]], 'rp': [pitcher(p) for p in R['relievers'][t]]} for t in (ta, tb)],
