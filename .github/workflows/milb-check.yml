@@ -8,7 +8,7 @@ on:
       check:
         description: "Which check to run"
         type: choice
-        options: [data_source, clean_innings]
+        options: [data_source, clean_innings, lineup_timing]
         default: data_source
 
 permissions:
@@ -17,11 +17,11 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.10"
       - run: pip install requests
-      - run: python3 milb_lab/check_${{ inputs.check == 'data_source' && 'data_source' || 'clean_innings' }}.py
+      - run: python3 milb_lab/check_${{ inputs.check }}.py
