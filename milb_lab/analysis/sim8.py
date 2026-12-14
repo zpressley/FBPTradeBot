@@ -33,6 +33,12 @@ HIT_W = {'runs': .111, 'hits': .192, 'homeRuns': .031, 'rbi': .101, 'stolenBases
 BAD = {'earnedRuns': -.166, 'homeRuns': -.199, 'totalBases': -.036, 'hits': -.044}
 WALK, K_W, OUT_W = -.134, .126, .017
 HIT_W['atBats'] *= AB_F
+# FIXED: a finished table of point values (100 points to a run) to play as given, with no re-fitting.
+FIXED = json.loads(os.environ.get('FIXED', 'null'))
+if FIXED:
+    HIT_W = {k: v / 100 for k, v in FIXED['hit'].items()}
+    BAD = {k: FIXED['pit'][k] / 100 for k in BAD}
+    WALK, K_W = FIXED['pit']['walk'] / 100, FIXED['pit']['k'] / 100
 LH = {lv: v ** F for lv, v in {'A': .81, 'A+': .89, 'AA': .98, 'AAA': 1.0}.items()}
 LA = {lv: v ** F for lv, v in {'A': 1.44, 'A+': 1.30, 'AA': 1.18, 'AAA': 1.0}.items()}
 LK = {lv: v ** F for lv, v in {'A': .61, 'A+': .71, 'AA': .83, 'AAA': 1.0}.items()}
@@ -242,6 +248,8 @@ def run(clean_w, target=1 / 8, full=False, out_w=OUT_W):
         spread = (lo + hi) / 2
         A, B, head, share = shape(spread)
         lo, hi = (lo, spread) if share > target else (spread, hi)
+    if FIXED:
+        A, B, head = 1.0, 1.0, 0.0
     if not full:
         return head
     PAIRS = [(a, b, w) for w in weeks for a in range(T) for b in range(a + 1, T)]
@@ -275,7 +283,9 @@ def run(clean_w, target=1 / 8, full=False, out_w=OUT_W):
     return out
 
 
-if SOLVE == 'out':                       # a bigger out value lifts every staff: pitchers take more off, on average
+if FIXED:
+    SOLVED = dict(clean_w=FIXED['pit']['clean'] / 100, out_w=FIXED['pit']['out'] / 100)
+elif SOLVE == 'out':                       # a bigger out value lifts every staff: pitchers take more off, on average
     CW = float(os.environ.get('CLEAN_W', .406))
     lo, hi = -.05, .40
     for _ in range(18):
