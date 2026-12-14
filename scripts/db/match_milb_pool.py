@@ -76,7 +76,7 @@ def pool(data_dir, orgs):
     return players
 
 
-def main(data_dir, apply=False, merges=(), by=None):
+def main(data_dir, apply=False, merges=(), by=None, likely=False, create=False):
     orgs = parent_orgs()
     players = pool(data_dir, orgs)
     counts, lists = Counter(), defaultdict(list)
@@ -85,7 +85,7 @@ def main(data_dir, apply=False, merges=(), by=None):
         for a, b in merges:
             print(identity.merge(conn, a, b, by=by)["message"])
         held = {r[0] for r in conn.execute("select external_id from player_external_ids where source = 'mlb'")}
-        write = []
+        write, new, failed = [], [], []
         for mlb_id, p in sorted(players.items(), key=lambda kv: kv[1]["name"]):
             position = ",".join(sorted(x for x in p["pos"] if x))
             team = p["orgs"][-1] if p["orgs"] else None  # noqa
@@ -98,6 +98,7 @@ def main(data_dir, apply=False, merges=(), by=None):
                 counts["1. already has a UPID with this MLB id"] += 1
             elif how == "unknown":
                 counts["5. not in the registry: would get a new UPID"] += 1
+                new.append((mlb_id, p["name"], team, position, False))
             elif how == "ambiguous":
                 counts["4. several records share the name: admin to pick"] += 1
                 lists["4"].append(who + " -> " + "; ".join(f"UPID {c['upid']} {c['name']} {c['team']} {c['positions']}" for c in hit))
@@ -117,6 +118,7 @@ def main(data_dir, apply=False, merges=(), by=None):
                 if our_mlb:
                     counts["3. same name, but that record holds another MLB id: a different man, new UPID unless an admin says otherwise"] += 1
                     lists["3"].append(f"{who} -> {card} holds MLB {our_mlb}")
+                    new.append((mlb_id, p["name"], team, position, True))
                 elif same_team and same_pos:
                     counts["2a. name, team and position agree with a record that has no MLB id: fill the id in"] += 1
                     lists["2a"].append(f"{who} -> {card}")
@@ -128,6 +130,8 @@ def main(data_dir, apply=False, merges=(), by=None):
                 elif only_one and (same_pos or not our_pos) and (same_team or was_there or not our_team):
                     counts["2c. the only pro player of that name since 2021, and nothing on the record disagrees (blank team or position): likely"] += 1
                     lists["2c"].append(f"{who} -> {card}")
+                    if likely:
+                        write.append((hit, p["name"], mlb_id))
                 else:
                     counts["2d. name matches a record with no MLB id, but team or position disagrees: admin to confirm"] += 1
                     lists["2d"].append(f"{who} -> {card} [{p['namesakes']} pro player(s) of that name]")
@@ -140,7 +144,26 @@ def main(data_dir, apply=False, merges=(), by=None):
                              where e.upid = p.upid and e.source = 'mlb' and p.mlb_id is null and p.upid = any(%s)
                                and not exists (select 1 from players q where q.mlb_id = e.external_id::int)""",
                          ([w[0] for w in write],))
+        made = 0
+        if create:
+            # A different MLB id is a different man, so a namesake is confirmed as one. The registry
+            # still refuses when nothing on record would tell the two apart; those go to an admin.
+            for mlb_id, name, team, position, namesake in new:
+                for different in ((True,) if namesake else (False, True)):
+                    try:
+                        made += identity.create_player(conn, name=name, team=team, position=position, by=by,
+                                                       request_id=f"milb{SEASON}:{mlb_id}", player_type="Farm",
+                                                       different_player=different, mlb_id=mlb_id)["created"]
+                        break
+                    except identity.RuleError as e:
+                        error = str(e)
+                else:
+                    failed.append(f"{name} ({position}, {team}, MLB {mlb_id}): {error}")
     print(f"MLB ids {'WRITTEN' if apply else 'that would be written'}: {len(write)}")
+    print(f"New UPIDs {'CREATED: ' + str(made) if create else 'that would be created: ' + str(len(new))}")
+    print(f"\n== could not be created, admin to sort out ({len(failed)}) ==")
+    for row in failed:
+        print(row)
     print(f"{len(players)} players appeared in AAA, AA, High-A or Single-A in {SEASON}\n")
     for label, n in sorted(counts.items()):
         print(f"{n:6d}  {label}")
@@ -157,5 +180,8 @@ if __name__ == "__main__":
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--merge", default="")
     ap.add_argument("--by", default=None)
+    ap.add_argument("--likely", action="store_true", help="with --apply, also write group 2c")
+    ap.add_argument("--create", action="store_true", help="give groups 3 and 5 new UPIDs")
     a = ap.parse_args()
-    main(a.data_dir, apply=a.apply, merges=[tuple(x.split(":")) for x in a.merge.split(",") if x], by=a.by)
+    main(a.data_dir, apply=a.apply, merges=[tuple(x.split(":")) for x in a.merge.split(",") if x], by=a.by,
+         likely=a.likely, create=a.create)

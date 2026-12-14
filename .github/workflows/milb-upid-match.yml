@@ -10,6 +10,14 @@ on:
         description: "Write the MLB ids where name, team and position agree"
         type: boolean
         default: false
+      likely:
+        description: "With apply: also write where he is the only pro player of that name"
+        type: boolean
+        default: false
+      create:
+        description: "Create UPIDs for players not in the registry"
+        type: boolean
+        default: false
       merge:
         description: "Duplicate pairs to merge first, e.g. 8003:8299,6984:8368 (older UPID survives)"
         type: string
@@ -25,7 +33,7 @@ permissions:
 jobs:
   report:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
@@ -43,6 +51,8 @@ jobs:
           pip install -r requirements.txt requests
       - env:
           APPLY: ${{ inputs.apply && '--apply' || '' }}
+          LIKELY: ${{ inputs.likely && '--likely' || '' }}
+          CREATE: ${{ inputs.create && '--create' || '' }}
           MERGE: ${{ inputs.merge }}
           BY: ${{ inputs.by }}
-        run: python scripts/db/match_milb_pool.py milb-data/milb_data $APPLY --merge "$MERGE" --by "$BY"
+        run: python scripts/db/match_milb_pool.py milb-data/milb_data $APPLY $LIKELY $CREATE --merge "$MERGE" --by "$BY"
