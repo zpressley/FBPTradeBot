@@ -275,3 +275,67 @@ top_sb = sorted(hit, key=lambda r: -r['stolenBases'])[:50]
 top_k9 = sorted(pit, key=lambda r: -r['k9'])[:50]
 print('   top 50 base stealers: ' + ', '.join(f"{lv} {sum(1 for r in top_sb if r['lv'] == lv)}" for lv in ORDER)
       + '     top 50 by K/9: ' + ', '.join(f"{lv} {sum(1 for r in top_k9 if r['lv'] == lv)}" for lv in ORDER))
+
+# ---------------------------------------------------------------- D. hitters picked the day after
+if os.path.exists(S + 'daily_hitting.jsonl.gz'):
+    print('\nD. HITTERS (positions ignored, which flatters every option equally)')
+    KEYS = ('runs', 'hits', 'homeRuns', 'rbi', 'stolenBases', 'baseOnBalls', 'strikeOuts', 'totalBases', 'atBats', 'hitByPitch', 'sacFlies')
+    rank25 = collections.Counter()
+    for line in gzip.open(S + 'weekly_hitting.jsonl.gz', 'rt'):
+        r = json.loads(line)
+        if r['season'] == 2025 and r['pos'] != 'P':
+            rank25[r['player_id']] += sum(w * n(r['stat'], k) for k, w in HIT_W.items())
+    hday, played26 = collections.defaultdict(lambda: collections.defaultdict(list)), collections.Counter()
+    for line in gzip.open(S + 'daily_hitting.jsonl.gz', 'rt'):
+        r = json.loads(line)
+        s = r['stat']
+        if r['pos'] == 'P' or n(s, 'plateAppearances') == 0:
+            continue
+        d = date.fromisoformat(r['day'])
+        row = {k: n(s, k) for k in KEYS}
+        row['day'] = r['day']
+        row['ours'] = sum(w * row[k] * (LH[r['level']] if w > 0 else 1) for k, w in HIT_W.items()) * (1 / 2.29)
+        hday[r['player_id']][(d - timedelta(days=d.weekday())).isoformat()].append(row)
+        played26[r['player_id']] += 1
+    stayed = [p for p, _ in rank25.most_common() if played26[p] >= 80]
+
+    def hcats(lines):
+        ab = sum(a['atBats'] for a in lines) or 1
+        h, bb, hbp, sf, tb = (sum(a[k] for a in lines) for k in ('hits', 'baseOnBalls', 'hitByPitch', 'sacFlies', 'totalBases'))
+        return {'AVG': h / ab, 'OPS': (h + bb + hbp) / (ab + bb + hbp + sf) + tb / ab, 'K': sum(a['strikeOuts'] for a in lines),
+                'HR': sum(a['homeRuns'] for a in lines), 'R': sum(a['runs'] for a in lines), 'lines': len(lines), 'ours': sum(a['ours'] for a in lines)}
+
+    def lineup(team, wk, mode, size=9):
+        days = collections.defaultdict(list)
+        for i, p in enumerate(team):
+            for a in hday[p][wk]:
+                days[a['day']].append((i, a))
+        got = []
+        for day, lines in days.items():
+            if mode == 'after':                       # the nine best lines, seen afterwards
+                lines.sort(key=lambda x: -(x[1]['totalBases'] + x[1]['baseOnBalls'] + x[1]['stolenBases'] + x[1]['runs'] + x[1]['rbi'] - x[1]['strikeOuts']))
+            else:                                     # his nine best-ranked men who play that day
+                lines.sort(key=lambda x: x[0])
+            got += [a for _, a in lines[:size]]
+        return got
+
+    def weekly(team, wk, size=9):
+        """One lineup for the week: his nine best-ranked men who play at all that week, every game they play."""
+        playing = [p for p in team if hday[p][wk]][:size]
+        return [a for p in playing for a in hday[p][wk]]
+
+    def hshow(label, teams, fn):
+        rows = [hcats(fn(t, w)) for t in teams for w in weeks]
+        print(f"   {label:44s} AVG {st.mean(r['AVG'] for r in rows):.3f}  OPS {st.mean(r['OPS'] for r in rows):.3f}  K {st.mean(r['K'] for r in rows):4.1f}  "
+              f"HR {st.mean(r['HR'] for r in rows):4.1f}  R {st.mean(r['R'] for r in rows):4.1f}  lines {st.mean(r['lines'] for r in rows):4.1f} of 54  our runs {st.mean(r['ours'] for r in rows):4.2f}")
+        return rows
+
+    print('   charter format, 20 hitters:')
+    big = deal(stayed, 20)
+    hshow('nine named before each day\'s games', big, lambda t, w: lineup(t, w, 'before'))
+    hshow('nine best lines picked the day after', big, lambda t, w: lineup(t, w, 'after'))
+    print('   our format, 14 hitters:')
+    ours = deal(stayed, 14)
+    a = hshow('one lineup for the week (as simulated so far)', ours, weekly)
+    b = hshow('lineup changed daily, locked at game time', ours, lambda t, w: lineup(t, w, 'before'))
+    print(f"   daily changes lift our hitting by {100 * (st.mean(r['ours'] for r in b) / st.mean(r['ours'] for r in a) - 1):.0f}%")
