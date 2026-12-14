@@ -1,9 +1,23 @@
-name: MiLB pool UPID match (read only)
+name: MiLB pool UPID match
 
-# Which UPID is each 2026 minor leaguer? Reads the registry, writes nothing.
+# Which UPID is each 2026 minor leaguer? A report, unless "apply" is ticked: then it writes the MLB id
+# onto records where name, team and position agree, after merging any duplicate pairs named.
 
 on:
   workflow_dispatch:
+    inputs:
+      apply:
+        description: "Write the MLB ids where name, team and position agree"
+        type: boolean
+        default: false
+      merge:
+        description: "Duplicate pairs to merge first, e.g. 8003:8299,6984:8368 (older UPID survives)"
+        type: string
+        default: ""
+      by:
+        description: "Admin team making the merges"
+        type: string
+        default: "WAR"
 
 permissions:
   contents: read
@@ -27,4 +41,8 @@ jobs:
       - run: |
           python3 -m pip install --upgrade pip
           pip install -r requirements.txt requests
-      - run: python scripts/db/match_milb_pool.py milb-data/milb_data
+      - env:
+          APPLY: ${{ inputs.apply && '--apply' || '' }}
+          MERGE: ${{ inputs.merge }}
+          BY: ${{ inputs.by }}
+        run: python scripts/db/match_milb_pool.py milb-data/milb_data $APPLY --merge "$MERGE" --by "$BY"

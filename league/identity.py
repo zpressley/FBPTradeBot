@@ -12,7 +12,8 @@ from psycopg.types.json import Jsonb
 from league.actions import RuleError, _all, _atomic, _exec, _one, require_admin
 
 ID_SOURCES = ("mlb", "yahoo", "fangraphs", "bbref")
-PITCHER = {"P", "SP", "RP", "RHP", "LHP"}
+# SIRP (also written S|RP) is "starter and reliever" on some sites (Zach, 2026-12-14).
+PITCHER = {"P", "SP", "RP", "RHP", "LHP", "SIRP", "S|RP"}
 OUTFIELD = {"OF", "LF", "CF", "RF"}
 # Columns that carry a UPID but are deliberately left alone by merge(), and why.
 MERGE_LEAVES = {

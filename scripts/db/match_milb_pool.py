@@ -1,9 +1,12 @@
-"""Which UPID is each 2026 minor leaguer? A report; it writes nothing.
+"""Which UPID is each 2026 minor leaguer? A report; it writes nothing unless told to.
 
 Reads the season lines pulled for the minor league game (branch milb-data) and asks the registry
 (league/identity.py) about every player who appeared in AAA, AA, High-A or Single-A, the way any
 feed would: by MLB id first, then by name, team and position. A name match is then checked
 against what the matched record already holds, because a name alone is not proof.
+
+--apply writes the MLB id onto the records in groups 2a and 2b only (name, team and position
+agree). --merge 8003:8299,... merges those pairs first, as the named admin; the older UPID survives.
 """
 import gzip
 import json
@@ -73,13 +76,16 @@ def pool(data_dir, orgs):
     return players
 
 
-def main(data_dir):
+def main(data_dir, apply=False, merges=(), by=None):
     orgs = parent_orgs()
     players = pool(data_dir, orgs)
     counts, lists = Counter(), defaultdict(list)
     with connect() as conn:
         canon = {o: conn.execute("select mlb_abbr(%s)", (o,)).fetchone()[0] for o in set(orgs.values()) if o}
+        for a, b in merges:
+            print(identity.merge(conn, a, b, by=by)["message"])
         held = {r[0] for r in conn.execute("select external_id from player_external_ids where source = 'mlb'")}
+        write = []
         for mlb_id, p in sorted(players.items(), key=lambda kv: kv[1]["name"]):
             position = ",".join(sorted(x for x in p["pos"] if x))
             team = p["orgs"][-1] if p["orgs"] else None  # noqa
@@ -114,15 +120,27 @@ def main(data_dir):
                 elif same_team and same_pos:
                     counts["2a. name, team and position agree with a record that has no MLB id: fill the id in"] += 1
                     lists["2a"].append(f"{who} -> {card}")
+                    write.append((hit, p["name"], mlb_id))
                 elif was_there and same_pos:
                     counts["2b. name and position agree, and he played for the record's club before 2026 (he moved): fill the id in"] += 1
                     lists["2b"].append(f"{who} -> {card}")
+                    write.append((hit, p["name"], mlb_id))
                 elif only_one and (same_pos or not our_pos) and (same_team or was_there or not our_team):
                     counts["2c. the only pro player of that name since 2021, and nothing on the record disagrees (blank team or position): likely"] += 1
                     lists["2c"].append(f"{who} -> {card}")
                 else:
                     counts["2d. name matches a record with no MLB id, but team or position disagrees: admin to confirm"] += 1
                     lists["2d"].append(f"{who} -> {card} [{p['namesakes']} pro player(s) of that name]")
+        if apply:
+            for upid, name, mlb_id in write:
+                with conn.transaction():
+                    identity._learn(conn, upid, name=name, ids={"mlb": mlb_id}, source="milb_pool", by="milb_pool")
+                    identity._audit(conn, "milb_pool", "ids_added", upid, ids={"mlb": mlb_id})
+            conn.execute("""update players p set mlb_id = e.external_id::int from player_external_ids e
+                             where e.upid = p.upid and e.source = 'mlb' and p.mlb_id is null and p.upid = any(%s)
+                               and not exists (select 1 from players q where q.mlb_id = e.external_id::int)""",
+                         ([w[0] for w in write],))
+    print(f"MLB ids {'WRITTEN' if apply else 'that would be written'}: {len(write)}")
     print(f"{len(players)} players appeared in AAA, AA, High-A or Single-A in {SEASON}\n")
     for label, n in sorted(counts.items()):
         print(f"{n:6d}  {label}")
@@ -133,4 +151,11 @@ def main(data_dir):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("data_dir")
+    ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--merge", default="")
+    ap.add_argument("--by", default=None)
+    a = ap.parse_args()
+    main(a.data_dir, apply=a.apply, merges=[tuple(x.split(":")) for x in a.merge.split(",") if x], by=a.by)
