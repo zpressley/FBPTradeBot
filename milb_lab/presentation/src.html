@@ -212,7 +212,8 @@ input[type=number]{font-family:var(--f-body);font-size:1rem;padding:8px;border:2
   <div class="kicker">The score</div>
   <h2>Your hitters score points. Their pitchers take them off. Every 100 is a run.</h2>
   <div class="eq"><em>Points your hitters earned</em> − <em>points their pitchers took off</em><br>every 100 points = 1 run on the board</div>
-  <p style="margin-top:16px">Your hitters pile up points, the other team's pitchers knock points off, and whatever is left turns into runs. Both teams start at 0-0 and the final looks like a ballgame.</p>
+  <p class="lead" style="margin-top:16px"><b>The points are our 20 categories, converted.</b> Each value is what that stat has been worth toward winning a week in FBP, so the things that win you a matchup today still win you one here.</p>
+  <p>Your hitters pile up points, the other team's pitchers knock points off, and whatever is left turns into runs. Both teams start at 0-0 and the final looks like a ballgame.</p>
   <div class="two">
     <div>
       <h3>Your hitters</h3>
@@ -239,12 +240,13 @@ input[type=number]{font-family:var(--f-body);font-size:1rem;padding:8px;border:2
     <div class="fig"><b>1 in 4</b><span>games decided by less than a run</span></div>
     <div class="fig"><b>1 in 10</b><span>games has a shutout</span></div>
     <div class="fig"><b>50/50</b><span>hitting and pitching decide about half each</span></div>
+    <div class="fig"><b>20</b><span>FBP categories behind every point value</span></div>
   </div>
   <p class="note">Runs are whole: 539 points is 5 runs. The leftover points break ties, so nothing ends level. Numbers are from replaying the full 2026 minor league season with twelve drafted teams.</p>
 </div></section>
 
 <section><div class="wrap">
-  <div class="kicker">Why points and not categories</div>
+  <div class="kicker">Why points, built from our categories</div>
   <h2>Because nobody plays the same number of games.</h2>
   <p class="lead">Our dynasty league runs on 20 categories. That works when every team plays every day. The minors don't.</p>
   <div class="two">
@@ -257,11 +259,12 @@ input[type=number]{font-family:var(--f-body);font-size:1rem;padding:8px;border:2
       </ul>
     </div>
     <div>
-      <h3>Points fix that, and stay simple</h3>
+      <h3>Points fix that, and they're still our categories</h3>
       <ul class="plain">
         <li>One number to follow. You look at a score, not a 20-row grid.</li>
         <li>Whole numbers: a single is 9, a homer is 30, a hundred makes a run.</li>
-        <li>Every stat still matters. The point values are built from our own 20 categories, and they pick the same winner as the categories <b>84% of the time</b>.</li>
+        <li><b>Same 20 categories underneath.</b> Each point value is what that stat has been worth toward winning a week in our dynasty league, measured over 402 matchups from 2024 to 2026.</li>
+        <li>Points pick the same winner as the categories <b>84% of the time</b>.</li>
         <li>You can still see every category behind the score. One tap.</li>
       </ul>
     </div>
@@ -369,11 +372,11 @@ input[type=number]{font-family:var(--f-body);font-size:1rem;padding:8px;border:2
   </dl>
   <div class="two" style="margin-top:22px">
     <div>
-      <h3>What hitters earn</h3>
+      <h3>What hitters earn, from our hitting categories</h3>
       <div class="tw"><table id="hv"></table></div>
     </div>
     <div>
-      <h3>What pitchers take off</h3>
+      <h3>What pitchers take off, from our pitching categories</h3>
       <div class="tw"><table id="pv"></table></div>
       <p class="note" style="margin-top:8px">A clean inning is three up, three down: no hit, no walk, no hit batter.</p>
     </div>
