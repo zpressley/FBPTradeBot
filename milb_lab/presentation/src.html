@@ -121,6 +121,33 @@ table.pl tr.dropd td{color:var(--muted)}
 table.pl td.tot{font-weight:700}
 table.pl tr.sub th{background:transparent;color:var(--kicker);border-bottom:2px solid var(--ink);text-align:left}
 .pos{color:var(--green)} .neg{color:var(--accent)}
+/* phone: stat columns fold into a line under the name, and the pinned scoreboard shrinks */
+.chips{font-size:.8rem;color:var(--muted);margin-top:3px;line-height:1.4;font-variant-numeric:tabular-nums}
+.chips b{font-weight:600;color:var(--ink)}
+.chips .st{display:block;margin-top:2px}
+@media (max-width:640px){
+  body{font-size:16px}
+  section{padding-block:40px}
+  table.pl td,table.pl th{white-space:normal;padding:7px 5px}
+  table.pl td:nth-child(2),table.pl th:nth-child(2){min-width:0}
+  table.pl td:first-child{width:34px}
+  table.pl td.tot{white-space:nowrap;text-align:right;vertical-align:top}
+  .board{border-width:4px;padding:7px 10px}
+  .board .cap{font-size:.62rem;margin-bottom:2px}
+  .board .row{padding:3px 0;gap:8px}
+  .board .tm{font-size:1rem}
+  .board .sub{font-size:.7rem}
+  .board .sc{font-size:1.6rem;padding:3px 6px}
+  .sticky{padding-block:6px}
+  .sticky .ctl{gap:6px;flex-wrap:nowrap}
+  .sticky .ctl button{padding:7px 10px;font-size:.72rem}
+  #reset{display:none}
+  .now{font-size:1rem}
+  .clock{font-size:.66rem}
+  .fig b{font-size:2rem}
+  .log li{grid-template-columns:70px 1fr auto;gap:8px}
+  dl.set div{border-right:0}
+}
 /* auction story */
 .auc{border:2px solid var(--ink);background:var(--surface);padding:18px}
 .auc .who{font-family:var(--f-label);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--kicker)}
@@ -456,6 +483,22 @@ function pcells(a){
     return '<td>' + (view === 'stats' ? (k === 'outs' ? ip(v) : v) : view === 'weighted' ? (k === 'outs' ? ip(Math.round(v * w)) : (v * w).toFixed(1)) : (v ? f2(PW[k] * v * w * W.B) : '·')) + '</td>' }).join('');
 }
 
+const NARROW = window.matchMedia('(max-width: 640px)');
+function compact(table, nStat, hasStatus){      // phone: fold the stat cells into one line under the player's name
+  if (!NARROW.matches) return;
+  let labels = [];
+  [...table.rows].forEach(tr => {
+    const c = [...tr.cells];
+    if (c[0].tagName === 'TH' && c.length >= nStat + 3) { labels = c.slice(2, 2 + nStat).map(x => x.textContent); c.slice(2, 2 + nStat).forEach(x => x.remove()); if (hasStatus) c[c.length - 1].remove(); return }
+    if (c.length < nStat + 3) { if (c[0].colSpan > 1) c[0].colSpan = 3; return }
+    const bits = c.slice(2, 2 + nStat).map((x, i) => [labels[i], x.textContent.trim()]).filter(([l, v]) => v && v !== '·' && !(v === '0' && l !== 'AB' && l !== 'IP'));
+    let extra = bits.length ? '<div class="chips">' + bits.map(([l, v]) => l + ' <b>' + v + '</b>').join(' · ') + '</div>' : '';
+    if (hasStatus) { const st = c[c.length - 1]; if (st.innerHTML.trim()) extra += '<div class="chips"><span class="st">' + st.innerHTML + '</span></div>'; st.remove() }
+    c[1].insertAdjacentHTML('beforeend', extra);
+    c.slice(2, 2 + nStat).forEach(x => x.remove());
+  });
+}
+NARROW.addEventListener('change', () => render());
 function render(){
   const d = dayOf(), ph = phase(), [a, b, sa, sb] = score(), fin = step >= 18;
   $('wkname').textContent = new Date(D.days[0] + 'T12:00').toLocaleDateString('en-US', {month: 'long', day: 'numeric'});
@@ -492,7 +535,7 @@ function render(){
     h += '<tr class="' + (swapped ? 'swap' : '') + '"><td class="p">' + x.slot + '</td><td>' + name + '</td>' + cells + '<td class="tot">' + tot + '</td></tr>';
   });
   if (ph === 2) h += '<tr class="sum"><td></td><td>' + DAY[d] + ' total</td>' + HCOL.map(([, k]) => { let t = 0; L.forEach(x => { if (x.who && x.who.d[d]) { const v = x.who.d[d][HK.indexOf(k)], w = hw(k, x.who.lv); t += view === 'stats' ? v : view === 'weighted' ? v * w : W.HIT_W[k] * v * w / W.A } }); return '<td>' + (view === 'stats' ? t : view === 'weighted' ? t.toFixed(1) : f2(t)) + '</td>' }).join('') + '<td class="tot">' + sgn(dayRuns) + '</td></tr>';
-  $('card').innerHTML = h;
+  $('card').innerHTML = h; compact($('card'), HCOL.length, false);
   $('benchnote').textContent = 'Backups, in order: ' + nine(team).bench.map(p => p.n + ' (' + (p.pos.join('/') || 'UT') + ')').join(', ') + '.';
 
   // pitching: every starter and when he goes, then the three relievers
@@ -516,7 +559,7 @@ function render(){
       if (long && on) { t += '<tr class="dropd"><td>' + DAY[x.d] + '</td><td><b>' + p.n + '</b> ' + lvtag(x.lv) + '</td>' + pcells(x) + '<td></td><td>3+ innings: doesn\'t count</td></tr>'; return }
       t += '<tr class="' + (on ? '' : 'wait') + '"><td>' + DAY[x.d] + '</td><td><b>' + p.n + '</b> ' + lvtag(x.lv) + '</td>' + (on ? pcells(x) + '<td class="tot">' + sgn(pitRuns(x)) + '</td><td></td>' : PCOL.map(() => '<td></td>').join('') + '<td></td><td>' + (x.d === d && ph < 2 ? 'Tonight' : 'To come') + '</td>') + '</tr>' });
   });
-  $('starts').innerHTML = t;
+  $('starts').innerHTML = t; compact($('starts'), PCOL.length, true);
   const made = P.cand.length, tot = rows.filter(r => r.a).length;
   $('pith').textContent = TEAMS[team] + ' pitching · the week';
   $('startnote').textContent = made + ' of ' + tot + ' starts in so far. The best five count' + (made > 5 ? '; the rest are dropped.' : '.') + ' These points come off the other team\'s total.';
