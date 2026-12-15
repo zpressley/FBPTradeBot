@@ -31,6 +31,7 @@ def n(s, k):
 
 
 monday = lambda d: (date.fromisoformat(d) - timedelta(days=date.fromisoformat(d).weekday())).isoformat()
+RAW = {}
 perfect = collections.Counter()
 for line in gzip.open(S + 'innings.jsonl.gz', 'rt'):
     r = json.loads(line)
@@ -43,6 +44,7 @@ for line in gzip.open(S + 'daily_hitting.jsonl.gz', 'rt'):
     if r['season'] != 2026 or r['pos'] == 'P' or n(s, 'plateAppearances') == 0:
         continue
     pts = sum(w * n(s, k) for k, w in HIT.items())
+    RAW[(r['player_id'], r['day'], 'h')] = [n(s, k) for k in ('atBats', 'hits', 'baseOnBalls', 'hitByPitch', 'sacFlies', 'totalBases', 'homeRuns', 'runs', 'strikeOuts')]
     lines['h'][r['player_id']][monday(r['day'])].append((r['day'], r['level'], n(s, 'plateAppearances'), pts))
     home['h'][r['player_id']][r['level']] += 1
     total['h'][r['player_id']] += pts
@@ -52,6 +54,7 @@ for line in gzip.open(S + 'daily_pitching.jsonl.gz', 'rt'):
     if r['season'] != 2026 or (n(s, 'outs') == 0 and n(s, 'battersFaced') == 0):
         continue
     pts = sum(w * n(s, k) for k, w in PIT.items()) - 7 * (n(s, 'baseOnBalls') + n(s, 'hitBatsmen')) + 25 * perfect[(r['player_id'], r['day'])]
+    RAW[(r['player_id'], r['day'], 'p')] = [n(s, k) for k in ('outs', 'earnedRuns', 'hits', 'baseOnBalls', 'strikeOuts', 'homeRuns')]
     lines['p'][r['player_id']][monday(r['day'])].append((r['day'], r['level'], n(s, 'outs'), pts))
     home['p'][r['player_id']][r['level']] += 1
     total['p'][r['player_id']] += pts
@@ -185,3 +188,38 @@ for label, k in (('misses one day a week', 1), ('misses two days a week', 2), ('
     print(f"   {label:30s} {pts:5.0f} points a week ({(pts - full) / 100:+.1f} runs against never missing); "
           f"beats a manager who never misses {100 * st.mean(a > b for a, b in vs_full):2.0f}% of the time, average {st.mean(fl(a) for a, b in vs_full):.1f} to {st.mean(fl(b) for a, b in vs_full):.1f}; "
           f"beats the site on its own {100 * st.mean(a > b for a, b in vs_auto):2.0f}%")
+
+# ---------------------------------------------------------------- what the kept lines look like as baseball stats
+print("\nTHE STAT LINES BEHIND IT (a team's week, averaged)")
+def statline(bar):
+    h, p = [0.0] * 9, [0.0] * 6
+    for t in range(T):
+        for w in weeks:
+            for kind, acc, b in (('h', h, bar and BEST['h']), ('p', p, bar and BEST['p'])):
+                cap, mn = (PA_CAP, PA_MIN) if kind == 'h' else (OUT_CAP, OUT_MIN)
+                ls = sorted(((d, home[kind][q].most_common(1)[0][0], vol, pts, q) for q in rosters[kind][t] for (d, lv, vol, pts) in lines[kind][q].get(w, [])), key=lambda x: x[0])
+                left = collections.Counter()
+                for d, lv, vol, pts, q in ls:
+                    left[lv] += vol
+                have, got = collections.Counter(), 0
+                for d, lv, vol, pts, q in ls:
+                    left[lv] -= vol
+                    if got >= cap:
+                        continue
+                    owed = sum(max(0, mn - have[x]) for x in LV if x != lv)
+                    if got + vol > cap - owed and have[lv] >= mn:
+                        continue
+                    need = have[lv] < mn and left[lv] < 1.6 * (mn - have[lv])
+                    if b is not None and b is not False and pts / max(vol, 1) < b and not need:
+                        continue
+                    have[lv] += vol
+                    got += vol
+                    for i, v in enumerate(RAW[(q, d, kind)]):
+                        acc[i] += v
+    k = T * len(weeks)
+    ab, hits, bb, hbp, sf, tb, hr, runs, so = h
+    outs, er, ph, pbb, pk, phr = p
+    return (f"AVG {hits / ab:.3f}  OPS {(hits + bb + hbp) / (ab + bb + hbp + sf) + tb / ab:.3f}  HR {hr / k:4.1f}  R {runs / k:4.1f}  K {so / k:4.1f}   |   "
+            f"ERA {27 * er / outs:4.2f}  WHIP {3 * (ph + pbb) / outs:4.2f}  K/9 {27 * pk / outs:4.1f}  HR allowed {phr / k:3.1f}  IP {outs / 3 / k:4.1f}")
+print("   the site on its own:    " + statline(False))
+print("   manager who overrides:  " + statline(True))
