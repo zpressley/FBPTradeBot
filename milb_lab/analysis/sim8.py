@@ -34,7 +34,11 @@ BAD = {'earnedRuns': -.166, 'homeRuns': -.199, 'totalBases': -.036, 'hits': -.04
 WALK, K_W, OUT_W = -.134, .126, .017
 HIT_W['atBats'] *= AB_F
 # FIXED: a finished table of point values (100 points to a run) to play as given, with no re-fitting.
-FIXED = json.loads(os.environ.get('FIXED', 'null'))
+# The league's table (Zach, 2026-12-15): whole points, 100 points to a run. Tuned on 2026 from the fitted
+# values so the average score stays 4.5 from a 0-0 start. FIT=1 goes back to fitting values instead.
+POINTS = {'hit': {'hits': 7, 'totalBases': 3, 'homeRuns': 2, 'runs': 5, 'rbi': 5, 'baseOnBalls': 4, 'stolenBases': 10, 'atBats': -1, 'strikeOuts': -3},
+          'pit': {'out': 3, 'k': 7, 'clean': 25, 'hits': -3, 'totalBases': -2, 'walk': -7, 'earnedRuns': -10, 'homeRuns': -10}}
+FIXED = json.loads(os.environ['FIXED']) if os.environ.get('FIXED') else None if os.environ.get('FIT') else POINTS
 if FIXED:
     HIT_W = {k: v / 100 for k, v in FIXED['hit'].items()}
     BAD = {k: FIXED['pit'][k] / 100 for k in BAD}

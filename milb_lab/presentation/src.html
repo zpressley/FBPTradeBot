@@ -112,6 +112,7 @@ footer{padding-block:40px;border-top:2px solid var(--ink);font-size:.9rem;color:
 /* per-player tables, Yahoo style */
 table.pl td,table.pl th{padding:6px 7px;white-space:nowrap}
 table.pl td:nth-child(2),table.pl th:nth-child(2){text-align:left;white-space:normal;min-width:170px}
+table.pl#starts td:last-child{white-space:normal;min-width:84px;font-size:.85rem}
 table.pl td.p{font-family:var(--f-label);font-size:.8rem;color:var(--kicker)}
 table.pl .out{text-decoration:line-through;color:var(--muted);font-weight:400;display:block;font-size:.85rem}
 table.pl tr.swap td{background:var(--wash)}
@@ -182,17 +183,37 @@ input[type=number]{font-family:var(--f-body);font-size:1rem;padding:8px;border:2
 
 <section><div class="wrap">
   <div class="kicker">The score</div>
-  <h2>Your hitters put runs on the board. Their pitchers take them off.</h2>
-  <div class="eq">Your score = <em>runs your hitters earned</em> − <em>runs their pitchers took off</em></div>
-  <p style="margin-top:16px">Every hit, walk, steal and homer is worth a fraction of a run. Every out, strikeout and clean inning by the other team's staff takes a fraction back. Both teams start at 0-0 and the final looks like a ballgame.</p>
-  <p>In an average week a lineup earns about <b>7 runs</b> and the staff across from it takes about <b>2.6</b> back off. A great staff takes off five. A bad one hands you runs.</p>
+  <h2>Your hitters score points. Their pitchers take them off. Every 100 is a run.</h2>
+  <div class="eq"><em>Points your hitters earned</em> − <em>points their pitchers took off</em><br>every 100 points = 1 run on the board</div>
+  <p style="margin-top:16px">It scores like fantasy football. Your hitters pile up points, the other team's pitchers knock points off, and whatever is left turns into runs. Both teams start at 0-0 and the final looks like a ballgame.</p>
+  <div class="two">
+    <div>
+      <h3>Your hitters</h3>
+      <ul class="plain">
+        <li>Single <b>9</b> · double <b>12</b> · triple <b>15</b></li>
+        <li>Solo home run <b>30</b></li>
+        <li>Stolen base <b>10</b> · walk <b>4</b></li>
+        <li>Strikeout <b>−4</b> · any other out <b>−1</b></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Their pitchers</h3>
+      <ul class="plain">
+        <li>Strikeout <b>10</b> · any other out <b>3</b></li>
+        <li>Clean inning (three up, three down) <b>25</b> on top</li>
+        <li>Walk <b>−7</b> · single allowed <b>−5</b></li>
+        <li>Earned run <b>−10</b> · home run allowed about <b>−30</b> all in</li>
+      </ul>
+    </div>
+  </div>
+  <p style="margin-top:16px">In an average week a lineup scores about <b>760 points</b> and the staff across from it takes about <b>310</b> back off. That's a 4-run week. A great staff takes off 500. A bad one hands you points.</p>
   <div class="figs">
     <div class="fig"><b>4.5</b><span>runs is the average score</span></div>
-    <div class="fig"><b>1 in 5</b><span>games decided by less than a run</span></div>
-    <div class="fig"><b>1 in 8</b><span>games has a shutout</span></div>
+    <div class="fig"><b>1 in 4</b><span>games decided by less than a run</span></div>
+    <div class="fig"><b>1 in 10</b><span>games has a shutout</span></div>
     <div class="fig"><b>50/50</b><span>hitting and pitching decide about half each</span></div>
   </div>
-  <p class="note">Scores are whole runs, rounded down. The decimals break ties, so nothing ends level. Numbers are from replaying the full 2026 minor league season with twelve drafted teams.</p>
+  <p class="note">Runs are whole: 539 points is 5 runs. The leftover points break ties, so nothing ends level. Numbers are from replaying the full 2026 minor league season with twelve drafted teams.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -212,6 +233,7 @@ input[type=number]{font-family:var(--f-body);font-size:1rem;padding:8px;border:2
       <h3>Points fix that, and stay simple</h3>
       <ul class="plain">
         <li>One number to follow. You look at a score, not a 20-row grid.</li>
+        <li>Whole numbers you already understand from football: a single is 9, a homer is 30, a hundred makes a run.</li>
         <li>Every stat still matters. The point values are built from our own 20 categories, and they pick the same winner as the categories <b>84% of the time</b>.</li>
         <li>You can still see every category behind the score. One tap.</li>
       </ul>
@@ -222,7 +244,7 @@ input[type=number]{font-family:var(--f-body);font-size:1rem;padding:8px;border:2
 
 <section id="week"><div class="wrap">
   <div class="kicker">Play a real week</div>
-  <h2>Two rosters, one week of August 2026.</h2>
+  <h2>Two rosters, one week of summer 2026.</h2>
   <p>These are real minor leaguers and their real box scores from the week of <span id="wkname"></span>. Step through it and watch what you would have seen. Nobody on either team touches their lineup all week.</p>
 
   <div class="sticky"><div class="board" aria-live="polite">
@@ -244,7 +266,7 @@ input[type=number]{font-family:var(--f-body);font-size:1rem;padding:8px;border:2
     <div class="seg" id="teamseg"></div>
     <span class="kicker" style="margin:0">Numbers as</span>
     <div class="seg" id="viewseg">
-      <button data-v="stats" aria-pressed="false">Stats</button><button data-v="weighted" aria-pressed="false">Weighted</button><button data-v="runs" aria-pressed="true">Runs</button>
+      <button data-v="stats" aria-pressed="false">Stats</button><button data-v="weighted" aria-pressed="false">Weighted</button><button data-v="runs" aria-pressed="true">Points</button>
     </div>
   </div>
   <p class="note" id="viewnote"></p>
@@ -258,7 +280,7 @@ input[type=number]{font-family:var(--f-body);font-size:1rem;padding:8px;border:2
   <div class="tw"><table class="pl" id="starts"></table></div>
 
   <h3 style="margin-top:28px">Both teams, side by side</h3>
-  <p class="note">The team totals from the tables above, for both sides. In Runs, the bottom lines are the scoreboard.</p>
+  <p class="note">The team totals from the tables above, for both sides. In Points, the bottom lines are the scoreboard.</p>
   <div class="tw"><table id="feed"></table></div>
 </div></section>
 
@@ -329,7 +351,7 @@ input[type=number]{font-family:var(--f-body);font-size:1rem;padding:8px;border:2
       <p class="note" style="margin-top:8px">A clean inning is three up, three down: no hit, no walk, no hit batter.</p>
     </div>
   </div>
-  <p class="note" style="margin-top:12px">These come from our own 20 categories. Each value is what that stat has been worth toward winning a week in the dynasty league, turned into runs.</p>
+  <p class="note" style="margin-top:12px">These come from our own 20 categories. Each value is what that stat has been worth toward winning a week in the dynasty league, turned into points.</p>
 </div></section>
 
 <section id="auction"><div class="wrap">
@@ -371,7 +393,8 @@ const PW = {cl:W.clean_w,k:W.K_W,outs:W.OUT_W,h:W.BAD.hits,tb:W.BAD.totalBases,b
 let step = 0, team = 0, view = 'runs';
 const $ = id => document.getElementById(id);
 const fits = (p, s) => s === 'UT' || p.pos.includes(s) || (s === 'OF' && p.pos.includes('CF'));
-const f2 = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2);
+const f2 = x => (x >= 0 ? '+' : '−') + Math.abs(Math.round(x * 100));      // runs in, whole points out
+const pts = x => (Math.round(x * 100) || 0).toLocaleString('en-US');
 const fmt = (x, d) => x.toFixed(d);
 
 function hw(k, lv){ return W.HIT_W[k] > 0 ? W.LH[lv] : 1 }
@@ -438,14 +461,14 @@ function render(){
   $('wkname').textContent = new Date(D.days[0] + 'T12:00').toLocaleDateString('en-US', {month: 'long', day: 'numeric'});
   $('tm0').textContent = TEAMS[0]; $('tm1').textContent = TEAMS[1];
   $('sc0').textContent = Math.max(0, Math.floor(sa)); $('sc1').textContent = Math.max(0, Math.floor(sb));
-  $('sub0').textContent = 'hitters ' + a.earned.toFixed(2) + ' − their pitchers ' + b.off.toFixed(2) + ' = ' + sa.toFixed(2);
-  $('sub1').textContent = 'hitters ' + b.earned.toFixed(2) + ' − their pitchers ' + a.off.toFixed(2) + ' = ' + sb.toFixed(2);
+  $('sub0').textContent = 'hitters ' + pts(a.earned) + ' − their pitchers ' + pts(b.off) + ' = ' + pts(sa) + ' pts';
+  $('sub1').textContent = 'hitters ' + pts(b.earned) + ' − their pitchers ' + pts(a.off) + ' = ' + pts(sb) + ' pts';
   $('capL').textContent = fin ? 'Final' : DAY[d] + ' · ' + ['morning', 'lineups posted', 'games final'][ph];
   $('capR').textContent = fin ? (sa > sb ? TEAMS[0] : TEAMS[1]) + ' win' : 'Week in progress';
   $('now').textContent = fin ? 'Sunday night' : ['Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][d];
   $('clock').textContent = fin ? 'final' : ['8:30 AM', 'about an hour before first pitch', 'games final'][ph];
   const L = lineup(team, d), sit = L.filter(x => !x.starter || !x.starter.d[d]).length, cov = L.filter(x => x.who && x.who !== x.starter).length;
-  $('story').textContent = fin ? 'That\'s the week. ' + (sa > sb ? TEAMS[0] : TEAMS[1]) + ' take it ' + Math.max(0, Math.floor(Math.max(sa, sb))) + '–' + Math.max(0, Math.floor(Math.min(sa, sb))) + '. Flip between Stats, Weighted and Runs to see what built it.'
+  $('story').textContent = fin ? 'That\'s the week. ' + (sa > sb ? TEAMS[0] : TEAMS[1]) + ' take it ' + Math.max(0, Math.floor(Math.max(sa, sb))) + '–' + Math.max(0, Math.floor(Math.min(sa, sb))) + '. Flip between Stats, Weighted and Points to see what built it.'
     : ph === 0 ? 'Morning. Your nine starters are set. Nothing for you to do.'
     : ph === 1 ? (sit ? sit + ' of the ' + TEAMS[team] + ' starters ' + (sit === 1 ? 'is' : 'are') + ' not in tonight\'s lineups. ' + (cov ? cov + ' backup' + (cov === 1 ? ' steps' : 's step') + ' in automatically.' : 'No backup is playing at those spots tonight.') : 'All nine starters are in the lineup tonight. That doesn\'t happen often.')
     : 'Games are final. The box scores are in and the scoreboard has moved.';
@@ -453,12 +476,12 @@ function render(){
   $('days').innerHTML = DAY.map((x, i) => '<button data-d="' + i + '" aria-pressed="' + (i === d && !fin) + '">' + x + '</button>').join('');
   $('teamseg').innerHTML = TEAMS.map((x, i) => '<button data-t="' + i + '" aria-pressed="' + (i === team) + '">' + x + '</button>').join('');
   document.querySelectorAll('#viewseg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === view));
-  $('viewnote').textContent = view === 'stats' ? 'Stats: the raw box score numbers, the way you see them in Yahoo today.' : view === 'weighted' ? 'Weighted: after the level adjustment. A Single-A hit counts as ' + W.LH.A.toFixed(2) + ' of a hit. Outs and strikeouts against a hitter are not discounted.' : 'Runs: what each stat was worth on the scoreboard.';
+  $('viewnote').textContent = view === 'stats' ? 'Stats: the raw box score numbers, the way you see them in Yahoo today.' : view === 'weighted' ? 'Weighted: after the level adjustment. A Single-A hit counts as ' + W.LH.A.toFixed(2) + ' of a hit. Outs and strikeouts against a hitter are not discounted.' : 'Points: what each stat was worth. Every 100 points is a run on the scoreboard.';
 
   // lineup, one row per spot, every category in line
   $('cardh').textContent = TEAMS[team] + ' lineup · ' + DAY[d] + (ph === 2 ? '' : ph === 1 ? ' (lineups posted)' : ' (morning)');
   const empty = HCOL.map(() => '<td></td>').join('');
-  let h = '<tr><th>Pos</th><th>Player</th>' + HCOL.map(c => '<th>' + c[0] + '</th>').join('') + '<th>Runs</th></tr>', dayRuns = 0;
+  let h = '<tr><th>Pos</th><th>Player</th>' + HCOL.map(c => '<th>' + c[0] + '</th>').join('') + '<th>Pts</th></tr>', dayRuns = 0;
   L.forEach(x => {
     const st = x.starter, playing = st && st.d[d], who = ph > 0 ? x.who : st, swapped = ph > 0 && !playing;
     let name = '';
@@ -474,7 +497,7 @@ function render(){
 
   // pitching: every starter and when he goes, then the three relievers
   const P = pitching(team), kept = new Map(P.cand.map(c => [c.a, c]));
-  let t = '<tr><th>Day</th><th>Starter</th>' + PCOL.map(c => '<th>' + c[0] + '</th>').join('') + '<th>Runs</th><th></th></tr>';
+  let t = '<tr><th>Day</th><th>Starter</th>' + PCOL.map(c => '<th>' + c[0] + '</th>').join('') + '<th>Pts</th><th></th></tr>';
   const rows = [];
   D.teams[team].sp.forEach(p => { const st = p.apps.filter(x => x.gs); if (!st.length) rows.push({p, a: null, d: 9}); st.forEach(x => rows.push({p, a: x, d: x.d})) });
   rows.sort((x, y) => x.d - y.d);
@@ -496,27 +519,28 @@ function render(){
   $('starts').innerHTML = t;
   const made = P.cand.length, tot = rows.filter(r => r.a).length;
   $('pith').textContent = TEAMS[team] + ' pitching · the week';
-  $('startnote').textContent = made + ' of ' + tot + ' starts in so far. The best five count' + (made > 5 ? '; the rest are dropped.' : '.') + ' These runs come off the other team\'s score.';
+  $('startnote').textContent = made + ' of ' + tot + ' starts in so far. The best five count' + (made > 5 ? '; the rest are dropped.' : '.') + ' These points come off the other team\'s total.';
   feed(a, b, sa, sb);
 }
 function feed(a, b, sa, sb){
   const pick = (t, kind, k) => view === 'stats' ? fmt(t[kind][k], 0) : view === 'weighted' ? fmt(t[kind + 'wt'][k], 1) : f2(t[kind + 'r'][k]);
   let h = '<tr><th>Hitting</th><th>' + TEAMS[0] + '</th><th>' + TEAMS[1] + '</th></tr>';
   HORDER.forEach(k => h += '<tr><td>' + HLBL[k] + '</td><td>' + pick(a, 'h', k) + '</td><td>' + pick(b, 'h', k) + '</td></tr>');
-  if (view === 'runs') h += '<tr class="sum"><td>Hitters earned</td><td>' + a.earned.toFixed(2) + '</td><td>' + b.earned.toFixed(2) + '</td></tr>';
+  if (view === 'runs') h += '<tr class="sum"><td>Hitters earned</td><td>' + pts(a.earned) + '</td><td>' + pts(b.earned) + '</td></tr>';
   else if (view === 'stats') h += '<tr class="sum"><td>Batting average</td><td>' + (a.h.atBats ? (a.h.hits / a.h.atBats).toFixed(3).slice(1) : '–') + '</td><td>' + (b.h.atBats ? (b.h.hits / b.h.atBats).toFixed(3).slice(1) : '–') + '</td></tr>';
   h += '<tr><th>Pitching</th><th>' + TEAMS[0] + '</th><th>' + TEAMS[1] + '</th></tr>';
   PLBL.forEach(([k, lbl]) => h += '<tr><td>' + lbl + '</td><td>' + pick(a, 'p', k) + '</td><td>' + pick(b, 'p', k) + '</td></tr>');
-  if (view === 'runs') { h += '<tr class="sum"><td>Pitchers took off the other team</td><td>' + a.off.toFixed(2) + '</td><td>' + b.off.toFixed(2) + '</td></tr>';
-    h += '<tr class="sum"><td>Score (own hitters − other pitchers)</td><td>' + sa.toFixed(2) + '</td><td>' + sb.toFixed(2) + '</td></tr>' }
+  if (view === 'runs') { h += '<tr class="sum"><td>Pitchers took off the other team</td><td>' + pts(a.off) + '</td><td>' + pts(b.off) + '</td></tr>';
+    h += '<tr class="sum"><td>Net points (own hitters − other pitchers)</td><td>' + pts(sa) + '</td><td>' + pts(sb) + '</td></tr>';
+    h += '<tr class="sum"><td>Runs on the board (every 100 points)</td><td>' + Math.max(0, Math.floor(sa)) + '</td><td>' + Math.max(0, Math.floor(sb)) + '</td></tr>' }
   else if (view === 'stats') { const era = t => t.p.outs ? (27 * t.p.er / t.p.outs).toFixed(2) : '–'; h += '<tr class="sum"><td>ERA</td><td>' + era(a) + '</td><td>' + era(b) + '</td></tr>' }
   $('feed').innerHTML = h;
 }
 function values(){
-  const hv = [['Hit','hits'],['Each total base','totalBases'],['Home run, extra','homeRuns'],['Run scored','runs'],['RBI','rbi'],['Walk','baseOnBalls'],['Stolen base','stolenBases'],['At-bat','atBats'],['Strikeout, extra','strikeOuts']];
-  $('hv').innerHTML = '<tr><th>Stat</th><th>Runs</th></tr>' + hv.map(([l, k]) => '<tr><td>' + l + '</td><td>' + (W.HIT_W[k] / W.A >= 0 ? '+' : '−') + Math.abs(W.HIT_W[k] / W.A).toFixed(3) + '</td></tr>').join('');
+  const hv = [['Hit','hits'],['Each total base','totalBases'],['Home run, bonus','homeRuns'],['Run scored','runs'],['RBI','rbi'],['Walk','baseOnBalls'],['Stolen base','stolenBases'],['At-bat','atBats'],['Strikeout, extra','strikeOuts']];
+  $('hv').innerHTML = '<tr><th>Stat</th><th>Points</th></tr>' + hv.map(([l, k]) => '<tr><td>' + l + '</td><td>' + (W.HIT_W[k] >= 0 ? '+' : '−') + Math.abs(W.HIT_W[k]) + '</td></tr>').join('');
   const pv = [['Clean inning','cl'],['Strikeout','k'],['Out','outs'],['Hit allowed','h'],['Total base allowed','tb'],['Walk or hit batter','bb'],['Earned run','er'],['Home run allowed, extra','hr']];
-  $('pv').innerHTML = '<tr><th>Stat</th><th>Runs</th></tr>' + pv.map(([l, k]) => '<tr><td>' + l + '</td><td>' + (PW[k] >= 0 ? '+' : '−') + Math.abs(PW[k] * W.B).toFixed(3) + '</td></tr>').join('');
+  $('pv').innerHTML = '<tr><th>Stat</th><th>Points</th></tr>' + pv.map(([l, k]) => '<tr><td>' + l + '</td><td>' + (PW[k] >= 0 ? '+' : '−') + Math.abs(PW[k]) + '</td></tr>').join('');
 }
 $('next').onclick = () => { if (step < 18) step++; render() };
 $('prev').onclick = () => { if (step > 0) step--; render() };
