@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import threading
 import time
@@ -593,6 +594,19 @@ async def get_history(
 
 # ---- Admin trade endpoints (website admin portal) ----
 
+def require_admin_team(manager_team: str = Depends(require_manager_team)) -> str:
+    """The caller's team must have role 'admin' in config/managers.json. Fails closed."""
+    try:
+        with open("config/managers.json", "r", encoding="utf-8") as f:
+            teams = (json.load(f) or {}).get("teams") or {}
+        role = str((teams.get(manager_team) or {}).get("role") or "").strip().lower()
+    except Exception:
+        role = ""
+    if role != "admin":
+        raise HTTPException(status_code=403, detail="Admins only")
+    return manager_team
+
+
 class TradeAdminApprovePayload(BaseModel):
     trade_id: str
 
@@ -606,7 +620,7 @@ class TradeAdminRejectPayload(BaseModel):
 async def admin_approve_trade(
     payload: TradeAdminApprovePayload,
     _: bool = Depends(verify_key),
-    manager_team: str = Depends(require_manager_team),
+    manager_team: str = Depends(require_admin_team),
 ):
     _log(
         "📥 TRADE_ADMIN_APPROVE",
@@ -665,7 +679,7 @@ async def admin_approve_trade(
 async def admin_reject_trade(
     payload: TradeAdminRejectPayload,
     _: bool = Depends(verify_key),
-    manager_team: str = Depends(require_manager_team),
+    manager_team: str = Depends(require_admin_team),
 ):
     _log(
         "📥 TRADE_ADMIN_REJECT",

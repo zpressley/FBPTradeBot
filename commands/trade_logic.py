@@ -494,10 +494,8 @@ class AdminReviewView(View):
         super().__init__(timeout=None)
 
     def _is_admin(self, user_id: int) -> bool:
-        admin_ids = _load_admin_discord_ids()
-        if admin_ids:
-            return user_id in admin_ids
-        return True
+        # Fails closed: if the admin list can't be read, nobody is an admin.
+        return user_id in _load_admin_discord_ids()
 
     @discord.ui.button(label="✅ Approve Trade", style=discord.ButtonStyle.success, custom_id="admin_trade_approve")
     async def approve(self, interaction: discord.Interaction, button: Button):
