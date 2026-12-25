@@ -116,3 +116,20 @@ Open after this build:
 - The existing `/api/admin/*` Worker routes forward no identity and accept `dev_token_` logins. The new league routes do not, but the old ones should be moved to the same check.
 - `fbp_db.auction_calendar()` and `_il_ineligible_until` still read dates from `config/season_dates.json`.
 
+
+## Answers, 2026-12-25
+
+From Zach, while starting the trade portal and draft room builds.
+
+- **Cutover state** (read from production with `db-report.yml`): the contracts cutover has run (575 contracts, 12 ledger rows, 558 roster slots). `trades_live` is empty and the mirror `trades` still holds the 95 2026 trades, so `cutover_trades.py` has not run. No `drafts` rows, no `league_windows` rows, and the draft picks rename has not run.
+- **Speed awards: dropped for now.** Every pick still records `seconds_used` so times can be audited later. Built: `draft.service.PAY_SPEED_AWARDS = False`; nothing is paid or announced when a draft completes. **Spec 04 still describes the awards and a Speed tab**; Zach to edit.
+- **Ranking coverage:** the uploaded ranking covers the top 500 players; anyone else is found by search. Built: `preflight` needs `RANKING_MIN = 500` ranked eligible players (or all of them, if the pool is smaller) instead of every eligible player. A timeout with the ranking exhausted still pauses the draft.
+- **No draft channel in Discord.** The draft happens on the website. Channel kinds (`pick_made`, `draft_paused`, `draft_resumed`, `draft_complete`, `correction`, `player_added`) get no sender; the service still writes the rows. **Spec 04's "Pick made (draft channel)" and the DM-failure channel tag are out**; Zach to edit. Open: what happens when a manager's DMs are off (spec test 7 assumed a channel tag).
+- **2027 draft order:** undecided, left as an open feature. Zach wants to start from a Yahoo ranking.
+- **Trades and the IL / NA caps:** not a flat block. Zach wants the manager offered a drop as part of getting the deal done. Not built; it needs a design (a drop is not a trade item today).
+
+Built on 2026-12-25:
+
+- `api_trades.py`: the trade routes under `/api/league/trades` (the Worker already forwards `/api/league/*` with the verified team, so no new Worker rule). `trades/service.py` gained `list_for_team`, `builder_data` and a stage on the impact preview (a pending offer is checked at `accept`, an accepted one at `approve`). `tests/api/test_trade_routes.py` covers spec 05 test 9 over HTTP.
+- The old `/api/trade/admin/approve` and `/reject` routes and the Discord admin buttons now check for an admin and fail closed. The Worker source no longer accepts `dev_token_<TEAM>`; **it has to be redeployed by hand to take effect.**
+- Live standings and the weekly IP reminder only run from `week_1_start` to `playoffs_end`.

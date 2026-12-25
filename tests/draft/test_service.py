@@ -718,7 +718,7 @@ def test_preflight_ranking_checks(world):
     (x,) = world.players(did, 1)
     ds.upload_rankings(c, did, [{"upid": x, "rank": 1}, {"upid": world.owned(), "rank": 2}])
     problems = ds.preflight(c, did)
-    assert any("is not eligible" in p for p in problems) and any("missing from the ranking" in p for p in problems)
+    assert any("is not eligible" in p for p in problems) and any("it needs at least" in p for p in problems)
     with pytest.raises(DraftError, match="Not ready"):
         ds.start(c, did, "zach", at(0))
     assert world.status(did) == "setup"
@@ -760,7 +760,26 @@ def test_13_awards_rule_ties_and_amounts():
     assert ds.speed_standings([("A", 0, 0)], amounts) == []                       # a team with no picks isn't ranked
 
 
-def test_13_speed_awards_paid_once_after_the_second_draft(world):
+def test_speed_awards_are_off_but_pick_times_are_kept(world):
+    """Zach, 2026-12-25: awards dropped for now; every pick still records its time for an audit."""
+    c = world.conn
+    a, b = world.teams[:2]
+    assert ds.PAY_SPEED_AWARDS is False
+    c.execute("insert into draft_award_amounts (season, place, amount) select %s, place, amount from draft_award_amounts where season = 2027", (AWARD_SEASON,))
+    pd = world.draft("off-p", [[a, b]], draft_type="prospect", clock=240, is_test=False, season=AWARD_SEASON, start=False)
+    c.execute("update drafts set status = 'complete' where draft_id = %s", (pd,))
+    kd = world.draft("off-k", [[a, b]], draft_type="keeper", clock=180, is_test=False, season=AWARD_SEASON)
+    x, y = world.players(kd, 2)
+    assert ds.make_pick(c, kd, a, x, "web", "mgr-a", at(25))["seconds_used"] == 25
+    ds.make_pick(c, kd, b, y, "web", "mgr-b", at(40))
+    assert world.status(kd) == "complete"
+    assert c.execute("select count(*) from wb_ledger where kind = 'draft_award' and season = %s", (AWARD_SEASON,)).fetchone()[0] == 0
+    assert c.execute("select count(*) from notifications where kind = 'speed_awards' and payload->>'draft_id' = %s", (kd,)).fetchone()[0] == 0
+    assert {r[0] for r in ds.speed_rows(c, AWARD_SEASON, False)} == {a, b}
+
+
+def test_13_speed_awards_paid_once_after_the_second_draft(world, monkeypatch):
+    monkeypatch.setattr(ds, "PAY_SPEED_AWARDS", True)        # the payout itself still works when switched back on
     c = world.conn
     t = world.teams[:8]
     c.execute("insert into draft_award_amounts (season, place, amount) select %s, place, amount from draft_award_amounts where season = 2027", (AWARD_SEASON,))

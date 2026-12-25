@@ -40,6 +40,10 @@ log = logging.getLogger(__name__)
 # The picks table (the spec's "draft_picks"). It is draft_picks_live until the cutover renames the Spec 01
 # mirror away; then change this ONE line to "draft_picks" (see scripts/db/cutover_draft_rename.sql).
 PICKS_TABLE = "draft_picks_live"
+RANKING_MIN = 500          # an uploaded ranking must cover this many eligible players (or all of them, if fewer)
+# Zach, 2026-12-25: the fastest-drafter awards are dropped for now. Every pick still records seconds_used, and
+# speed_rows() / speed_standings() still read it for an audit; nothing is paid or announced on completion.
+PAY_SPEED_AWARDS = False
 # Clock lengths per draft type live in the draft_defaults table (db/migrations/0004_draft.sql), nowhere else.
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
 WARNING_SECONDS = 60            # the 60-second warning
@@ -277,7 +281,7 @@ def preflight(conn, draft_id):
     """Problems that must be fixed before the draft opens (empty list = ready).
 
     * every team's draftable slots match its open prepaid prospect slots (slots are picks), prospect draft only
-    * if a ranking was uploaded: every ranked player is eligible, and every eligible player is ranked
+    * if a ranking was uploaded: every ranked player is eligible, and it covers at least RANKING_MIN eligible players
     """
     d = _draft(conn, draft_id)
     problems = []
@@ -301,11 +305,12 @@ def preflight(conn, draft_id):
         for r in _all(conn, """select pl.name, pl.reason from draft_rankings k join draft_pool(%s) pl on pl.upid = k.upid
                                 where k.draft_id = %s and not pl.eligible order by k.rank limit 10""", (draft_id, draft_id)):
             problems.append(f"Ranked player {r['name']} is not eligible: {r['reason']}.")
-        missing = _all(conn, """select pl.name from draft_pool(%s) pl
-                                 where pl.eligible and pl.draft_rank is null order by pl.name limit 10""", (draft_id,))
-        if missing:
-            n = _one(conn, "select count(*) as n from draft_pool(%s) pl where pl.eligible and pl.draft_rank is null", (draft_id,))["n"]
-            problems.append(f"{n} eligible player(s) are missing from the ranking, e.g. " + ", ".join(m["name"] for m in missing) + ".")
+        # Zach, 2026-12-25: the ranking covers the top RANKING_MIN players; anyone else is found by search.
+        n = _one(conn, """select count(*) filter (where pl.draft_rank is not null) as ranked, count(*) as total
+                            from draft_pool(%s) pl where pl.eligible""", (draft_id,))
+        need = min(RANKING_MIN, n["total"])
+        if n["ranked"] < need:
+            problems.append(f"The ranking covers {n['ranked']} eligible player(s); it needs at least {need}.")
         # the FYPD rule for FYPD slots: autopick in rounds 1-2 can only take FYPD players, so the ranking must hold
         # enough of them or the draft would pause at the first FYPD timeout
         fypd_slots = _all(conn, "select round from draft_slots where draft_id = %s and round_type = 'fypd' and skip_reason is null", (draft_id,))
@@ -1202,7 +1207,7 @@ def pay_speed_awards(conn, season, now=None):
 def _on_complete(conn, d, now):
     """A draft just completed: pay the awards if it was the season's second draft, else post the standings so far.
     Payment is its own savepoint: if it fails, the pick that completed the draft still stands and Zach is alerted."""
-    if d["is_test"]:
+    if d["is_test"] or not PAY_SPEED_AWARDS:
         return
     try:
         with conn.transaction():
