@@ -26,6 +26,7 @@ NS = {"y": "http://fantasysports.yahooapis.com/fantasy/v2/base.rng"}
 PAGE = 25
 PAUSE_SECONDS = 2
 OUT = "data/yahoo_player_ranks.json"
+SEASON = 2026
 
 
 def _text(node, path):
@@ -56,11 +57,28 @@ def fetch(top, sort):
     return out
 
 
+def probe():
+    """Print a sample of each sort so a person can see which one is a real ranking. Writes nothing."""
+    headers = {"Authorization": f"Bearer {get_access_token()}"}
+    base = f"https://fantasysports.yahooapis.com/fantasy/v2/league/{GAME_KEY}.l.{LEAGUE_ID}/players"
+    for params in ("sort=AR;sort_type=season", f"sort=AR;sort_type=season;sort_season={SEASON}", "sort=OR",
+                   f"sort=OR;sort_season={SEASON}", "sort=PTS;sort_type=season", f"status=ALL;sort=AR;sort_type=season;sort_season={SEASON}"):
+        for start in (0, 100):
+            response = requests.get(f"{base};{params};start={start};count={PAGE}", headers=headers, timeout=30)
+            names = ([_text(x, "y:name/y:full") for x in ET.fromstring(response.text).findall(".//y:player", NS)][:10]
+                     if response.status_code == 200 else f"HTTP {response.status_code}")
+            print(f"{params} @ {start}: {names}")
+            time.sleep(PAUSE_SECONDS)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--top", type=int, default=500)
     ap.add_argument("--sort", default="AR", choices=["AR", "OR"])
+    ap.add_argument("--probe", action="store_true")
     args = ap.parse_args()
+    if args.probe:
+        return probe()
 
     rows = fetch(args.top, args.sort)
     with open("data/combined_players.json", encoding="utf-8") as f:

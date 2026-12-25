@@ -11,7 +11,7 @@ on:
         required: false
         default: "500"
       sort:
-        description: "AR = season as played, OR = Yahoo preseason rank"
+        description: "AR = season as played, OR = Yahoo preseason rank, probe = print samples only"
         required: false
         default: "AR"
 
@@ -33,7 +33,9 @@ jobs:
           YAHOO_CLIENT_SECRET: ${{ secrets.YAHOO_CLIENT_SECRET }}
           TOP: ${{ inputs.top }}
           SORT: ${{ inputs.sort }}
-        run: python3 data_pipeline/fetch_yahoo_player_ranks.py --top "$TOP" --sort "$SORT"
+        run: |
+          if [ "$SORT" = "probe" ]; then python3 data_pipeline/fetch_yahoo_player_ranks.py --probe
+          else python3 data_pipeline/fetch_yahoo_player_ranks.py --top "$TOP" --sort "$SORT"; fi
       - name: Commit the ranking
         run: |
           git config user.name "github-actions[bot]"
