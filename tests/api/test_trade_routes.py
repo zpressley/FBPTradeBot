@@ -181,6 +181,13 @@ def test_admin_reject_manual_entry_and_void(api, w):                    # spec 0
     api.post(f"{BASE}/{tid}/accept", headers=as_team(B))
     assert api.post(f"{BASE}/admin/{tid}/reject", json={"reason": "Lopsided"}, headers=as_team(ADMIN)).json()["status"] == "rejected"
 
+    draft = offer(w, w.P(a, A, B), w.P(b, B, A))
+    assert api.post(f"{BASE}/preview", json=draft, headers=as_team(ADMIN)).json()["blocks"] == []    # an admin, for other teams
+    assert api.post(f"{BASE}/preview", json=draft, headers=as_team(C)).status_code == 403             # anyone else: no
+    spare = w.player(A)
+    body = {**draft, "team_drops": [{"team": A, "upid": spare}]}
+    assert api.post(f"{BASE}", json=body, headers=as_team(B)).status_code == 200                      # ignored on a normal offer
+    assert w.owner(spare) == A and w.conn.execute("select count(*) from trade_drops where upid = %s", (spare,)).fetchone()[0] == 0
     body = {**offer(w, w.P(a, A, B), w.P(b, B, A), note="Agreed in Discord"), "client_token": "route-test-1"}
     r = api.post(f"{BASE}/admin/manual", json=body, headers=as_team(ADMIN))
     assert r.status_code == 200, r.text

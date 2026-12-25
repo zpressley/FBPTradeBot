@@ -41,22 +41,22 @@ class Item(BaseModel):
     amount: int | None = None
 
 
-class Offer(BaseModel):
-    teams: list[str]
-    items: list[Item]
-    drops: list[str] = []          # upids the SENDER drops; another team names its own when it accepts
-    note: str | None = None
-    season: int | None = None
-
-
 class Drop(BaseModel):
     team: str
     upid: str
 
 
+class Offer(BaseModel):
+    teams: list[str]
+    items: list[Item]
+    drops: list[str] = []          # upids the SENDER drops; another team names its own when it accepts
+    team_drops: list[Drop] = []    # each team's drops, for an admin entering (or previewing) a deal by hand; ignored otherwise
+    note: str | None = None
+    season: int | None = None
+
+
 class Manual(Offer):
     client_token: str
-    team_drops: list[Drop] = []    # an admin entering a deal by hand names each team's drops
 
 
 class Accept(BaseModel):
@@ -96,6 +96,14 @@ def _trade(conn, body: Offer, team: str) -> dict:
             "drops": [{"team": team, "upid": u} for u in body.drops]}
 
 
+def _by_hand(trade: dict, body: Offer) -> dict:
+    """A deal an admin enters for other teams: filed under the first team, with each team's drops as given."""
+    if trade["teams"]:
+        trade["created_by"] = trade["teams"][0]
+    trade["drops"] = [{"team": d.team.strip().upper(), "upid": d.upid} for d in body.team_drops]
+    return trade
+
+
 def _card(conn, service, trade, viewer):
     """A stored trade as the website shows it."""
     card = {"trade": trade, "receives": service.receives(conn, trade["trade_id"]),
@@ -114,7 +122,12 @@ def get_builder(season: int | None = None, team: str = Depends(manager_team)):
 
 @router.post("/preview")
 def post_preview(body: Offer, team: str = Depends(manager_team)):
-    return _call(lambda conn, service: service.build_preview(conn, _trade(conn, body, team), team))
+    def go(conn, service):
+        trade = _trade(conn, body, team)
+        if team not in trade["teams"]:          # an admin building a deal between other teams; build_preview checks the role
+            _by_hand(trade, body)
+        return service.build_preview(conn, trade, team)
+    return _call(go)
 
 
 @router.post("")
@@ -136,9 +149,7 @@ def get_admin_queue(team: str = Depends(manager_team)):
 @router.post("/admin/manual")
 def post_admin_manual(body: Manual, team: str = Depends(manager_team)):
     def go(conn, service):
-        trade = _trade(conn, body, team)
-        trade["created_by"] = trade["teams"][0] if trade["teams"] else team
-        trade["drops"] = [{"team": d.team.strip().upper(), "upid": d.upid} for d in body.team_drops]
+        trade = _by_hand(_trade(conn, body, team), body)
         return service.admin_manual_entry(conn, trade, team, body.note, body.client_token)
     return _call(go)
 
