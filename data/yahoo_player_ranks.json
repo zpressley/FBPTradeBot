@@ -1,0 +1,4509 @@
+{
+  "pulled_at": "2026-12-25T11:36:08.375461+00:00",
+  "game_key": "469",
+  "sort": "AR",
+  "count": 500,
+  "unmatched": 72,
+  "players": [
+    {
+      "rank": 1,
+      "yahoo_id": "10883",
+      "name": "Yordan Alvarez",
+      "team": "HOU",
+      "position": "OF",
+      "upid": "1989",
+      "mlb_id": 670541
+    },
+    {
+      "rank": 2,
+      "yahoo_id": "12157",
+      "name": "Pete Crow-Armstrong",
+      "team": "CHC",
+      "position": "CF",
+      "upid": "3508",
+      "mlb_id": 691718
+    },
+    {
+      "rank": 3,
+      "yahoo_id": "60419",
+      "name": "Junior Caminero",
+      "team": "TB",
+      "position": "3B",
+      "upid": "4463",
+      "mlb_id": 691406
+    },
+    {
+      "rank": 4,
+      "yahoo_id": "10918",
+      "name": "Pete Alonso",
+      "team": "BAL",
+      "position": "1B",
+      "upid": "1971",
+      "mlb_id": 624413
+    },
+    {
+      "rank": 5,
+      "yahoo_id": "60254",
+      "name": "Jacob Misiorowski",
+      "team": "MIL",
+      "position": "SP",
+      "upid": "3906",
+      "mlb_id": 694819
+    },
+    {
+      "rank": 6,
+      "yahoo_id": "10639",
+      "name": "Fernando Tatis Jr.",
+      "team": "SD",
+      "position": "2B,OF",
+      "upid": "1945",
+      "mlb_id": 665487
+    },
+    {
+      "rank": 7,
+      "yahoo_id": "11781",
+      "name": "Miguel Vargas",
+      "team": "CWS",
+      "position": "1B,3B",
+      "upid": "3501",
+      "mlb_id": 678246
+    },
+    {
+      "rank": 8,
+      "yahoo_id": "62137",
+      "name": "Ben Rice",
+      "team": "NYY",
+      "position": "C,1B",
+      "upid": "5891",
+      "mlb_id": 700250
+    },
+    {
+      "rank": 9,
+      "yahoo_id": "11104",
+      "name": "Randy Arozarena",
+      "team": "SEA",
+      "position": "CF",
+      "upid": "3116",
+      "mlb_id": 668227
+    },
+    {
+      "rank": 10,
+      "yahoo_id": "12505",
+      "name": "Mason Miller",
+      "team": "SD",
+      "position": "RP",
+      "upid": "3388",
+      "mlb_id": 695243
+    },
+    {
+      "rank": 11,
+      "yahoo_id": "12393",
+      "name": "Elly De La Cruz",
+      "team": "CIN",
+      "position": "SS",
+      "upid": "2445",
+      "mlb_id": 682829
+    },
+    {
+      "rank": 12,
+      "yahoo_id": "11822",
+      "name": "CJ Abrams",
+      "team": "WSH",
+      "position": "2B,SS",
+      "upid": "4424",
+      "mlb_id": 682928
+    },
+    {
+      "rank": 13,
+      "yahoo_id": "8875",
+      "name": "Bryce Harper",
+      "team": "PHI",
+      "position": "1B,OF",
+      "upid": "2210",
+      "mlb_id": 547180
+    },
+    {
+      "rank": 14,
+      "yahoo_id": "12100",
+      "name": "Otto Lopez",
+      "team": "MIA",
+      "position": "2B,SS",
+      "upid": "3860",
+      "mlb_id": 672640
+    },
+    {
+      "rank": 15,
+      "yahoo_id": "12521",
+      "name": "James Wood",
+      "team": "WSH",
+      "position": "OF",
+      "upid": "3521",
+      "mlb_id": 695578
+    },
+    {
+      "rank": 16,
+      "yahoo_id": "12550",
+      "name": "Alec Burleson",
+      "team": "STL",
+      "position": "1B,OF",
+      "upid": "3831",
+      "mlb_id": 676475
+    },
+    {
+      "rank": 17,
+      "yahoo_id": "62955",
+      "name": "Kevin McGonigle",
+      "team": "DET",
+      "position": "3B,SS",
+      "upid": "6591",
+      "mlb_id": 805808
+    },
+    {
+      "rank": 18,
+      "yahoo_id": "10183",
+      "name": "Alex Bregman",
+      "team": "CHC",
+      "position": "3B",
+      "upid": "1882",
+      "mlb_id": 608324
+    },
+    {
+      "rank": 19,
+      "yahoo_id": "11343",
+      "name": "Brice Turang",
+      "team": "MIL",
+      "position": "2B",
+      "upid": "3707",
+      "mlb_id": 668930
+    },
+    {
+      "rank": 20,
+      "yahoo_id": "10465",
+      "name": "Yandy Díaz",
+      "team": "TB",
+      "position": "1B",
+      "upid": "3399",
+      "mlb_id": 650490
+    },
+    {
+      "rank": 21,
+      "yahoo_id": "60129",
+      "name": "Sal Stewart",
+      "team": "CIN",
+      "position": "1B,2B,3B",
+      "upid": "3951",
+      "mlb_id": 701398
+    },
+    {
+      "rank": 22,
+      "yahoo_id": "12695",
+      "name": "Louis Varland",
+      "team": "TOR",
+      "position": "RP",
+      "upid": "3727",
+      "mlb_id": 686973
+    },
+    {
+      "rank": 23,
+      "yahoo_id": "1000001",
+      "name": "Shohei Ohtani (Batter)",
+      "team": "LAD",
+      "position": "Util",
+      "upid": "1919",
+      "mlb_id": 660271
+    },
+    {
+      "rank": 24,
+      "yahoo_id": "9605",
+      "name": "Matt Olson",
+      "team": "ATL",
+      "position": "1B",
+      "upid": "1893",
+      "mlb_id": 621566
+    },
+    {
+      "rank": 25,
+      "yahoo_id": "11771",
+      "name": "Bobby Witt Jr.",
+      "team": "KC",
+      "position": "SS",
+      "upid": "4295",
+      "mlb_id": 677951
+    },
+    {
+      "rank": 26,
+      "yahoo_id": "12024",
+      "name": "Jordan Walker",
+      "team": "STL",
+      "position": "OF",
+      "upid": "3440",
+      "mlb_id": 691023
+    },
+    {
+      "rank": 27,
+      "yahoo_id": "60016",
+      "name": "Cade Smith",
+      "team": "CLE",
+      "position": "RP",
+      "upid": "6524",
+      "mlb_id": 671922
+    },
+    {
+      "rank": 28,
+      "yahoo_id": "64985",
+      "name": "Cam Schlittler",
+      "team": "NYY",
+      "position": "SP",
+      "upid": "7568",
+      "mlb_id": 693645
+    },
+    {
+      "rank": 29,
+      "yahoo_id": "9861",
+      "name": "Kyle Schwarber",
+      "team": "PHI",
+      "position": "1B,OF",
+      "upid": "1959",
+      "mlb_id": 656941
+    },
+    {
+      "rank": 30,
+      "yahoo_id": "10131",
+      "name": "Josh Hader",
+      "team": "HOU",
+      "position": "RP",
+      "upid": "1908",
+      "mlb_id": 623352
+    },
+    {
+      "rank": 31,
+      "yahoo_id": "11495",
+      "name": "Jhoan Duran",
+      "team": "PHI",
+      "position": "RP",
+      "upid": "4023",
+      "mlb_id": 661395
+    },
+    {
+      "rank": 32,
+      "yahoo_id": "10235",
+      "name": "Rafael Devers",
+      "team": "SF",
+      "position": "1B",
+      "upid": "1915",
+      "mlb_id": 646240
+    },
+    {
+      "rank": 33,
+      "yahoo_id": "12480",
+      "name": "Jackson Chourio",
+      "team": "MIL",
+      "position": "CF",
+      "upid": "3468",
+      "mlb_id": 694192
+    },
+    {
+      "rank": 34,
+      "yahoo_id": "64030",
+      "name": "Brandyn Garcia",
+      "team": "AZ",
+      "position": "RP",
+      "upid": "7713",
+      "mlb_id": 805299
+    },
+    {
+      "rank": 35,
+      "yahoo_id": "12056",
+      "name": "Michael Harris II",
+      "team": "ATL",
+      "position": "CF",
+      "upid": "4284",
+      "mlb_id": 671739
+    },
+    {
+      "rank": 36,
+      "yahoo_id": "11265",
+      "name": "Jake McCarthy",
+      "team": "COL",
+      "position": "CF",
+      "upid": "4294",
+      "mlb_id": 664983
+    },
+    {
+      "rank": 37,
+      "yahoo_id": "12588",
+      "name": "Seiya Suzuki",
+      "team": "SD",
+      "position": "OF",
+      "upid": "4298",
+      "mlb_id": 673548
+    },
+    {
+      "rank": 38,
+      "yahoo_id": "10600",
+      "name": "Jake Bauers",
+      "team": "BOS",
+      "position": "1B,OF",
+      "upid": "2586",
+      "mlb_id": 641343
+    },
+    {
+      "rank": 39,
+      "yahoo_id": "11855",
+      "name": "Gabriel Moreno",
+      "team": "AZ",
+      "position": "C",
+      "upid": "3439",
+      "mlb_id": 672515
+    },
+    {
+      "rank": 40,
+      "yahoo_id": "8780",
+      "name": "Chris Sale",
+      "team": "ATL",
+      "position": "SP",
+      "upid": "1937",
+      "mlb_id": 519242
+    },
+    {
+      "rank": 41,
+      "yahoo_id": "11125",
+      "name": "Brandon Lowe",
+      "team": "PIT",
+      "position": "2B",
+      "upid": "1929",
+      "mlb_id": 664040
+    },
+    {
+      "rank": 42,
+      "yahoo_id": "12086",
+      "name": "Jacob Latz",
+      "team": "TEX",
+      "position": "SP,RP",
+      "upid": "4337",
+      "mlb_id": 656641
+    },
+    {
+      "rank": 43,
+      "yahoo_id": "11998",
+      "name": "Bryan Baker",
+      "team": "TB",
+      "position": "RP",
+      "upid": "4027",
+      "mlb_id": 641329
+    },
+    {
+      "rank": 44,
+      "yahoo_id": "11358",
+      "name": "Garrett Whitlock",
+      "team": "BOS",
+      "position": "RP",
+      "upid": "2498",
+      "mlb_id": 676477
+    },
+    {
+      "rank": 45,
+      "yahoo_id": "60412",
+      "name": "Mason Montgomery",
+      "team": "PIT",
+      "position": "SP,RP",
+      "upid": "3730",
+      "mlb_id": 682254
+    },
+    {
+      "rank": 46,
+      "yahoo_id": "61787",
+      "name": "TJ Rumfield",
+      "team": "COL",
+      "position": "1B",
+      "upid": "4634",
+      "mlb_id": 681198
+    },
+    {
+      "rank": 47,
+      "yahoo_id": "11717",
+      "name": "Trevor Megill",
+      "team": "MIL",
+      "position": "RP",
+      "upid": "3319",
+      "mlb_id": 656730
+    },
+    {
+      "rank": 48,
+      "yahoo_id": "10432",
+      "name": "Tanner Scott",
+      "team": "LAD",
+      "position": "RP",
+      "upid": "3265",
+      "mlb_id": 656945
+    },
+    {
+      "rank": 49,
+      "yahoo_id": "11221",
+      "name": "Luis Arraez",
+      "team": "NYY",
+      "position": "1B,2B",
+      "upid": "2893",
+      "mlb_id": 650333
+    },
+    {
+      "rank": 50,
+      "yahoo_id": "1000002",
+      "name": "Shohei Ohtani (Pitcher)",
+      "team": "LAD",
+      "position": "SP",
+      "upid": "1920",
+      "mlb_id": 660271
+    },
+    {
+      "rank": 51,
+      "yahoo_id": "8616",
+      "name": "Aroldis Chapman",
+      "team": "BOS",
+      "position": "RP",
+      "upid": "1902",
+      "mlb_id": 547973
+    },
+    {
+      "rank": 52,
+      "yahoo_id": "63091",
+      "name": "Erik Sabrowski",
+      "team": "CLE",
+      "position": "RP",
+      "upid": "6611",
+      "mlb_id": 681870
+    },
+    {
+      "rank": 53,
+      "yahoo_id": "62467",
+      "name": "Juan Morillo",
+      "team": "AZ",
+      "position": "RP",
+      "upid": "6653",
+      "mlb_id": "666661"
+    },
+    {
+      "rank": 54,
+      "yahoo_id": "10881",
+      "name": "Isaac Paredes",
+      "team": "HOU",
+      "position": "1B,3B",
+      "upid": "2555",
+      "mlb_id": 670623
+    },
+    {
+      "rank": 55,
+      "yahoo_id": "10438",
+      "name": "Dylan Cease",
+      "team": "TOR",
+      "position": "SP",
+      "upid": "1943",
+      "mlb_id": 656302
+    },
+    {
+      "rank": 56,
+      "yahoo_id": "10109",
+      "name": "Steven Okert",
+      "team": "MIN",
+      "position": "RP",
+      "upid": "3255",
+      "mlb_id": 595345
+    },
+    {
+      "rank": 57,
+      "yahoo_id": "61577",
+      "name": "Cam Booser",
+      "team": "TB",
+      "position": "RP",
+      "upid": "6155",
+      "mlb_id": 592155
+    },
+    {
+      "rank": 58,
+      "yahoo_id": "11920",
+      "name": "Alex Vesia",
+      "team": "NYM",
+      "position": "RP",
+      "upid": "2061",
+      "mlb_id": 681911
+    },
+    {
+      "rank": 59,
+      "yahoo_id": "60077",
+      "name": "Drake Baldwin",
+      "team": "ATL",
+      "position": "C",
+      "upid": "4575",
+      "mlb_id": 686948
+    },
+    {
+      "rank": 60,
+      "yahoo_id": "10577",
+      "name": "Bryan Reynolds",
+      "team": "PIT",
+      "position": "CF",
+      "upid": "1930",
+      "mlb_id": 668804
+    },
+    {
+      "rank": 61,
+      "yahoo_id": "64329",
+      "name": "Carson Benge",
+      "team": "NYM",
+      "position": "CF",
+      "upid": "7591",
+      "mlb_id": 701807
+    },
+    {
+      "rank": 62,
+      "yahoo_id": "12746",
+      "name": "Abner Uribe",
+      "team": "MIL",
+      "position": "RP",
+      "upid": "6097",
+      "mlb_id": 682842
+    },
+    {
+      "rank": 63,
+      "yahoo_id": "64315",
+      "name": "Hagen Smith",
+      "team": "CWS",
+      "position": "SP,RP",
+      "upid": "7674",
+      "mlb_id": 696146
+    },
+    {
+      "rank": 64,
+      "yahoo_id": "8658",
+      "name": "Freddie Freeman",
+      "team": "LAD",
+      "position": "1B",
+      "upid": "1877",
+      "mlb_id": 518692
+    },
+    {
+      "rank": 65,
+      "yahoo_id": "10574",
+      "name": "Adrian Morejon",
+      "team": "TOR",
+      "position": "RP",
+      "upid": "2025",
+      "mlb_id": 670970
+    },
+    {
+      "rank": 66,
+      "yahoo_id": "60239",
+      "name": "Edgardo Henriquez",
+      "team": "LAD",
+      "position": "RP",
+      "upid": "6075",
+      "mlb_id": 683618
+    },
+    {
+      "rank": 67,
+      "yahoo_id": "12727",
+      "name": "Brent Headrick",
+      "team": "NYY",
+      "position": "RP",
+      "upid": "6365",
+      "mlb_id": 687396
+    },
+    {
+      "rank": 68,
+      "yahoo_id": "12275",
+      "name": "Dylan Lee",
+      "team": "ATL",
+      "position": "RP",
+      "upid": "2424",
+      "mlb_id": 669276
+    },
+    {
+      "rank": 69,
+      "yahoo_id": "61769",
+      "name": "Nate Lavender",
+      "team": "NYM",
+      "position": "RP",
+      "upid": "6426",
+      "mlb_id": 681320
+    },
+    {
+      "rank": 70,
+      "yahoo_id": "11722",
+      "name": "Corbin Carroll",
+      "team": "AZ",
+      "position": "CF",
+      "upid": "3436",
+      "mlb_id": 682998
+    },
+    {
+      "rank": 71,
+      "yahoo_id": "63027",
+      "name": "Grant Taylor",
+      "team": "CWS",
+      "position": "SP,RP",
+      "upid": "6752",
+      "mlb_id": 691799
+    },
+    {
+      "rank": 72,
+      "yahoo_id": "12354",
+      "name": "Robert Suarez",
+      "team": "ATL",
+      "position": "RP",
+      "upid": "4046",
+      "mlb_id": 663158
+    },
+    {
+      "rank": 73,
+      "yahoo_id": "12040",
+      "name": "Garrett Stallings",
+      "team": "HOU",
+      "position": "SP,RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 74,
+      "yahoo_id": "11268",
+      "name": "William Contreras",
+      "team": "MIL",
+      "position": "C",
+      "upid": "3381",
+      "mlb_id": 661388
+    },
+    {
+      "rank": 75,
+      "yahoo_id": "11645",
+      "name": "David Bednar",
+      "team": "NYY",
+      "position": "RP",
+      "upid": "2349",
+      "mlb_id": 670280
+    },
+    {
+      "rank": 76,
+      "yahoo_id": "10964",
+      "name": "Luis García Jr.",
+      "team": "NYY",
+      "position": "1B,2B",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 77,
+      "yahoo_id": "12278",
+      "name": "Matt Brash",
+      "team": "SEA",
+      "position": "RP",
+      "upid": "4048",
+      "mlb_id": 666374
+    },
+    {
+      "rank": 78,
+      "yahoo_id": "12194",
+      "name": "Anthony Bender",
+      "team": "MIA",
+      "position": "RP",
+      "upid": "2101",
+      "mlb_id": 669622
+    },
+    {
+      "rank": 79,
+      "yahoo_id": "12522",
+      "name": "Jackson Merrill",
+      "team": "SD",
+      "position": "CF",
+      "upid": "2575",
+      "mlb_id": 701538
+    },
+    {
+      "rank": 80,
+      "yahoo_id": "64992",
+      "name": "Bradgley Rodriguez",
+      "team": "SD",
+      "position": "SP,RP",
+      "upid": "4611",
+      "mlb_id": 699134
+    },
+    {
+      "rank": 81,
+      "yahoo_id": "10217",
+      "name": "Luke Weaver",
+      "team": "PIT",
+      "position": "RP",
+      "upid": "2916",
+      "mlb_id": 596133
+    },
+    {
+      "rank": 82,
+      "yahoo_id": "12148",
+      "name": "Andy Pages",
+      "team": "LAD",
+      "position": "CF",
+      "upid": "3478",
+      "mlb_id": 681624
+    },
+    {
+      "rank": 83,
+      "yahoo_id": "10148",
+      "name": "Blake Snell",
+      "team": "LAD",
+      "position": "SP",
+      "upid": "1887",
+      "mlb_id": 605483
+    },
+    {
+      "rank": 84,
+      "yahoo_id": "62487",
+      "name": "Didier Fuentes",
+      "team": "ATL",
+      "position": "SP,RP",
+      "upid": "7304",
+      "mlb_id": 800311
+    },
+    {
+      "rank": 85,
+      "yahoo_id": "12768",
+      "name": "Kevin Kelly",
+      "team": "TB",
+      "position": "RP",
+      "upid": "6376",
+      "mlb_id": 687330
+    },
+    {
+      "rank": 86,
+      "yahoo_id": "12309",
+      "name": "Jonathan Aranda",
+      "team": "TB",
+      "position": "1B",
+      "upid": "3998",
+      "mlb_id": 666018
+    },
+    {
+      "rank": 87,
+      "yahoo_id": "10626",
+      "name": "Juan Soto",
+      "team": "NYM",
+      "position": "OF",
+      "upid": "1909",
+      "mlb_id": 665742
+    },
+    {
+      "rank": 88,
+      "yahoo_id": "61881",
+      "name": "Brendan Cellucci",
+      "team": "SF",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 89,
+      "yahoo_id": "60214",
+      "name": "Zach Neto",
+      "team": "LAA",
+      "position": "SS",
+      "upid": "3887",
+      "mlb_id": 687263
+    },
+    {
+      "rank": 90,
+      "yahoo_id": "65037",
+      "name": "Samy Natera Jr.",
+      "team": "LAA",
+      "position": "RP",
+      "upid": "7805",
+      "mlb_id": 696519
+    },
+    {
+      "rank": 91,
+      "yahoo_id": "12208",
+      "name": "Tayler Saucedo",
+      "team": "LAA",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 92,
+      "yahoo_id": "12748",
+      "name": "Ben Brown",
+      "team": "CHC",
+      "position": "SP,RP",
+      "upid": "3586",
+      "mlb_id": 676962
+    },
+    {
+      "rank": 93,
+      "yahoo_id": "12114",
+      "name": "Tyler Wells",
+      "team": "TB",
+      "position": "SP,RP",
+      "upid": "3350",
+      "mlb_id": 669330
+    },
+    {
+      "rank": 94,
+      "yahoo_id": "12302",
+      "name": "Daniel Duarte",
+      "team": "NYM",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 95,
+      "yahoo_id": "10848",
+      "name": "DL Hall",
+      "team": "MIL",
+      "position": "SP,RP",
+      "upid": "3497",
+      "mlb_id": 669084
+    },
+    {
+      "rank": 96,
+      "yahoo_id": "12614",
+      "name": "Yennier Cano",
+      "team": "BAL",
+      "position": "RP",
+      "upid": "4255",
+      "mlb_id": 666974
+    },
+    {
+      "rank": 97,
+      "yahoo_id": "11760",
+      "name": "Riley Greene",
+      "team": "DET",
+      "position": "CF",
+      "upid": "4315",
+      "mlb_id": 682985
+    },
+    {
+      "rank": 98,
+      "yahoo_id": "12367",
+      "name": "Dylan Dodd",
+      "team": "ATL",
+      "position": "RP",
+      "upid": "4299",
+      "mlb_id": 689266
+    },
+    {
+      "rank": 99,
+      "yahoo_id": "9105",
+      "name": "Nolan Arenado",
+      "team": "AZ",
+      "position": "3B",
+      "upid": "1880",
+      "mlb_id": 571448
+    },
+    {
+      "rank": 100,
+      "yahoo_id": "12409",
+      "name": "Hunter Goodman",
+      "team": "COL",
+      "position": "C",
+      "upid": "3836",
+      "mlb_id": 696100
+    },
+    {
+      "rank": 101,
+      "yahoo_id": "12616",
+      "name": "Colin Holderman",
+      "team": "CLE",
+      "position": "RP",
+      "upid": "4072",
+      "mlb_id": 670059
+    },
+    {
+      "rank": 102,
+      "yahoo_id": "63023",
+      "name": "Luke Keaschall",
+      "team": "MIN",
+      "position": "2B,CF",
+      "upid": "6720",
+      "mlb_id": 807712
+    },
+    {
+      "rank": 103,
+      "yahoo_id": "12750",
+      "name": "Justin Martinez",
+      "team": "AZ",
+      "position": "RP",
+      "upid": "5216",
+      "mlb_id": 679885
+    },
+    {
+      "rank": 104,
+      "yahoo_id": "11417",
+      "name": "Geraldo Perdomo",
+      "team": "AZ",
+      "position": "SS",
+      "upid": "4324",
+      "mlb_id": 672695
+    },
+    {
+      "rank": 105,
+      "yahoo_id": "9896",
+      "name": "Jeff Hoffman",
+      "team": "MIN",
+      "position": "RP",
+      "upid": "2641",
+      "mlb_id": 656546
+    },
+    {
+      "rank": 106,
+      "yahoo_id": "63448",
+      "name": "Michael Petersen",
+      "team": "MIA",
+      "position": "RP",
+      "upid": "6969",
+      "mlb_id": 656848
+    },
+    {
+      "rank": 107,
+      "yahoo_id": "11769",
+      "name": "Jonathan Bowlan",
+      "team": "PHI",
+      "position": "RP",
+      "upid": "3662",
+      "mlb_id": 680742
+    },
+    {
+      "rank": 108,
+      "yahoo_id": "12731",
+      "name": "Wilyer Abreu",
+      "team": "BOS",
+      "position": "CF",
+      "upid": "4727",
+      "mlb_id": 677800
+    },
+    {
+      "rank": 109,
+      "yahoo_id": "65131",
+      "name": "José Rodriguez",
+      "team": "TOR",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 110,
+      "yahoo_id": "63648",
+      "name": "Liam Hicks",
+      "team": "TB",
+      "position": "C,1B",
+      "upid": "5160",
+      "mlb_id": 689414
+    },
+    {
+      "rank": 111,
+      "yahoo_id": "65281",
+      "name": "Drew Sommers",
+      "team": "DET",
+      "position": "RP",
+      "upid": "8665",
+      "mlb_id": 805427
+    },
+    {
+      "rank": 112,
+      "yahoo_id": "12106",
+      "name": "Kervin Castro",
+      "team": "NYY",
+      "position": "RP",
+      "upid": "4239",
+      "mlb_id": 665645
+    },
+    {
+      "rank": 113,
+      "yahoo_id": "9902",
+      "name": "Raisel Iglesias",
+      "team": "ATL",
+      "position": "RP",
+      "upid": "1916",
+      "mlb_id": 628452
+    },
+    {
+      "rank": 114,
+      "yahoo_id": "60191",
+      "name": "Miguel Ullola",
+      "team": "HOU",
+      "position": "SP,RP",
+      "upid": "4561",
+      "mlb_id": 699044
+    },
+    {
+      "rank": 115,
+      "yahoo_id": "63515",
+      "name": "Yuki Matsui",
+      "team": "SD",
+      "position": "RP",
+      "upid": "7281",
+      "mlb_id": 673513
+    },
+    {
+      "rank": 116,
+      "yahoo_id": "61635",
+      "name": "Wyatt Olds",
+      "team": "BOS",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 117,
+      "yahoo_id": "10166",
+      "name": "Willson Contreras",
+      "team": "BOS",
+      "position": "1B",
+      "upid": "3384",
+      "mlb_id": 575929
+    },
+    {
+      "rank": 118,
+      "yahoo_id": "11815",
+      "name": "Erik Miller",
+      "team": "BOS",
+      "position": "RP",
+      "upid": "3770",
+      "mlb_id": 669062
+    },
+    {
+      "rank": 119,
+      "yahoo_id": "64997",
+      "name": "Trent Harris",
+      "team": "SF",
+      "position": "RP",
+      "upid": "7576",
+      "mlb_id": 805345
+    },
+    {
+      "rank": 120,
+      "yahoo_id": "12293",
+      "name": "Ray Kerr",
+      "team": "ATL",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 121,
+      "yahoo_id": "60741",
+      "name": "Riley Martin",
+      "team": "CHC",
+      "position": "RP",
+      "upid": "6734",
+      "mlb_id": 702303
+    },
+    {
+      "rank": 122,
+      "yahoo_id": "60138",
+      "name": "Chase DeLauter",
+      "team": "CLE",
+      "position": "CF",
+      "upid": "3903",
+      "mlb_id": 800050
+    },
+    {
+      "rank": 123,
+      "yahoo_id": "11453",
+      "name": "Rico Garcia",
+      "team": "BAL",
+      "position": "RP",
+      "upid": "4213",
+      "mlb_id": 670329
+    },
+    {
+      "rank": 124,
+      "yahoo_id": "9120",
+      "name": "Anthony Gose",
+      "team": "SF",
+      "position": "RP",
+      "upid": "2104",
+      "mlb_id": 543238
+    },
+    {
+      "rank": 125,
+      "yahoo_id": "10792",
+      "name": "Yacksel Ríos",
+      "team": "CHC",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 126,
+      "yahoo_id": "10383",
+      "name": "Ty Blach",
+      "team": "CHC",
+      "position": "SP",
+      "upid": "4074",
+      "mlb_id": 621389
+    },
+    {
+      "rank": 127,
+      "yahoo_id": "11763",
+      "name": "Tarik Skubal",
+      "team": "NYM",
+      "position": "SP",
+      "upid": "3266",
+      "mlb_id": 669373
+    },
+    {
+      "rank": 128,
+      "yahoo_id": "9992",
+      "name": "Vince Velasquez",
+      "team": "CHC",
+      "position": "SP,RP",
+      "upid": "3363",
+      "mlb_id": 592826
+    },
+    {
+      "rank": 129,
+      "yahoo_id": "60262",
+      "name": "Logan Henderson",
+      "team": "MIL",
+      "position": "SP",
+      "upid": "6082",
+      "mlb_id": 701656
+    },
+    {
+      "rank": 130,
+      "yahoo_id": "9555",
+      "name": "Carl Edwards Jr.",
+      "team": "NYM",
+      "position": "RP",
+      "upid": "4092",
+      "mlb_id": 605218
+    },
+    {
+      "rank": 131,
+      "yahoo_id": "62570",
+      "name": "Logan VanWey",
+      "team": "HOU",
+      "position": "RP",
+      "upid": "8682",
+      "mlb_id": 701121
+    },
+    {
+      "rank": 132,
+      "yahoo_id": "64013",
+      "name": "Jack Weisenburger",
+      "team": "NYM",
+      "position": "SP,RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 133,
+      "yahoo_id": "65105",
+      "name": "Jack Sinclair",
+      "team": "WSH",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 134,
+      "yahoo_id": "12492",
+      "name": "Josh Walker",
+      "team": "BAL",
+      "position": "RP",
+      "upid": "2779",
+      "mlb_id": 677020
+    },
+    {
+      "rank": 135,
+      "yahoo_id": "11632",
+      "name": "James Karinchak",
+      "team": "ATL",
+      "position": "RP",
+      "upid": "2614",
+      "mlb_id": 675916
+    },
+    {
+      "rank": 136,
+      "yahoo_id": "65156",
+      "name": "Welinton Herrera",
+      "team": "COL",
+      "position": "RP",
+      "upid": "7811",
+      "mlb_id": 700327
+    },
+    {
+      "rank": 137,
+      "yahoo_id": "11480",
+      "name": "Josiah Gray",
+      "team": "WSH",
+      "position": "SP",
+      "upid": "2782",
+      "mlb_id": 680686
+    },
+    {
+      "rank": 138,
+      "yahoo_id": "60196",
+      "name": "Alimber Santa",
+      "team": "HOU",
+      "position": "RP",
+      "upid": "6101",
+      "mlb_id": 695001
+    },
+    {
+      "rank": 139,
+      "yahoo_id": "11044",
+      "name": "Jonathan Loáisiga",
+      "team": "NYY",
+      "position": "RP",
+      "upid": "2714",
+      "mlb_id": 642528
+    },
+    {
+      "rank": 140,
+      "yahoo_id": "12675",
+      "name": "Kevin Herget",
+      "team": "NYM",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 141,
+      "yahoo_id": "66367",
+      "name": "Dylan Ross",
+      "team": "DET",
+      "position": "RP",
+      "upid": "7934",
+      "mlb_id": 697811
+    },
+    {
+      "rank": 142,
+      "yahoo_id": "66822",
+      "name": "Josh Hendrickson",
+      "team": "HOU",
+      "position": "SP,RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 143,
+      "yahoo_id": "65048",
+      "name": "William Kempner",
+      "team": "MIA",
+      "position": "RP",
+      "upid": "6747",
+      "mlb_id": 687531
+    },
+    {
+      "rank": 144,
+      "yahoo_id": "11691",
+      "name": "Brooks Kriske",
+      "team": "ATH",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 145,
+      "yahoo_id": "11788",
+      "name": "Antoine Kelly",
+      "team": "CLE",
+      "position": "SP",
+      "upid": "3859",
+      "mlb_id": 681520
+    },
+    {
+      "rank": 146,
+      "yahoo_id": "11713",
+      "name": "Yohan Ramírez",
+      "team": "PIT",
+      "position": "RP",
+      "upid": "3408",
+      "mlb_id": 670990
+    },
+    {
+      "rank": 147,
+      "yahoo_id": "12762",
+      "name": "Guillo Zuñiga",
+      "team": "NYM",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 148,
+      "yahoo_id": "65493",
+      "name": "Cameron Weston",
+      "team": "MIA",
+      "position": "SP,RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 149,
+      "yahoo_id": "63529",
+      "name": "Luis De León",
+      "team": "BAL",
+      "position": "SP,RP",
+      "upid": "7165",
+      "mlb_id": 801725
+    },
+    {
+      "rank": 150,
+      "yahoo_id": "12687",
+      "name": "Jeremiah Estrada",
+      "team": "SD",
+      "position": "RP",
+      "upid": "4155",
+      "mlb_id": 669093
+    },
+    {
+      "rank": 151,
+      "yahoo_id": "10145",
+      "name": "Tyron Guerrero",
+      "team": "BOS",
+      "position": "RP",
+      "upid": "8543",
+      "mlb_id": 594027
+    },
+    {
+      "rank": 152,
+      "yahoo_id": "10325",
+      "name": "Brock Stewart",
+      "team": "LAD",
+      "position": "RP",
+      "upid": "6198",
+      "mlb_id": 592779
+    },
+    {
+      "rank": 153,
+      "yahoo_id": "10269",
+      "name": "Derek Law",
+      "team": "AZ",
+      "position": "RP",
+      "upid": "2375",
+      "mlb_id": 571882
+    },
+    {
+      "rank": 154,
+      "yahoo_id": "10926",
+      "name": "Clarke Schmidt",
+      "team": "NYY",
+      "position": "SP",
+      "upid": "3987",
+      "mlb_id": 657376
+    },
+    {
+      "rank": 155,
+      "yahoo_id": "62279",
+      "name": "Tanner Andrews",
+      "team": "TOR",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 156,
+      "yahoo_id": "10526",
+      "name": "Cody Ponce",
+      "team": "TOR",
+      "position": "SP",
+      "upid": "2282",
+      "mlb_id": 664074
+    },
+    {
+      "rank": 157,
+      "yahoo_id": "12448",
+      "name": "Noah Murdock",
+      "team": "PIT",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 158,
+      "yahoo_id": "64312",
+      "name": "Jac Caglianone",
+      "team": "KC",
+      "position": "1B,OF",
+      "upid": "7685",
+      "mlb_id": 695506
+    },
+    {
+      "rank": 159,
+      "yahoo_id": "62262",
+      "name": "Jack Dreyer",
+      "team": "LAD",
+      "position": "SP,RP",
+      "upid": "6503",
+      "mlb_id": 676263
+    },
+    {
+      "rank": 160,
+      "yahoo_id": "11653",
+      "name": "Gabe Speier",
+      "team": "SEA",
+      "position": "RP",
+      "upid": "2489",
+      "mlb_id": 642100
+    },
+    {
+      "rank": 161,
+      "yahoo_id": "8758",
+      "name": "Kenley Jansen",
+      "team": "SF",
+      "position": "RP",
+      "upid": "1957",
+      "mlb_id": 445276
+    },
+    {
+      "rank": 162,
+      "yahoo_id": "11052",
+      "name": "Evan Phillips",
+      "team": "ATL",
+      "position": "RP",
+      "upid": "2477",
+      "mlb_id": 623465
+    },
+    {
+      "rank": 163,
+      "yahoo_id": "64866",
+      "name": "Eiberson Castellano",
+      "team": "SEA",
+      "position": "RP",
+      "upid": "7543",
+      "mlb_id": 682769
+    },
+    {
+      "rank": 164,
+      "yahoo_id": "63987",
+      "name": "Juan Burgos",
+      "team": "AZ",
+      "position": "RP",
+      "upid": "7925",
+      "mlb_id": 686228
+    },
+    {
+      "rank": 165,
+      "yahoo_id": "62643",
+      "name": "Jack Anderson",
+      "team": "SEA",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 166,
+      "yahoo_id": "9727",
+      "name": "Kirby Yates",
+      "team": "PIT",
+      "position": "RP",
+      "upid": "2835",
+      "mlb_id": 489446
+    },
+    {
+      "rank": 167,
+      "yahoo_id": "11789",
+      "name": "Drew Rasmussen",
+      "team": "TB",
+      "position": "SP",
+      "upid": "2409",
+      "mlb_id": 656876
+    },
+    {
+      "rank": 168,
+      "yahoo_id": "61370",
+      "name": "Brian Keller",
+      "team": "PHI",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 169,
+      "yahoo_id": "62403",
+      "name": "Jose Espada",
+      "team": "MIN",
+      "position": "RP",
+      "upid": "8512",
+      "mlb_id": 664744
+    },
+    {
+      "rank": 170,
+      "yahoo_id": "63309",
+      "name": "Jake Eder",
+      "team": "TB",
+      "position": "RP",
+      "upid": "2593",
+      "mlb_id": 671109
+    },
+    {
+      "rank": 171,
+      "yahoo_id": "63423",
+      "name": "Yoshinobu Yamamoto",
+      "team": "LAD",
+      "position": "SP",
+      "upid": "7287",
+      "mlb_id": 808967
+    },
+    {
+      "rank": 172,
+      "yahoo_id": "11799",
+      "name": "Dedniel Núñez",
+      "team": "NYM",
+      "position": "RP",
+      "upid": "6305",
+      "mlb_id": 673380
+    },
+    {
+      "rank": 173,
+      "yahoo_id": "60321",
+      "name": "Alex McFarlane",
+      "team": "PHI",
+      "position": "SP,RP",
+      "upid": "4683",
+      "mlb_id": 686934
+    },
+    {
+      "rank": 174,
+      "yahoo_id": "12574",
+      "name": "Ricky Tiedemann",
+      "team": "TOR",
+      "position": "SP,RP",
+      "upid": "3494",
+      "mlb_id": 694357
+    },
+    {
+      "rank": 175,
+      "yahoo_id": "9616",
+      "name": "Tyler Glasnow",
+      "team": "LAD",
+      "position": "SP",
+      "upid": "3338",
+      "mlb_id": 607192
+    },
+    {
+      "rank": 176,
+      "yahoo_id": "10683",
+      "name": "Nick Pivetta",
+      "team": "WSH",
+      "position": "SP",
+      "upid": "3043",
+      "mlb_id": 601713
+    },
+    {
+      "rank": 177,
+      "yahoo_id": "10756",
+      "name": "Paul Blackburn",
+      "team": "NYY",
+      "position": "SP,RP",
+      "upid": "3083",
+      "mlb_id": 621112
+    },
+    {
+      "rank": 178,
+      "yahoo_id": "65300",
+      "name": "Austin Peterson",
+      "team": "CLE",
+      "position": "SP",
+      "upid": "3565",
+      "mlb_id": 804926
+    },
+    {
+      "rank": 179,
+      "yahoo_id": "60118",
+      "name": "Cade Horton",
+      "team": "CHC",
+      "position": "SP",
+      "upid": "3894",
+      "mlb_id": 690990
+    },
+    {
+      "rank": 180,
+      "yahoo_id": "10141",
+      "name": "Zach Eflin",
+      "team": "BAL",
+      "position": "SP",
+      "upid": "3421",
+      "mlb_id": 621107
+    },
+    {
+      "rank": 181,
+      "yahoo_id": "12168",
+      "name": "Eddy Yean",
+      "team": "WSH",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 182,
+      "yahoo_id": "12108",
+      "name": "Zach Pop",
+      "team": "AZ",
+      "position": "RP",
+      "upid": "3425",
+      "mlb_id": 647315
+    },
+    {
+      "rank": 183,
+      "yahoo_id": "60218",
+      "name": "Ben Joyce",
+      "team": "LAA",
+      "position": "RP",
+      "upid": "3963",
+      "mlb_id": 690829
+    },
+    {
+      "rank": 184,
+      "yahoo_id": "11727",
+      "name": "Blake Walston",
+      "team": "MIN",
+      "position": "RP",
+      "upid": "3504",
+      "mlb_id": 686796
+    },
+    {
+      "rank": 185,
+      "yahoo_id": "66796",
+      "name": "Brian Fitzpatrick",
+      "team": "MIL",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 186,
+      "yahoo_id": "65006",
+      "name": "Ty Johnson",
+      "team": "TB",
+      "position": "SP,RP",
+      "upid": "7727",
+      "mlb_id": "694494"
+    },
+    {
+      "rank": 187,
+      "yahoo_id": "9606",
+      "name": "Max Muncy",
+      "team": "LAD",
+      "position": "3B",
+      "upid": "1894",
+      "mlb_id": 571970
+    },
+    {
+      "rank": 188,
+      "yahoo_id": "60079",
+      "name": "Blake Burkhalter",
+      "team": "ATL",
+      "position": "RP",
+      "upid": "4309",
+      "mlb_id": 686628
+    },
+    {
+      "rank": 189,
+      "yahoo_id": "12273",
+      "name": "Seth Martinez",
+      "team": "BOS",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 190,
+      "yahoo_id": "11241",
+      "name": "Brock Burke",
+      "team": "CIN",
+      "position": "RP",
+      "upid": "4036",
+      "mlb_id": 656271
+    },
+    {
+      "rank": 191,
+      "yahoo_id": "10730",
+      "name": "Brandon Woodruff",
+      "team": "MIL",
+      "position": "SP",
+      "upid": "1903",
+      "mlb_id": 605540
+    },
+    {
+      "rank": 192,
+      "yahoo_id": "11753",
+      "name": "Daniel Espino",
+      "team": "CLE",
+      "position": "SP,RP",
+      "upid": "3444",
+      "mlb_id": 682982
+    },
+    {
+      "rank": 193,
+      "yahoo_id": "10976",
+      "name": "Julian Fernández",
+      "team": "DET",
+      "position": "RP",
+      "upid": "2789",
+      "mlb_id": 642759
+    },
+    {
+      "rank": 194,
+      "yahoo_id": "11682",
+      "name": "Tejay Antone",
+      "team": "CIN",
+      "position": "RP",
+      "upid": "3280",
+      "mlb_id": 622088
+    },
+    {
+      "rank": 195,
+      "yahoo_id": "12403",
+      "name": "Doug Nikhazy",
+      "team": "CHC",
+      "position": "RP",
+      "upid": "4549",
+      "mlb_id": 680951
+    },
+    {
+      "rank": 196,
+      "yahoo_id": "60420",
+      "name": "Chandler Simpson",
+      "team": "TB",
+      "position": "CF",
+      "upid": "3953",
+      "mlb_id": 802415
+    },
+    {
+      "rank": 197,
+      "yahoo_id": "60461",
+      "name": "Zach Brzykcy",
+      "team": "CIN",
+      "position": "RP",
+      "upid": "4692",
+      "mlb_id": 694350
+    },
+    {
+      "rank": 198,
+      "yahoo_id": "62504",
+      "name": "Chase Meidroth",
+      "team": "CWS",
+      "position": "2B,3B,SS",
+      "upid": "6530",
+      "mlb_id": 805367
+    },
+    {
+      "rank": 199,
+      "yahoo_id": "60624",
+      "name": "Joe La Sorsa",
+      "team": "BOS",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 200,
+      "yahoo_id": "62088",
+      "name": "Nolan Kingham",
+      "team": "TEX",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 201,
+      "yahoo_id": "63919",
+      "name": "Paul Gervase",
+      "team": "LAD",
+      "position": "RP",
+      "upid": "8534",
+      "mlb_id": 801434
+    },
+    {
+      "rank": 202,
+      "yahoo_id": "11432",
+      "name": "Jhonathan Díaz",
+      "team": "SEA",
+      "position": "RP",
+      "upid": "4098",
+      "mlb_id": 646242
+    },
+    {
+      "rank": 203,
+      "yahoo_id": "11644",
+      "name": "Tyler Rogers",
+      "team": "TOR",
+      "position": "RP",
+      "upid": "3346",
+      "mlb_id": 643511
+    },
+    {
+      "rank": 204,
+      "yahoo_id": "10179",
+      "name": "Michael Fulmer",
+      "team": "NYY",
+      "position": "RP",
+      "upid": "2972",
+      "mlb_id": 605242
+    },
+    {
+      "rank": 205,
+      "yahoo_id": "60126",
+      "name": "Luke Little",
+      "team": "CHC",
+      "position": "RP",
+      "upid": "6108",
+      "mlb_id": 681432
+    },
+    {
+      "rank": 206,
+      "yahoo_id": "11836",
+      "name": "Ivan Herrera",
+      "team": "STL",
+      "position": "C",
+      "upid": "3513",
+      "mlb_id": 671056
+    },
+    {
+      "rank": 207,
+      "yahoo_id": "66385",
+      "name": "Tyler Uberstine",
+      "team": "ATL",
+      "position": "SP",
+      "upid": "8679",
+      "mlb_id": 700413
+    },
+    {
+      "rank": 208,
+      "yahoo_id": "61942",
+      "name": "Hunter Stratton",
+      "team": "SD",
+      "position": "RP",
+      "upid": "7732",
+      "mlb_id": 676702
+    },
+    {
+      "rank": 209,
+      "yahoo_id": "63977",
+      "name": "Alex Cook",
+      "team": "TB",
+      "position": "RP",
+      "upid": "8432",
+      "mlb_id": 702047
+    },
+    {
+      "rank": 210,
+      "yahoo_id": "63735",
+      "name": "Joel Peguero",
+      "team": "SF",
+      "position": "RP",
+      "upid": "8622",
+      "mlb_id": 666711
+    },
+    {
+      "rank": 211,
+      "yahoo_id": "12713",
+      "name": "Jhony Brito",
+      "team": "SD",
+      "position": "RP",
+      "upid": "6080",
+      "mlb_id": 666745
+    },
+    {
+      "rank": 212,
+      "yahoo_id": "64028",
+      "name": "Braxton Roxby",
+      "team": "CHC",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 213,
+      "yahoo_id": "63190",
+      "name": "Brody Hopkins",
+      "team": "TB",
+      "position": "SP,RP",
+      "upid": "7470",
+      "mlb_id": 811315
+    },
+    {
+      "rank": 214,
+      "yahoo_id": "67056",
+      "name": "Erik Tolman",
+      "team": "WSH",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 215,
+      "yahoo_id": "12037",
+      "name": "Bobby Miller",
+      "team": "MIN",
+      "position": "SP",
+      "upid": "3458",
+      "mlb_id": 676272
+    },
+    {
+      "rank": 216,
+      "yahoo_id": "64220",
+      "name": "Cade Winquest",
+      "team": "STL",
+      "position": "SP,RP",
+      "upid": "8693",
+      "mlb_id": 685464
+    },
+    {
+      "rank": 217,
+      "yahoo_id": "12419",
+      "name": "Tanner McDougal",
+      "team": "CWS",
+      "position": "SP",
+      "upid": "3262",
+      "mlb_id": 701780
+    },
+    {
+      "rank": 218,
+      "yahoo_id": "60615",
+      "name": "Robert Garcia",
+      "team": "TEX",
+      "position": "RP",
+      "upid": "7488",
+      "mlb_id": 676395
+    },
+    {
+      "rank": 219,
+      "yahoo_id": "10882",
+      "name": "Gregory Soto",
+      "team": "PIT",
+      "position": "RP",
+      "upid": "2519",
+      "mlb_id": 642397
+    },
+    {
+      "rank": 220,
+      "yahoo_id": "12506",
+      "name": "Grant Holman",
+      "team": "PHI",
+      "position": "RP",
+      "upid": "2514",
+      "mlb_id": 680880
+    },
+    {
+      "rank": 221,
+      "yahoo_id": "12582",
+      "name": "Daylen Lile",
+      "team": "WSH",
+      "position": "OF",
+      "upid": "2362",
+      "mlb_id": 695734
+    },
+    {
+      "rank": 222,
+      "yahoo_id": "11526",
+      "name": "Andrés Muñoz",
+      "team": "SEA",
+      "position": "RP",
+      "upid": "4018",
+      "mlb_id": 662253
+    },
+    {
+      "rank": 223,
+      "yahoo_id": "66386",
+      "name": "John Klein",
+      "team": "TOR",
+      "position": "SP,RP",
+      "upid": "7425",
+      "mlb_id": 804619
+    },
+    {
+      "rank": 224,
+      "yahoo_id": "10691",
+      "name": "Emilio Pagán",
+      "team": "DET",
+      "position": "RP",
+      "upid": "2447",
+      "mlb_id": 641941
+    },
+    {
+      "rank": 225,
+      "yahoo_id": "63548",
+      "name": "Julian Aguiar",
+      "team": "CHC",
+      "position": "SP",
+      "upid": "5239",
+      "mlb_id": 687924
+    },
+    {
+      "rank": 226,
+      "yahoo_id": "61987",
+      "name": "Mason Fluharty",
+      "team": "TOR",
+      "position": "SP,RP",
+      "upid": "7157",
+      "mlb_id": 689254
+    },
+    {
+      "rank": 227,
+      "yahoo_id": "11569",
+      "name": "Joey Gerber",
+      "team": "NYM",
+      "position": "SP,RP",
+      "upid": "3024",
+      "mlb_id": 680702
+    },
+    {
+      "rank": 228,
+      "yahoo_id": "60360",
+      "name": "Alek Jacob",
+      "team": "SD",
+      "position": "RP",
+      "upid": "6094",
+      "mlb_id": 689690
+    },
+    {
+      "rank": 229,
+      "yahoo_id": "60268",
+      "name": "Marco Raya",
+      "team": "MIN",
+      "position": "SP,RP",
+      "upid": "4216",
+      "mlb_id": 694397
+    },
+    {
+      "rank": 230,
+      "yahoo_id": "63577",
+      "name": "River Ryan",
+      "team": "DET",
+      "position": "SP",
+      "upid": "4687",
+      "mlb_id": 689981
+    },
+    {
+      "rank": 231,
+      "yahoo_id": "9627",
+      "name": "Marco Gonzales",
+      "team": "TEX",
+      "position": "RP",
+      "upid": "2929",
+      "mlb_id": 594835
+    },
+    {
+      "rank": 232,
+      "yahoo_id": "12686",
+      "name": "Zack Kelly",
+      "team": "LAD",
+      "position": "SP,RP",
+      "upid": "4152",
+      "mlb_id": 677161
+    },
+    {
+      "rank": 233,
+      "yahoo_id": "11665",
+      "name": "Kent Emanuel",
+      "team": "CIN",
+      "position": "SP,RP",
+      "upid": "2818",
+      "mlb_id": 592288
+    },
+    {
+      "rank": 234,
+      "yahoo_id": "11470",
+      "name": "Carlos Hernández",
+      "team": "CLE",
+      "position": "RP",
+      "upid": "2230",
+      "mlb_id": 672578
+    },
+    {
+      "rank": 235,
+      "yahoo_id": "10989",
+      "name": "Tanner Rainey",
+      "team": "DET",
+      "position": "RP",
+      "upid": "3263",
+      "mlb_id": 663432
+    },
+    {
+      "rank": 236,
+      "yahoo_id": "11248",
+      "name": "Jacob Waguespack",
+      "team": "DET",
+      "position": "RP",
+      "upid": "4186",
+      "mlb_id": 621097
+    },
+    {
+      "rank": 237,
+      "yahoo_id": "12702",
+      "name": "Gavin Hollowell",
+      "team": "CHC",
+      "position": "RP",
+      "upid": "4147",
+      "mlb_id": 668970
+    },
+    {
+      "rank": 238,
+      "yahoo_id": "63638",
+      "name": "Winston Santos",
+      "team": "TEX",
+      "position": "SP",
+      "upid": "4726",
+      "mlb_id": 692437
+    },
+    {
+      "rank": 239,
+      "yahoo_id": "11699",
+      "name": "Manuel Rodríguez",
+      "team": "TB",
+      "position": "RP",
+      "upid": "2927",
+      "mlb_id": 655889
+    },
+    {
+      "rank": 240,
+      "yahoo_id": "60896",
+      "name": "Kade Strowd",
+      "team": "AZ",
+      "position": "RP",
+      "upid": "5522",
+      "mlb_id": 669704
+    },
+    {
+      "rank": 241,
+      "yahoo_id": "63591",
+      "name": "Matt Pushard",
+      "team": "MIN",
+      "position": "RP",
+      "upid": "6687",
+      "mlb_id": 690155
+    },
+    {
+      "rank": 242,
+      "yahoo_id": "60099",
+      "name": "Carter Baumler",
+      "team": "BAL",
+      "position": "RP",
+      "upid": "6073",
+      "mlb_id": 691945
+    },
+    {
+      "rank": 243,
+      "yahoo_id": "63874",
+      "name": "Alec Gamboa",
+      "team": "BOS",
+      "position": "SP,RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 244,
+      "yahoo_id": "10794",
+      "name": "A.J. Minter",
+      "team": "MIN",
+      "position": "RP",
+      "upid": "1994",
+      "mlb_id": 621345
+    },
+    {
+      "rank": 245,
+      "yahoo_id": "9883",
+      "name": "Josh Bell",
+      "team": "MIN",
+      "position": "1B",
+      "upid": "2761",
+      "mlb_id": 605137
+    },
+    {
+      "rank": 246,
+      "yahoo_id": "8861",
+      "name": "Mike Trout",
+      "team": "LAA",
+      "position": "CF",
+      "upid": "1967",
+      "mlb_id": 545361
+    },
+    {
+      "rank": 247,
+      "yahoo_id": "12465",
+      "name": "Carlos Duran",
+      "team": "KC",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 248,
+      "yahoo_id": "11066",
+      "name": "Thomas Pannone",
+      "team": "TOR",
+      "position": "SP",
+      "upid": "3525",
+      "mlb_id": 623381
+    },
+    {
+      "rank": 249,
+      "yahoo_id": "60395",
+      "name": "Cooper Hjerpe",
+      "team": "STL",
+      "position": "SP",
+      "upid": "3911",
+      "mlb_id": 687309
+    },
+    {
+      "rank": 250,
+      "yahoo_id": "60433",
+      "name": "Emiliano Teodo",
+      "team": "TEX",
+      "position": "RP",
+      "upid": "6072",
+      "mlb_id": 693713
+    },
+    {
+      "rank": 251,
+      "yahoo_id": "65439",
+      "name": "Seth Lonsway",
+      "team": "SF",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 252,
+      "yahoo_id": "60229",
+      "name": "Victor Mederos",
+      "team": "ATL",
+      "position": "SP,RP",
+      "upid": "4666",
+      "mlb_id": 682989
+    },
+    {
+      "rank": 253,
+      "yahoo_id": "67447",
+      "name": "Brett Kerry",
+      "team": "LAA",
+      "position": "SP,RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 254,
+      "yahoo_id": "63937",
+      "name": "Alexander Cornielle",
+      "team": "TB",
+      "position": "SP,RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 255,
+      "yahoo_id": "10972",
+      "name": "Elieser Hernández",
+      "team": "ATL",
+      "position": "SP,RP",
+      "upid": "2444",
+      "mlb_id": 622694
+    },
+    {
+      "rank": 256,
+      "yahoo_id": "11537",
+      "name": "Gregory Santos",
+      "team": "SF",
+      "position": "RP",
+      "upid": "3827",
+      "mlb_id": 666619
+    },
+    {
+      "rank": 257,
+      "yahoo_id": "63892",
+      "name": "Chase Solesky",
+      "team": "CIN",
+      "position": "SP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 258,
+      "yahoo_id": "10946",
+      "name": "Ryan Helsley",
+      "team": "BAL",
+      "position": "RP",
+      "upid": "3170",
+      "mlb_id": 664854
+    },
+    {
+      "rank": 259,
+      "yahoo_id": "9547",
+      "name": "Hunter Harvey",
+      "team": "CHC",
+      "position": "RP",
+      "upid": "4033",
+      "mlb_id": 640451
+    },
+    {
+      "rank": 260,
+      "yahoo_id": "11561",
+      "name": "Nick Raquet",
+      "team": "BAL",
+      "position": "RP",
+      "upid": "6285",
+      "mlb_id": 675919
+    },
+    {
+      "rank": 261,
+      "yahoo_id": "63499",
+      "name": "Ryan Fernandez",
+      "team": "STL",
+      "position": "RP",
+      "upid": "6709",
+      "mlb_id": 681676
+    },
+    {
+      "rank": 262,
+      "yahoo_id": "12090",
+      "name": "Bruce Zimmermann",
+      "team": "STL",
+      "position": "SP,RP",
+      "upid": "2200",
+      "mlb_id": 669145
+    },
+    {
+      "rank": 263,
+      "yahoo_id": "10504",
+      "name": "Cody Bellinger",
+      "team": "NYY",
+      "position": "CF",
+      "upid": "1883",
+      "mlb_id": 641355
+    },
+    {
+      "rank": 264,
+      "yahoo_id": "12163",
+      "name": "Jeff Criswell",
+      "team": "HOU",
+      "position": "RP",
+      "upid": "2640",
+      "mlb_id": 676105
+    },
+    {
+      "rank": 265,
+      "yahoo_id": "63199",
+      "name": "Mark Manfredi",
+      "team": "COL",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 266,
+      "yahoo_id": "12346",
+      "name": "Félix Bautista",
+      "team": "BAL",
+      "position": "RP",
+      "upid": "4026",
+      "mlb_id": 642585
+    },
+    {
+      "rank": 267,
+      "yahoo_id": "12473",
+      "name": "Zach McCambley",
+      "team": "CIN",
+      "position": "RP",
+      "upid": "3705",
+      "mlb_id": 685112
+    },
+    {
+      "rank": 268,
+      "yahoo_id": "10036",
+      "name": "Ketel Marte",
+      "team": "AZ",
+      "position": "2B",
+      "upid": "1910",
+      "mlb_id": 606466
+    },
+    {
+      "rank": 269,
+      "yahoo_id": "60764",
+      "name": "Blake Weiman",
+      "team": "LAA",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 270,
+      "yahoo_id": "61969",
+      "name": "Tyler Samaniego",
+      "team": "BOS",
+      "position": "RP",
+      "upid": "6695",
+      "mlb_id": 701719
+    },
+    {
+      "rank": 271,
+      "yahoo_id": "9392",
+      "name": "Burch Smith",
+      "team": "DET",
+      "position": "RP",
+      "upid": "2214",
+      "mlb_id": 572143
+    },
+    {
+      "rank": 272,
+      "yahoo_id": "10144",
+      "name": "Trevor Williams",
+      "team": "TEX",
+      "position": "SP,RP",
+      "upid": "3323",
+      "mlb_id": 592866
+    },
+    {
+      "rank": 273,
+      "yahoo_id": "10393",
+      "name": "Joe Mantiply",
+      "team": "TOR",
+      "position": "RP",
+      "upid": "2675",
+      "mlb_id": 573009
+    },
+    {
+      "rank": 274,
+      "yahoo_id": "11332",
+      "name": "Michael Grove",
+      "team": "TB",
+      "position": "RP",
+      "upid": "4173",
+      "mlb_id": 675627
+    },
+    {
+      "rank": 275,
+      "yahoo_id": "12661",
+      "name": "Brennan Bernardino",
+      "team": "COL",
+      "position": "SP,RP",
+      "upid": "4149",
+      "mlb_id": 657514
+    },
+    {
+      "rank": 276,
+      "yahoo_id": "12625",
+      "name": "Jose Cuas",
+      "team": "KC",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 277,
+      "yahoo_id": "11142",
+      "name": "Ian Hamilton",
+      "team": "ATL",
+      "position": "RP",
+      "upid": "4206",
+      "mlb_id": 641656
+    },
+    {
+      "rank": 278,
+      "yahoo_id": "60569",
+      "name": "Evan Sisk",
+      "team": "PIT",
+      "position": "RP",
+      "upid": "4648",
+      "mlb_id": 681895
+    },
+    {
+      "rank": 279,
+      "yahoo_id": "62602",
+      "name": "Troy Taylor",
+      "team": "SEA",
+      "position": "RP",
+      "upid": "7252",
+      "mlb_id": 700187
+    },
+    {
+      "rank": 280,
+      "yahoo_id": "12690",
+      "name": "Fernando Cruz",
+      "team": "NYY",
+      "position": "RP",
+      "upid": "4081",
+      "mlb_id": 518585
+    },
+    {
+      "rank": 281,
+      "yahoo_id": "60400",
+      "name": "Max Rajcic",
+      "team": "WSH",
+      "position": "SP,RP",
+      "upid": "6252",
+      "mlb_id": 691008
+    },
+    {
+      "rank": 282,
+      "yahoo_id": "62062",
+      "name": "Rolddy Muñoz",
+      "team": "ATL",
+      "position": "RP",
+      "upid": "6479",
+      "mlb_id": 691548
+    },
+    {
+      "rank": 283,
+      "yahoo_id": "61336",
+      "name": "Nolan Hoffman",
+      "team": "PIT",
+      "position": "SP,RP",
+      "upid": "8406",
+      "mlb_id": 676510
+    },
+    {
+      "rank": 284,
+      "yahoo_id": "61744",
+      "name": "Justin Hagenman",
+      "team": "NYM",
+      "position": "RP",
+      "upid": "6307",
+      "mlb_id": 663795
+    },
+    {
+      "rank": 285,
+      "yahoo_id": "60159",
+      "name": "Jonathan Cannon",
+      "team": "CWS",
+      "position": "SP,RP",
+      "upid": "3943",
+      "mlb_id": 686563
+    },
+    {
+      "rank": 286,
+      "yahoo_id": "11489",
+      "name": "Aaron Ashby",
+      "team": "MIL",
+      "position": "RP",
+      "upid": "1995",
+      "mlb_id": 676879
+    },
+    {
+      "rank": 287,
+      "yahoo_id": "60260",
+      "name": "Carlos Rodriguez",
+      "team": "MIL",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 288,
+      "yahoo_id": "10852",
+      "name": "Tanner Houck",
+      "team": "BOS",
+      "position": "SP",
+      "upid": "3261",
+      "mlb_id": 656557
+    },
+    {
+      "rank": 289,
+      "yahoo_id": "9544",
+      "name": "Lucas Sims",
+      "team": "CWS",
+      "position": "RP",
+      "upid": "2892",
+      "mlb_id": 608371
+    },
+    {
+      "rank": 290,
+      "yahoo_id": "60121",
+      "name": "Daniel Palencia",
+      "team": "CHC",
+      "position": "RP",
+      "upid": "4574",
+      "mlb_id": 694037
+    },
+    {
+      "rank": 291,
+      "yahoo_id": "9668",
+      "name": "Aaron Brooks",
+      "team": "TB",
+      "position": "RP",
+      "upid": "1996",
+      "mlb_id": 605156
+    },
+    {
+      "rank": 292,
+      "yahoo_id": "60178",
+      "name": "Brant Hurter",
+      "team": "DET",
+      "position": "SP,RP",
+      "upid": "5858",
+      "mlb_id": 676428
+    },
+    {
+      "rank": 293,
+      "yahoo_id": "12093",
+      "name": "Carlos Vargas",
+      "team": "SEA",
+      "position": "RP",
+      "upid": "2317",
+      "mlb_id": 672841
+    },
+    {
+      "rank": 294,
+      "yahoo_id": "12289",
+      "name": "Yunior Marte",
+      "team": "CIN",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 295,
+      "yahoo_id": "12620",
+      "name": "Yerry De los Santos",
+      "team": "NYY",
+      "position": "RP",
+      "upid": "4103",
+      "mlb_id": 660787
+    },
+    {
+      "rank": 296,
+      "yahoo_id": "63223",
+      "name": "Jared Simpson",
+      "team": "WSH",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 297,
+      "yahoo_id": "10627",
+      "name": "Jesús Luzardo",
+      "team": "PHI",
+      "position": "SP",
+      "upid": "2654",
+      "mlb_id": 666200
+    },
+    {
+      "rank": 298,
+      "yahoo_id": "12049",
+      "name": "Nick Gonzales",
+      "team": "PIT",
+      "position": "2B,3B,SS",
+      "upid": "3460",
+      "mlb_id": 693304
+    },
+    {
+      "rank": 299,
+      "yahoo_id": "61900",
+      "name": "Garrett Acton",
+      "team": "MIN",
+      "position": "RP",
+      "upid": "6553",
+      "mlb_id": 670183
+    },
+    {
+      "rank": 300,
+      "yahoo_id": "11450",
+      "name": "Ben Bowden",
+      "team": "ATH",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 301,
+      "yahoo_id": "12597",
+      "name": "Parker Mushinski",
+      "team": "ATL",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 302,
+      "yahoo_id": "10681",
+      "name": "Mark Leiter Jr.",
+      "team": "ATH",
+      "position": "RP",
+      "upid": "4083",
+      "mlb_id": 643410
+    },
+    {
+      "rank": 303,
+      "yahoo_id": "63587",
+      "name": "Patrick Monteverde",
+      "team": "PIT",
+      "position": "SP,RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 304,
+      "yahoo_id": "65029",
+      "name": "Spencer Miles",
+      "team": "TOR",
+      "position": "SP,RP",
+      "upid": "6639",
+      "mlb_id": 693686
+    },
+    {
+      "rank": 305,
+      "yahoo_id": "60266",
+      "name": "Brooks Lee",
+      "team": "MIN",
+      "position": "2B,3B,SS",
+      "upid": "3885",
+      "mlb_id": 686797
+    },
+    {
+      "rank": 306,
+      "yahoo_id": "64065",
+      "name": "Taylor Rashi",
+      "team": "ATH",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 307,
+      "yahoo_id": "61323",
+      "name": "Cam Sanders",
+      "team": "BAL",
+      "position": "RP",
+      "upid": "6520",
+      "mlb_id": 676742
+    },
+    {
+      "rank": 308,
+      "yahoo_id": "11204",
+      "name": "Sam Hentges",
+      "team": "SF",
+      "position": "RP",
+      "upid": "3192",
+      "mlb_id": 656529
+    },
+    {
+      "rank": 309,
+      "yahoo_id": "61350",
+      "name": "Raymond Burgos",
+      "team": "ATH",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 310,
+      "yahoo_id": "11444",
+      "name": "Lyon Richardson",
+      "team": "MIL",
+      "position": "RP",
+      "upid": "4546",
+      "mlb_id": 680689
+    },
+    {
+      "rank": 311,
+      "yahoo_id": "11778",
+      "name": "Michael Busch",
+      "team": "CHC",
+      "position": "1B",
+      "upid": "3473",
+      "mlb_id": 683737
+    },
+    {
+      "rank": 312,
+      "yahoo_id": "60346",
+      "name": "Robby Snelling",
+      "team": "MIA",
+      "position": "SP",
+      "upid": "3940",
+      "mlb_id": 702281
+    },
+    {
+      "rank": 313,
+      "yahoo_id": "9823",
+      "name": "Carlos Rodón",
+      "team": "NYY",
+      "position": "SP",
+      "upid": "1934",
+      "mlb_id": 607074
+    },
+    {
+      "rank": 314,
+      "yahoo_id": "63478",
+      "name": "Angel Chivilli",
+      "team": "NYY",
+      "position": "RP",
+      "upid": "6535",
+      "mlb_id": 683409
+    },
+    {
+      "rank": 315,
+      "yahoo_id": "12658",
+      "name": "Huascar Brazobán",
+      "team": "CWS",
+      "position": "SP,RP",
+      "upid": "4153",
+      "mlb_id": 623211
+    },
+    {
+      "rank": 316,
+      "yahoo_id": "65168",
+      "name": "Ben Peoples",
+      "team": "TEX",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 317,
+      "yahoo_id": "11383",
+      "name": "Wyatt Mills",
+      "team": "AZ",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 318,
+      "yahoo_id": "11009",
+      "name": "Jason Adam",
+      "team": "SD",
+      "position": "RP",
+      "upid": "2626",
+      "mlb_id": 592094
+    },
+    {
+      "rank": 319,
+      "yahoo_id": "65564",
+      "name": "Tyler Davis",
+      "team": "CWS",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 320,
+      "yahoo_id": "12733",
+      "name": "Tim Herrin",
+      "team": "CLE",
+      "position": "RP",
+      "upid": "6367",
+      "mlb_id": 682120
+    },
+    {
+      "rank": 321,
+      "yahoo_id": "12311",
+      "name": "Calvin Faucher",
+      "team": "MIA",
+      "position": "RP",
+      "upid": "4248",
+      "mlb_id": 676534
+    },
+    {
+      "rank": 322,
+      "yahoo_id": "11331",
+      "name": "Tony Gonsolin",
+      "team": "KC",
+      "position": "SP",
+      "upid": "3298",
+      "mlb_id": 664062
+    },
+    {
+      "rank": 323,
+      "yahoo_id": "10783",
+      "name": "Dietrich Enns",
+      "team": "NYM",
+      "position": "SP,RP",
+      "upid": "2382",
+      "mlb_id": 608650
+    },
+    {
+      "rank": 324,
+      "yahoo_id": "9672",
+      "name": "Blake Treinen",
+      "team": "LAD",
+      "position": "RP",
+      "upid": "2152",
+      "mlb_id": 595014
+    },
+    {
+      "rank": 325,
+      "yahoo_id": "63341",
+      "name": "Carson Spiers",
+      "team": "CIN",
+      "position": "SP,RP",
+      "upid": "6774",
+      "mlb_id": 686730
+    },
+    {
+      "rank": 326,
+      "yahoo_id": "11231",
+      "name": "Ty France",
+      "team": "SD",
+      "position": "1B",
+      "upid": "1983",
+      "mlb_id": 664034
+    },
+    {
+      "rank": 327,
+      "yahoo_id": "11959",
+      "name": "Codi Heuer",
+      "team": "CLE",
+      "position": "RP",
+      "upid": "2280",
+      "mlb_id": 676051
+    },
+    {
+      "rank": 328,
+      "yahoo_id": "61938",
+      "name": "Domingo González",
+      "team": "SEA",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 329,
+      "yahoo_id": "61375",
+      "name": "Ryan Zeferjahn",
+      "team": "CHC",
+      "position": "RP",
+      "upid": "6070",
+      "mlb_id": 666171
+    },
+    {
+      "rank": 330,
+      "yahoo_id": "11838",
+      "name": "Johan Oviedo",
+      "team": "AZ",
+      "position": "SP",
+      "upid": "2687",
+      "mlb_id": 670912
+    },
+    {
+      "rank": 331,
+      "yahoo_id": "11193",
+      "name": "Joel Payamps",
+      "team": "NYM",
+      "position": "RP",
+      "upid": "2679",
+      "mlb_id": 606303
+    },
+    {
+      "rank": 332,
+      "yahoo_id": "64785",
+      "name": "Ben Casparius",
+      "team": "LAD",
+      "position": "SP,RP",
+      "upid": "6787",
+      "mlb_id": 676508
+    },
+    {
+      "rank": 333,
+      "yahoo_id": "63517",
+      "name": "Woo-Suk Go",
+      "team": "MIN",
+      "position": "RP",
+      "upid": "7501",
+      "mlb_id": 808970
+    },
+    {
+      "rank": 334,
+      "yahoo_id": "64798",
+      "name": "Eduardo Rivera",
+      "team": "STL",
+      "position": "SP,RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 335,
+      "yahoo_id": "12423",
+      "name": "Ty Madden",
+      "team": "DET",
+      "position": "RP",
+      "upid": "3633",
+      "mlb_id": 680744
+    },
+    {
+      "rank": 336,
+      "yahoo_id": "12438",
+      "name": "Chayce McDermott",
+      "team": "CHC",
+      "position": "SP,RP",
+      "upid": "2258",
+      "mlb_id": 694646
+    },
+    {
+      "rank": 337,
+      "yahoo_id": "11817",
+      "name": "Bryson Stott",
+      "team": "PHI",
+      "position": "2B,3B,SS",
+      "upid": "4306",
+      "mlb_id": 681082
+    },
+    {
+      "rank": 338,
+      "yahoo_id": "61755",
+      "name": "Tyler Ferguson",
+      "team": "CHC",
+      "position": "RP",
+      "upid": "6347",
+      "mlb_id": 621053
+    },
+    {
+      "rank": 339,
+      "yahoo_id": "11565",
+      "name": "Gerardo Carrillo",
+      "team": "AZ",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 340,
+      "yahoo_id": "12665",
+      "name": "Hunter Gaddis",
+      "team": "CLE",
+      "position": "RP",
+      "upid": "4273",
+      "mlb_id": 683769
+    },
+    {
+      "rank": 341,
+      "yahoo_id": "60134",
+      "name": "Joe Boyle",
+      "team": "TB",
+      "position": "SP,RP",
+      "upid": "6069",
+      "mlb_id": 671212
+    },
+    {
+      "rank": 342,
+      "yahoo_id": "9620",
+      "name": "Max Fried",
+      "team": "NYY",
+      "position": "SP",
+      "upid": "1913",
+      "mlb_id": 608331
+    },
+    {
+      "rank": 343,
+      "yahoo_id": "9262",
+      "name": "Brooks Raley",
+      "team": "PHI",
+      "position": "RP",
+      "upid": "2199",
+      "mlb_id": 548384
+    },
+    {
+      "rank": 344,
+      "yahoo_id": "63500",
+      "name": "Justin Slaten",
+      "team": "BOS",
+      "position": "RP",
+      "upid": "6625",
+      "mlb_id": 686580
+    },
+    {
+      "rank": 345,
+      "yahoo_id": "10711",
+      "name": "John Brebbia",
+      "team": "COL",
+      "position": "RP",
+      "upid": "2692",
+      "mlb_id": 605154
+    },
+    {
+      "rank": 346,
+      "yahoo_id": "12730",
+      "name": "Ceddanne Rafaela",
+      "team": "BOS",
+      "position": "2B,CF",
+      "upid": "4462",
+      "mlb_id": 678882
+    },
+    {
+      "rank": 347,
+      "yahoo_id": "11888",
+      "name": "Josh Fleming",
+      "team": "STL",
+      "position": "RP",
+      "upid": "2763",
+      "mlb_id": 676596
+    },
+    {
+      "rank": 348,
+      "yahoo_id": "61806",
+      "name": "Cody Laweryson",
+      "team": "MIL",
+      "position": "RP",
+      "upid": "6882",
+      "mlb_id": 689520
+    },
+    {
+      "rank": 349,
+      "yahoo_id": "12737",
+      "name": "Keaton Winn",
+      "team": "SF",
+      "position": "SP,RP",
+      "upid": "6078",
+      "mlb_id": 676775
+    },
+    {
+      "rank": 350,
+      "yahoo_id": "11955",
+      "name": "Connor Brogdon",
+      "team": "DET",
+      "position": "RP",
+      "upid": "2295",
+      "mlb_id": 641401
+    },
+    {
+      "rank": 351,
+      "yahoo_id": "12269",
+      "name": "Jovani Morán",
+      "team": "BOS",
+      "position": "SP,RP",
+      "upid": "2783",
+      "mlb_id": 663558
+    },
+    {
+      "rank": 352,
+      "yahoo_id": "63647",
+      "name": "Grant Wolfram",
+      "team": "BAL",
+      "position": "RP",
+      "upid": "7186",
+      "mlb_id": 664991
+    },
+    {
+      "rank": 353,
+      "yahoo_id": "10524",
+      "name": "Mauricio Dubón",
+      "team": "ATL",
+      "position": "2B,3B,SS,CF",
+      "upid": "2961",
+      "mlb_id": 643289
+    },
+    {
+      "rank": 354,
+      "yahoo_id": "12314",
+      "name": "Steven Kwan",
+      "team": "CLE",
+      "position": "CF",
+      "upid": "3986",
+      "mlb_id": 680757
+    },
+    {
+      "rank": 355,
+      "yahoo_id": "12578",
+      "name": "Chad Dallas",
+      "team": "TOR",
+      "position": "SP,RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 356,
+      "yahoo_id": "65694",
+      "name": "Josh White",
+      "team": "TEX",
+      "position": "RP",
+      "upid": "8691",
+      "mlb_id": 687985
+    },
+    {
+      "rank": 357,
+      "yahoo_id": "64784",
+      "name": "Orlando Ribalta",
+      "team": "WSH",
+      "position": "RP",
+      "upid": "7538",
+      "mlb_id": 687377
+    },
+    {
+      "rank": 358,
+      "yahoo_id": "12038",
+      "name": "Landon Knack",
+      "team": "LAD",
+      "position": "SP",
+      "upid": "3686",
+      "mlb_id": 689017
+    },
+    {
+      "rank": 359,
+      "yahoo_id": "10766",
+      "name": "Bo Bichette",
+      "team": "NYM",
+      "position": "3B,SS",
+      "upid": "1928",
+      "mlb_id": 666182
+    },
+    {
+      "rank": 360,
+      "yahoo_id": "12166",
+      "name": "Mick Abel",
+      "team": "MIN",
+      "position": "SP",
+      "upid": "3486",
+      "mlb_id": 690953
+    },
+    {
+      "rank": 361,
+      "yahoo_id": "66491",
+      "name": "Kazuma Okamoto",
+      "team": "TOR",
+      "position": "1B,3B",
+      "upid": "8441",
+      "mlb_id": "672960"
+    },
+    {
+      "rank": 362,
+      "yahoo_id": "63754",
+      "name": "Julian Garcia",
+      "team": "CIN",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 363,
+      "yahoo_id": "11284",
+      "name": "Nico Hoerner",
+      "team": "CHC",
+      "position": "2B,SS",
+      "upid": "3054",
+      "mlb_id": 663538
+    },
+    {
+      "rank": 364,
+      "yahoo_id": "9111",
+      "name": "Manny Machado",
+      "team": "SD",
+      "position": "3B",
+      "upid": "1963",
+      "mlb_id": 592518
+    },
+    {
+      "rank": 365,
+      "yahoo_id": "10660",
+      "name": "Jordan Montgomery",
+      "team": "TEX",
+      "position": "SP,RP",
+      "upid": "4013",
+      "mlb_id": 656756
+    },
+    {
+      "rank": 366,
+      "yahoo_id": "60394",
+      "name": "Gordon Graceffo",
+      "team": "STL",
+      "position": "RP",
+      "upid": "3531",
+      "mlb_id": 700669
+    },
+    {
+      "rank": 367,
+      "yahoo_id": "12725",
+      "name": "J.P. France",
+      "team": "HOU",
+      "position": "SP,RP",
+      "upid": "6364",
+      "mlb_id": 641585
+    },
+    {
+      "rank": 368,
+      "yahoo_id": "11316",
+      "name": "Corbin Martin",
+      "team": "CHC",
+      "position": "RP",
+      "upid": "2303",
+      "mlb_id": 656686
+    },
+    {
+      "rank": 369,
+      "yahoo_id": "12129",
+      "name": "Christian Roa",
+      "team": "KC",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 370,
+      "yahoo_id": "12150",
+      "name": "Dax Fulton",
+      "team": "MIA",
+      "position": "SP,RP",
+      "upid": "3699",
+      "mlb_id": 690978
+    },
+    {
+      "rank": 371,
+      "yahoo_id": "66797",
+      "name": "Hancel Rincon",
+      "team": "STL",
+      "position": "SP,RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 372,
+      "yahoo_id": "10415",
+      "name": "Taylor Clarke",
+      "team": "AZ",
+      "position": "RP",
+      "upid": "3268",
+      "mlb_id": 664199
+    },
+    {
+      "rank": 373,
+      "yahoo_id": "63994",
+      "name": "Wilkin Ramos",
+      "team": "ATH",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 374,
+      "yahoo_id": "11103",
+      "name": "Cole Irvin",
+      "team": "LAD",
+      "position": "RP",
+      "upid": "2287",
+      "mlb_id": 608344
+    },
+    {
+      "rank": 375,
+      "yahoo_id": "64978",
+      "name": "Jonah Tong",
+      "team": "NYM",
+      "position": "SP",
+      "upid": "6910",
+      "mlb_id": 804636
+    },
+    {
+      "rank": 376,
+      "yahoo_id": "12425",
+      "name": "Dylan Smith",
+      "team": "SF",
+      "position": "RP",
+      "upid": "3636",
+      "mlb_id": 681916
+    },
+    {
+      "rank": 377,
+      "yahoo_id": "12270",
+      "name": "Jonathan Heasley",
+      "team": "TB",
+      "position": "SP,RP",
+      "upid": "4452",
+      "mlb_id": 669169
+    },
+    {
+      "rank": 378,
+      "yahoo_id": "12451",
+      "name": "Carter Jensen",
+      "team": "KC",
+      "position": "C",
+      "upid": "2237",
+      "mlb_id": 695600
+    },
+    {
+      "rank": 379,
+      "yahoo_id": "10418",
+      "name": "Brad Keller",
+      "team": "PHI",
+      "position": "RP",
+      "upid": "2158",
+      "mlb_id": 641745
+    },
+    {
+      "rank": 380,
+      "yahoo_id": "10480",
+      "name": "Kyle Tucker",
+      "team": "LAD",
+      "position": "OF",
+      "upid": "1960",
+      "mlb_id": 663656
+    },
+    {
+      "rank": 381,
+      "yahoo_id": "60237",
+      "name": "Kyle Hurt",
+      "team": "LAD",
+      "position": "RP",
+      "upid": "6064",
+      "mlb_id": 669165
+    },
+    {
+      "rank": 382,
+      "yahoo_id": "63444",
+      "name": "Yovanny Cruz",
+      "team": "WSH",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 383,
+      "yahoo_id": "63311",
+      "name": "Bradley Blalock",
+      "team": "MIA",
+      "position": "SP",
+      "upid": "6626",
+      "mlb_id": 687134
+    },
+    {
+      "rank": 384,
+      "yahoo_id": "62835",
+      "name": "Josh Ekness",
+      "team": "MIA",
+      "position": "RP",
+      "upid": "7938",
+      "mlb_id": 694795
+    },
+    {
+      "rank": 385,
+      "yahoo_id": "12337",
+      "name": "José Buttó",
+      "team": "SF",
+      "position": "SP,RP",
+      "upid": "7723",
+      "mlb_id": "676130"
+    },
+    {
+      "rank": 386,
+      "yahoo_id": "12277",
+      "name": "Reiver Sanmartin",
+      "team": "WSH",
+      "position": "RP",
+      "upid": "3121",
+      "mlb_id": 665665
+    },
+    {
+      "rank": 387,
+      "yahoo_id": "12685",
+      "name": "Greg Weissert",
+      "team": "BOS",
+      "position": "RP",
+      "upid": "4172",
+      "mlb_id": 669711
+    },
+    {
+      "rank": 388,
+      "yahoo_id": "12392",
+      "name": "Graham Ashcraft",
+      "team": "CIN",
+      "position": "RP",
+      "upid": "2512",
+      "mlb_id": 668933
+    },
+    {
+      "rank": 389,
+      "yahoo_id": "9552",
+      "name": "Mookie Betts",
+      "team": "LAD",
+      "position": "SS",
+      "upid": "1879",
+      "mlb_id": 605141
+    },
+    {
+      "rank": 390,
+      "yahoo_id": "63454",
+      "name": "Max Lazar",
+      "team": "PHI",
+      "position": "RP",
+      "upid": "7014",
+      "mlb_id": 676661
+    },
+    {
+      "rank": 391,
+      "yahoo_id": "12223",
+      "name": "Andrew Wantz",
+      "team": "CHC",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 392,
+      "yahoo_id": "11354",
+      "name": "Luis Medina",
+      "team": "ATH",
+      "position": "SP,RP",
+      "upid": "3755",
+      "mlb_id": 665622
+    },
+    {
+      "rank": 393,
+      "yahoo_id": "68436",
+      "name": "Blake Adams",
+      "team": "COL",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 394,
+      "yahoo_id": "10941",
+      "name": "Joey Lucchesi",
+      "team": "LAA",
+      "position": "RP",
+      "upid": "2683",
+      "mlb_id": 664192
+    },
+    {
+      "rank": 395,
+      "yahoo_id": "11626",
+      "name": "Kevin Ginkel",
+      "team": "MIN",
+      "position": "RP",
+      "upid": "2824",
+      "mlb_id": 656464
+    },
+    {
+      "rank": 396,
+      "yahoo_id": "12673",
+      "name": "Andrew Nardi",
+      "team": "MIA",
+      "position": "RP",
+      "upid": "4267",
+      "mlb_id": 677053
+    },
+    {
+      "rank": 397,
+      "yahoo_id": "10787",
+      "name": "Tim Mayza",
+      "team": "PHI",
+      "position": "SP,RP",
+      "upid": "3288",
+      "mlb_id": 641835
+    },
+    {
+      "rank": 398,
+      "yahoo_id": "61927",
+      "name": "Franco Aleman",
+      "team": "CLE",
+      "position": "RP",
+      "upid": "7410",
+      "mlb_id": 680916
+    },
+    {
+      "rank": 399,
+      "yahoo_id": "65106",
+      "name": "Lazaro Estrada",
+      "team": "TOR",
+      "position": "SP,RP",
+      "upid": "6878",
+      "mlb_id": 681751
+    },
+    {
+      "rank": 400,
+      "yahoo_id": "64918",
+      "name": "Luis Gastelum",
+      "team": "STL",
+      "position": "RP",
+      "upid": "7551",
+      "mlb_id": 703725
+    },
+    {
+      "rank": 401,
+      "yahoo_id": "11195",
+      "name": "Jacob Webb",
+      "team": "CHC",
+      "position": "RP",
+      "upid": "2580",
+      "mlb_id": 657097
+    },
+    {
+      "rank": 402,
+      "yahoo_id": "63166",
+      "name": "Matt Wilkinson",
+      "team": "SF",
+      "position": "SP",
+      "upid": "4035",
+      "mlb_id": 683363
+    },
+    {
+      "rank": 403,
+      "yahoo_id": "10056",
+      "name": "Trea Turner",
+      "team": "PHI",
+      "position": "SS",
+      "upid": "1885",
+      "mlb_id": 607208
+    },
+    {
+      "rank": 404,
+      "yahoo_id": "10931",
+      "name": "JoJo Romero",
+      "team": "SD",
+      "position": "RP",
+      "upid": "2702",
+      "mlb_id": 668941
+    },
+    {
+      "rank": 405,
+      "yahoo_id": "10947",
+      "name": "Jordan Hicks",
+      "team": "CWS",
+      "position": "SP,RP",
+      "upid": "2719",
+      "mlb_id": 663855
+    },
+    {
+      "rank": 406,
+      "yahoo_id": "10274",
+      "name": "Carlos Estévez",
+      "team": "SF",
+      "position": "RP",
+      "upid": "2229",
+      "mlb_id": 608032
+    },
+    {
+      "rank": 407,
+      "yahoo_id": "60035",
+      "name": "Anthony Molina",
+      "team": "SF",
+      "position": "SP,RP",
+      "upid": "5928",
+      "mlb_id": 683627
+    },
+    {
+      "rank": 408,
+      "yahoo_id": "62678",
+      "name": "PJ Poulin",
+      "team": "WSH",
+      "position": "SP,RP",
+      "upid": "6845",
+      "mlb_id": 676571
+    },
+    {
+      "rank": 409,
+      "yahoo_id": "61718",
+      "name": "Kody Funderburk",
+      "team": "MIN",
+      "position": "RP",
+      "upid": "4489",
+      "mlb_id": 681892
+    },
+    {
+      "rank": 410,
+      "yahoo_id": "60061",
+      "name": "Dominic Canzone",
+      "team": "SEA",
+      "position": "OF",
+      "upid": "5631",
+      "mlb_id": 686527
+    },
+    {
+      "rank": 411,
+      "yahoo_id": "11863",
+      "name": "Jackson Rutledge",
+      "team": "PHI",
+      "position": "SP,RP",
+      "upid": "3873",
+      "mlb_id": 671131
+    },
+    {
+      "rank": 412,
+      "yahoo_id": "12615",
+      "name": "Chase Silseth",
+      "team": "TEX",
+      "position": "RP",
+      "upid": "4241",
+      "mlb_id": 681217
+    },
+    {
+      "rank": 413,
+      "yahoo_id": "64001",
+      "name": "Eric Cerantola",
+      "team": "SF",
+      "position": "RP",
+      "upid": "7344",
+      "mlb_id": 672021
+    },
+    {
+      "rank": 414,
+      "yahoo_id": "12624",
+      "name": "Peter Strzelecki",
+      "team": "ATL",
+      "position": "RP",
+      "upid": "4059",
+      "mlb_id": 657265
+    },
+    {
+      "rank": 415,
+      "yahoo_id": "62256",
+      "name": "Spencer Bivens",
+      "team": "KC",
+      "position": "RP",
+      "upid": "6488",
+      "mlb_id": 702352
+    },
+    {
+      "rank": 416,
+      "yahoo_id": "12408",
+      "name": "Joe Rock",
+      "team": "ATH",
+      "position": "SP,RP",
+      "upid": "3630",
+      "mlb_id": 697812
+    },
+    {
+      "rank": 417,
+      "yahoo_id": "12718",
+      "name": "Hogan Harris",
+      "team": "ATH",
+      "position": "RP",
+      "upid": "6362",
+      "mlb_id": 663687
+    },
+    {
+      "rank": 418,
+      "yahoo_id": "60553",
+      "name": "Kyle Backhus",
+      "team": "PHI",
+      "position": "RP",
+      "upid": "8459",
+      "mlb_id": 679775
+    },
+    {
+      "rank": 419,
+      "yahoo_id": "12071",
+      "name": "Brandon Leibrandt",
+      "team": "CIN",
+      "position": "SP,RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 420,
+      "yahoo_id": "10413",
+      "name": "Anthony Banda",
+      "team": "AZ",
+      "position": "RP",
+      "upid": "4146",
+      "mlb_id": 607455
+    },
+    {
+      "rank": 421,
+      "yahoo_id": "12495",
+      "name": "Ken Waldichuk",
+      "team": "WSH",
+      "position": "SP,RP",
+      "upid": "2816",
+      "mlb_id": 686610
+    },
+    {
+      "rank": 422,
+      "yahoo_id": "11375",
+      "name": "Xavier Edwards",
+      "team": "MIA",
+      "position": "2B,SS",
+      "upid": "3840",
+      "mlb_id": 669364
+    },
+    {
+      "rank": 423,
+      "yahoo_id": "61826",
+      "name": "Bradley Hanner",
+      "team": "NYY",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 424,
+      "yahoo_id": "12754",
+      "name": "Drew Rom",
+      "team": "ATH",
+      "position": "RP",
+      "upid": "4624",
+      "mlb_id": 680723
+    },
+    {
+      "rank": 425,
+      "yahoo_id": "63639",
+      "name": "Kendry Rojas",
+      "team": "MIN",
+      "position": "SP,RP",
+      "upid": "7156",
+      "mlb_id": 696070
+    },
+    {
+      "rank": 426,
+      "yahoo_id": "11208",
+      "name": "Bryan Abreu",
+      "team": "SD",
+      "position": "RP",
+      "upid": "2202",
+      "mlb_id": 650556
+    },
+    {
+      "rank": 427,
+      "yahoo_id": "62194",
+      "name": "Javier Sanoja",
+      "team": "MIA",
+      "position": "2B,3B,SS,CF",
+      "upid": "5379",
+      "mlb_id": 691594
+    },
+    {
+      "rank": 428,
+      "yahoo_id": "11011",
+      "name": "Seranthony Domínguez",
+      "team": "SEA",
+      "position": "RP",
+      "upid": "4034",
+      "mlb_id": 622554
+    },
+    {
+      "rank": 429,
+      "yahoo_id": "61972",
+      "name": "TJ Shook",
+      "team": "COL",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 430,
+      "yahoo_id": "7590",
+      "name": "Justin Verlander",
+      "team": "DET",
+      "position": "SP",
+      "upid": "1892",
+      "mlb_id": 434378
+    },
+    {
+      "rank": 431,
+      "yahoo_id": "60617",
+      "name": "Jefry Yan",
+      "team": "NYM",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 432,
+      "yahoo_id": "66156",
+      "name": "Anthony Nunez",
+      "team": "BAL",
+      "position": "RP",
+      "upid": "7924",
+      "mlb_id": 689296
+    },
+    {
+      "rank": 433,
+      "yahoo_id": "64789",
+      "name": "Yaramil Hiraldo",
+      "team": "BAL",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 434,
+      "yahoo_id": "11704",
+      "name": "Garrett Cleavinger",
+      "team": "TB",
+      "position": "RP",
+      "upid": "2492",
+      "mlb_id": 664076
+    },
+    {
+      "rank": 435,
+      "yahoo_id": "10488",
+      "name": "Scott Blewett",
+      "team": "ATH",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 436,
+      "yahoo_id": "66377",
+      "name": "Jack Ralston",
+      "team": "MIA",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 437,
+      "yahoo_id": "11979",
+      "name": "Nick Mears",
+      "team": "SF",
+      "position": "RP",
+      "upid": "3040",
+      "mlb_id": 683232
+    },
+    {
+      "rank": 438,
+      "yahoo_id": "66161",
+      "name": "Duncan Davitt",
+      "team": "CIN",
+      "position": "SP,RP",
+      "upid": "8505",
+      "mlb_id": 701474
+    },
+    {
+      "rank": 439,
+      "yahoo_id": "12752",
+      "name": "Josh Simpson",
+      "team": "SEA",
+      "position": "RP",
+      "upid": "6119",
+      "mlb_id": 681006
+    },
+    {
+      "rank": 440,
+      "yahoo_id": "12630",
+      "name": "Jared Koenig",
+      "team": "MIL",
+      "position": "RP",
+      "upid": "4226",
+      "mlb_id": 657649
+    },
+    {
+      "rank": 441,
+      "yahoo_id": "61588",
+      "name": "Chase Lee",
+      "team": "COL",
+      "position": "RP",
+      "upid": "6833",
+      "mlb_id": 695445
+    },
+    {
+      "rank": 442,
+      "yahoo_id": "62045",
+      "name": "Grant Anderson",
+      "team": "MIL",
+      "position": "RP",
+      "upid": "6832",
+      "mlb_id": 681982
+    },
+    {
+      "rank": 443,
+      "yahoo_id": "11886",
+      "name": "Ezequiel Duran",
+      "team": "TEX",
+      "position": "1B,2B,3B,SS,CF",
+      "upid": "3487",
+      "mlb_id": 677649
+    },
+    {
+      "rank": 444,
+      "yahoo_id": "11309",
+      "name": "Kody Clemens",
+      "team": "MIN",
+      "position": "1B,2B,CF",
+      "upid": "4122",
+      "mlb_id": 665019
+    },
+    {
+      "rank": 445,
+      "yahoo_id": "61886",
+      "name": "Matt Seelinger",
+      "team": "NYM",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 446,
+      "yahoo_id": "9844",
+      "name": "Danny Coulombe",
+      "team": "BOS",
+      "position": "RP",
+      "upid": "2336",
+      "mlb_id": 543056
+    },
+    {
+      "rank": 447,
+      "yahoo_id": "10850",
+      "name": "Jalen Beeks",
+      "team": "TEX",
+      "position": "RP",
+      "upid": "4052",
+      "mlb_id": 656222
+    },
+    {
+      "rank": 448,
+      "yahoo_id": "12006",
+      "name": "Cole Wilcox",
+      "team": "SEA",
+      "position": "RP",
+      "upid": "3843",
+      "mlb_id": 677961
+    },
+    {
+      "rank": 449,
+      "yahoo_id": "60180",
+      "name": "Elvis Alvarado",
+      "team": "ATH",
+      "position": "RP",
+      "upid": "6117",
+      "mlb_id": 665660
+    },
+    {
+      "rank": 450,
+      "yahoo_id": "12180",
+      "name": "CJ Van Eyk",
+      "team": "CIN",
+      "position": "SP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 451,
+      "yahoo_id": "60616",
+      "name": "Enmanuel De Jesus",
+      "team": "DET",
+      "position": "SP,RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 452,
+      "yahoo_id": "12604",
+      "name": "Beau Brieske",
+      "team": "DET",
+      "position": "RP",
+      "upid": "4097",
+      "mlb_id": 689225
+    },
+    {
+      "rank": 453,
+      "yahoo_id": "11628",
+      "name": "Devin Williams",
+      "team": "NYM",
+      "position": "RP",
+      "upid": "2378",
+      "mlb_id": 642207
+    },
+    {
+      "rank": 454,
+      "yahoo_id": "11479",
+      "name": "Braydon Fisher",
+      "team": "TOR",
+      "position": "SP,RP",
+      "upid": "6275",
+      "mlb_id": 680755
+    },
+    {
+      "rank": 455,
+      "yahoo_id": "63485",
+      "name": "Will Klein",
+      "team": "LAD",
+      "position": "SP,RP",
+      "upid": "6541",
+      "mlb_id": 694361
+    },
+    {
+      "rank": 456,
+      "yahoo_id": "11370",
+      "name": "Oneil Cruz",
+      "team": "PIT",
+      "position": "CF",
+      "upid": "4308",
+      "mlb_id": 665833
+    },
+    {
+      "rank": 457,
+      "yahoo_id": "64533",
+      "name": "Sam Antonacci",
+      "team": "CWS",
+      "position": "2B,3B,OF",
+      "upid": "7889",
+      "mlb_id": 803011
+    },
+    {
+      "rank": 458,
+      "yahoo_id": "10047",
+      "name": "Shawn Armstrong",
+      "team": "CLE",
+      "position": "RP",
+      "upid": "3230",
+      "mlb_id": 542888
+    },
+    {
+      "rank": 459,
+      "yahoo_id": "11384",
+      "name": "Julio Rodríguez",
+      "team": "SEA",
+      "position": "CF",
+      "upid": "4454",
+      "mlb_id": 677594
+    },
+    {
+      "rank": 460,
+      "yahoo_id": "10985",
+      "name": "Tyler Kinley",
+      "team": "DET",
+      "position": "RP",
+      "upid": "3340",
+      "mlb_id": 641755
+    },
+    {
+      "rank": 461,
+      "yahoo_id": "9868",
+      "name": "Sean Newcomb",
+      "team": "CWS",
+      "position": "SP,RP",
+      "upid": "3214",
+      "mlb_id": 656794
+    },
+    {
+      "rank": 462,
+      "yahoo_id": "65071",
+      "name": "José Fermin",
+      "team": "LAA",
+      "position": "RP",
+      "upid": "7887",
+      "mlb_id": "665877"
+    },
+    {
+      "rank": 463,
+      "yahoo_id": "60157",
+      "name": "Peyton Pallette",
+      "team": "CWS",
+      "position": "RP",
+      "upid": "3945",
+      "mlb_id": 688883
+    },
+    {
+      "rank": 464,
+      "yahoo_id": "63645",
+      "name": "Yariel Rodriguez",
+      "team": "TOR",
+      "position": "RP",
+      "upid": "7486",
+      "mlb_id": 684320
+    },
+    {
+      "rank": 465,
+      "yahoo_id": "10237",
+      "name": "Ozzie Albies",
+      "team": "ATL",
+      "position": "2B",
+      "upid": "3069",
+      "mlb_id": 645277
+    },
+    {
+      "rank": 466,
+      "yahoo_id": "12095",
+      "name": "Angel Zerpa",
+      "team": "MIL",
+      "position": "RP",
+      "upid": "3667",
+      "mlb_id": 672582
+    },
+    {
+      "rank": 467,
+      "yahoo_id": "60203",
+      "name": "Beck Way",
+      "team": "KC",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 468,
+      "yahoo_id": "11301",
+      "name": "Ryan Rolison",
+      "team": "CHC",
+      "position": "RP",
+      "upid": "3622",
+      "mlb_id": 669020
+    },
+    {
+      "rank": 469,
+      "yahoo_id": "12745",
+      "name": "Roddery Muñoz",
+      "team": "HOU",
+      "position": "RP",
+      "upid": "6093",
+      "mlb_id": 682610
+    },
+    {
+      "rank": 470,
+      "yahoo_id": "63936",
+      "name": "Blas Castaño",
+      "team": "COL",
+      "position": "SP,RP",
+      "upid": "6761",
+      "mlb_id": "680604"
+    },
+    {
+      "rank": 471,
+      "yahoo_id": "12059",
+      "name": "John King",
+      "team": "MIA",
+      "position": "RP",
+      "upid": "2697",
+      "mlb_id": 667463
+    },
+    {
+      "rank": 472,
+      "yahoo_id": "62895",
+      "name": "Khristian Curtis",
+      "team": "PIT",
+      "position": "SP,RP",
+      "upid": "7079",
+      "mlb_id": null
+    },
+    {
+      "rank": 473,
+      "yahoo_id": "62085",
+      "name": "Jordan Leasure",
+      "team": "PHI",
+      "position": "RP",
+      "upid": "6643",
+      "mlb_id": 673929
+    },
+    {
+      "rank": 474,
+      "yahoo_id": "11854",
+      "name": "Alek Manoah",
+      "team": "LAA",
+      "position": "SP",
+      "upid": "2047",
+      "mlb_id": 666201
+    },
+    {
+      "rank": 475,
+      "yahoo_id": "9653",
+      "name": "Tommy Kahnle",
+      "team": "BOS",
+      "position": "RP",
+      "upid": "4178",
+      "mlb_id": 592454
+    },
+    {
+      "rank": 476,
+      "yahoo_id": "60341",
+      "name": "Kyle Nicolas",
+      "team": "WSH",
+      "position": "RP",
+      "upid": "4513",
+      "mlb_id": 693312
+    },
+    {
+      "rank": 477,
+      "yahoo_id": "63711",
+      "name": "Alex Hoppe",
+      "team": "BAL",
+      "position": "RP",
+      "upid": "6861",
+      "mlb_id": 695380
+    },
+    {
+      "rank": 478,
+      "yahoo_id": "60397",
+      "name": "Brycen Mautz",
+      "team": "STL",
+      "position": "SP,RP",
+      "upid": "3949",
+      "mlb_id": 802408
+    },
+    {
+      "rank": 479,
+      "yahoo_id": "60235",
+      "name": "Nick Frasso",
+      "team": "COL",
+      "position": "SP,RP",
+      "upid": "4289",
+      "mlb_id": 693308
+    },
+    {
+      "rank": 480,
+      "yahoo_id": "12256",
+      "name": "Cooper Criswell",
+      "team": "SEA",
+      "position": "RP",
+      "upid": "2301",
+      "mlb_id": 681867
+    },
+    {
+      "rank": 481,
+      "yahoo_id": "11768",
+      "name": "Jeremy Peña",
+      "team": "HOU",
+      "position": "SS",
+      "upid": "4291",
+      "mlb_id": 665161
+    },
+    {
+      "rank": 482,
+      "yahoo_id": "12156",
+      "name": "Cole Sands",
+      "team": "MIN",
+      "position": "SP,RP",
+      "upid": "3729",
+      "mlb_id": 663485
+    },
+    {
+      "rank": 483,
+      "yahoo_id": "63555",
+      "name": "Will Dion",
+      "team": "WSH",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 484,
+      "yahoo_id": "9124",
+      "name": "Zack Wheeler",
+      "team": "PHI",
+      "position": "SP",
+      "upid": "1901",
+      "mlb_id": 554430
+    },
+    {
+      "rank": 485,
+      "yahoo_id": "67034",
+      "name": "Gavin Collyer",
+      "team": "TEX",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 486,
+      "yahoo_id": "11724",
+      "name": "Drey Jameson",
+      "team": "AZ",
+      "position": "RP",
+      "upid": "3535",
+      "mlb_id": 686753
+    },
+    {
+      "rank": 487,
+      "yahoo_id": "63299",
+      "name": "DJ Herz",
+      "team": "WSH",
+      "position": "SP",
+      "upid": "3585",
+      "mlb_id": 687792
+    },
+    {
+      "rank": 488,
+      "yahoo_id": "12327",
+      "name": "Ethan Roberts",
+      "team": "NYM",
+      "position": "RP",
+      "upid": "4261",
+      "mlb_id": 681799
+    },
+    {
+      "rank": 489,
+      "yahoo_id": "11894",
+      "name": "Nick Sandlin",
+      "team": "ATL",
+      "position": "RP",
+      "upid": "3045",
+      "mlb_id": 680704
+    },
+    {
+      "rank": 490,
+      "yahoo_id": "65463",
+      "name": "David Morgan",
+      "team": "SD",
+      "position": "RP",
+      "upid": "7644",
+      "mlb_id": 688158
+    },
+    {
+      "rank": 491,
+      "yahoo_id": "10657",
+      "name": "Paul Sewald",
+      "team": "TOR",
+      "position": "RP",
+      "upid": "3086",
+      "mlb_id": 623149
+    },
+    {
+      "rank": 492,
+      "yahoo_id": "11846",
+      "name": "Riley O'Brien",
+      "team": "STL",
+      "position": "RP",
+      "upid": "3137",
+      "mlb_id": 676617
+    },
+    {
+      "rank": 493,
+      "yahoo_id": "11420",
+      "name": "Tristan Beck",
+      "team": "SF",
+      "position": "RP",
+      "upid": "6267",
+      "mlb_id": 663941
+    },
+    {
+      "rank": 494,
+      "yahoo_id": "12712",
+      "name": "Matt Krook",
+      "team": "WSH",
+      "position": "RP",
+      "upid": null,
+      "mlb_id": null
+    },
+    {
+      "rank": 495,
+      "yahoo_id": "60070",
+      "name": "Owen Murphy",
+      "team": "ATL",
+      "position": "SP",
+      "upid": "3920",
+      "mlb_id": 702566
+    },
+    {
+      "rank": 496,
+      "yahoo_id": "60888",
+      "name": "Chase Shugart",
+      "team": "PHI",
+      "position": "RP",
+      "upid": "5320",
+      "mlb_id": 663767
+    },
+    {
+      "rank": 497,
+      "yahoo_id": "11971",
+      "name": "Jared Shuster",
+      "team": "STL",
+      "position": "RP",
+      "upid": "3549",
+      "mlb_id": 694363
+    },
+    {
+      "rank": 498,
+      "yahoo_id": "10763",
+      "name": "Andrew Kittredge",
+      "team": "BAL",
+      "position": "RP",
+      "upid": "2081",
+      "mlb_id": 552640
+    },
+    {
+      "rank": 499,
+      "yahoo_id": "10444",
+      "name": "Bryan Hudson",
+      "team": "CWS",
+      "position": "SP,RP",
+      "upid": "7493",
+      "mlb_id": 663542
+    },
+    {
+      "rank": 500,
+      "yahoo_id": "12110",
+      "name": "Will Vest",
+      "team": "DET",
+      "position": "RP",
+      "upid": "3379",
+      "mlb_id": 676684
+    }
+  ]
+}
