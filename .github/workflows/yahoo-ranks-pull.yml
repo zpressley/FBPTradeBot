@@ -1,0 +1,45 @@
+name: Yahoo player ranks pull
+
+# Pulls Yahoo's top players for the league (default 500, by actual season rank) into
+# data/yahoo_player_ranks.json, as the starting ranking for the draft room. On demand only.
+
+on:
+  workflow_dispatch:
+    inputs:
+      top:
+        description: "How many players"
+        required: false
+        default: "500"
+      sort:
+        description: "AR = season as played, OR = Yahoo preseason rank"
+        required: false
+        default: "AR"
+
+permissions:
+  contents: write
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - run: pip install requests python-dotenv
+      - name: Pull ranks from Yahoo
+        env:
+          YAHOO_CLIENT_ID: ${{ secrets.YAHOO_CLIENT_ID }}
+          YAHOO_CLIENT_SECRET: ${{ secrets.YAHOO_CLIENT_SECRET }}
+          TOP: ${{ inputs.top }}
+          SORT: ${{ inputs.sort }}
+        run: python3 data_pipeline/fetch_yahoo_player_ranks.py --top "$TOP" --sort "$SORT"
+      - name: Commit the ranking
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/yahoo_player_ranks.json token.json
+          git diff --staged --quiet && { echo "No change."; exit 0; }
+          git commit -m "Yahoo player ranks $(date +%F)"
+          git pull -q --rebase origin main
+          git push origin HEAD:main
