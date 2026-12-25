@@ -198,3 +198,30 @@ def test_the_upid_routes_are_for_admins_and_reach_the_registry(api, conn):  # no
     assert api.post("/api/league/upid/990201/alias", headers=as_team("WAR"), json={"alias": "Z. Qwerty"}).status_code == 200
     assert api.get("/api/league/upid/queue", headers=as_team("WAR")).status_code == 200
     assert api.get("/api/league/upid/duplicates", headers=as_team("WAR")).status_code == 200
+
+
+# ------------------------------------------------------------- the player rater
+
+def test_the_rater_routes_hand_out_a_pair_and_take_an_answer(api, conn):
+    upids = [r[0] for r in conn.execute("select upid from players where merged_into is null order by upid::bigint limit 30")]
+    assert api.get("/api/league/rater", headers=as_team("CFL")).json()["pool"] is None
+    body = {"pool_id": "route-rater", "label": "Keeper Draft", "upids": upids}
+    assert api.post("/api/league/rater/admin/pool", json=body, headers=as_team("CFL")).status_code == 403
+    assert api.post("/api/league/rater/admin/pool", json=body, headers=as_team("WAR")).json()["players"] == 30
+
+    mine = api.get("/api/league/rater", headers=as_team("CFL")).json()
+    assert mine["pool"]["label"] == "Keeper Draft" and mine["progress"]["answered"] == 0 and len(mine["pair"]) == 2
+    first, second = (p["upid"] for p in mine["pair"])
+    out = api.post("/api/league/rater/choice", json={"pool_id": "route-rater", "winner": second, "loser": first},
+                   headers=as_team("CFL")).json()
+    assert out["progress"]["answered"] == 1 and {p["upid"] for p in out["pair"]} != {first, second}
+    a, b = (p["upid"] for p in out["pair"])
+    assert api.post("/api/league/rater/skip", json={"pool_id": "route-rater", "a": a, "b": b},
+                    headers=as_team("CFL")).json()["progress"]["skipped"] == 1
+
+    assert api.get("/api/league/rater/admin/route-rater", headers=as_team("CFL")).status_code == 403
+    board = api.get("/api/league/rater/admin/route-rater", headers=as_team("WAR")).json()
+    assert {t["team"]: t["answered"] for t in board["teams"]}["CFL"] == 1
+    assert api.post("/api/league/rater/admin/route-rater/invite", headers=as_team("WAR")).json()["queued"] == 12
+    assert api.post("/api/league/rater/admin/route-rater/close", headers=as_team("WAR")).json()["closed"] is True
+    assert api.get("/api/league/rater", headers=as_team("CFL")).json()["pool"] is None

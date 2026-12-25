@@ -107,6 +107,12 @@ def _trade_post(p):
     return p["text"]
 
 
+def _rater_invite(p):
+    return (f"**Would you rather? {p['label']}**\n{p['target']} quick picks between two players. Your picks are different "
+            "from everyone else's, and together they set the draft rankings (best available and autopick). "
+            f"They are used for nothing else.\n{SITE}/rater.html")
+
+
 # graduation_eligible is written but not switched on. The first night would send about two dozen of
 # them at once, in December, and there is no page yet where a manager can graduate a player. Add it
 # here when there is; the queued rows wait in the outbox until then.
@@ -114,7 +120,7 @@ TEMPLATES = {"rule_change": _rule_change, "roster_illegal": _roster_illegal, "de
              "trade_offer": _trade_offer, "trade_countered": _trade_countered, "trade_comment": _trade_comment,
              "trade_accepted": _trade_accepted, "trade_rejected": _trade_rejected, "trade_withdrawn": _trade_withdrawn,
              "trade_expired": _trade_expired, "trade_approved": _trade_approved, "trade_voided": _trade_voided,
-             "trade_admin_card": _trade_admin_card, "trade_post": _trade_post}
+             "trade_admin_card": _trade_admin_card, "trade_post": _trade_post, "rater_invite": _rater_invite}
 
 # Kinds that go to a channel instead of a team's DMs: the name the cog maps to a channel id.
 CHANNELS = {"trade_post": "trades", "trade_admin_card": "trade_admins"}
