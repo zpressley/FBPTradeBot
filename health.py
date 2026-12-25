@@ -65,6 +65,7 @@ from api_manager_players import (
 )
 from api_client_log import router as client_log_router
 from api_league import router as league_router
+from api_trades import router as trades_db_router
 from commands.auction import set_auction_commit_fn
 from data_lock import DATA_LOCK
 
@@ -877,6 +878,8 @@ app.include_router(manager_players_router)
 app.include_router(client_log_router)
 # 2027 league settings and roster legality (every route answers 503 unless FBP_LEAGUE_DB is on)
 app.include_router(league_router)
+# Trade portal on Postgres (specs/05). Same flag and login as the league routes.
+app.include_router(trades_db_router)
 
 
 # After the cutover (FBP_LEAGUE_DB on) Postgres holds the contracts and WizBucks. These older forms

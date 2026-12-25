@@ -534,16 +534,22 @@ def build_preview(conn, trade, viewer, now=None):
         _require_party_or_admin(conn, trade["trade_id"], viewer)
     elif viewer not in (trade.get("teams") or []):
         _require_admin(conn, viewer)
-    return _preview(conn, trade, now)
+    return _preview(conn, trade, now, _preview_stage(trade))
 
 
-def _preview(conn, trade, now=None):
+def _preview_stage(trade):
+    """A stored offer is checked at the stage it faces next, so the panel shows what accepting or approving
+    would hit. A draft in the builder is checked at 'build'."""
+    return {"pending": "accept", "accepted": "approve"}.get(trade.get("status"), "build")
+
+
+def _preview(conn, trade, now=None, stage="build"):
     ts = _now(now)
     items = [_item(i) for i in trade.get("items") or []]
     season = trade["season"]
     if trade.get("source") == "import":
         return {"source": "import", "teams": [{"team": t} for t in trade.get("teams") or []], "blocks": [], "warnings": []}
-    res = validate(conn, trade, "build", ts)
+    res = validate(conn, trade, stage, ts)
     lim = _roster_limits(conn, season)
     teams = list(trade.get("teams") or sorted({i["from_team"] for i in items} | {i["to_team"] for i in items}))
     panel = []
@@ -969,5 +975,65 @@ def admin_queue(conn, viewer, now=None):
     out = []
     for r in _all(conn, "select trade_id from trades_live where status = 'accepted' order by created_at, trade_id"):
         t = _load_trade(conn, r["trade_id"])
-        out.append({"trade": t, "preview": _preview(conn, t, now)})
+        out.append({"trade": t, "preview": _preview(conn, t, now, "approve")})
     return out
+
+
+# ------------------------------------------------------------------ lists for the website
+
+BOXES = {"inbox": "t.status in ('pending', 'accepted') and t.created_by <> %(team)s",
+         "sent": "t.status in ('pending', 'accepted') and t.created_by = %(team)s",
+         "history": "t.status not in ('pending', 'accepted')"}
+
+
+def list_for_team(conn, team, box, limit=50):
+    """The trades `team` is a party of, newest first: 'inbox' (open offers from others), 'sent' (its own open
+    offers) or 'history' (everything closed, the imported 2026 trades included)."""
+    if box not in BOXES:
+        raise TradeError(f"Unknown list '{box}'.")
+    rows = _all(conn, f"""select t.trade_id from trades_live t
+                           join trade_parties p on p.trade_id = t.trade_id and p.team_abbr = %(team)s
+                          where {BOXES[box]} order by t.created_at desc, t.trade_id desc limit %(limit)s""",
+                {"team": team, "limit": limit})
+    return [_load_trade(conn, r["trade_id"]) for r in rows]
+
+
+def builder_data(conn, season=None, now=None):
+    """Everything the builder needs to draw both columns: each active team's balance, contracted players and
+    tradeable keeper-draft picks, plus whether the windows are open. Rosters and balances are already public
+    on the website, so this takes no viewer."""
+    ts = _now(now)
+    season = actions._season(conn, season)
+    players = _all(conn, """
+        select c.team_abbr, p.upid, p.name, p.positions, p.mlb_team, p.birth_date, c.kind, c.tier, ct.keeper_cost,
+               c.prospect_type, rs.slot, p.raw ->> '2wayplayer' as two_way_with,
+               t.rank as top100_rank, t.level, t.eta
+          from contracts c
+          join players p on p.upid = c.upid
+          left join contract_tiers ct on ct.tier = c.tier
+          left join roster_slots rs on rs.upid = c.upid
+          left join top100_snapshots t on t.upid = c.upid
+               and t.snapshot_date = (select max(snapshot_date) from top100_snapshots)
+         where c.valid_to is null
+         order by c.team_abbr, c.kind, ct.sort_order nulls last, p.name""")
+    picks = _all(conn, """
+        select s.team_abbr, s.draft_id, s.overall, s.round, s.pick_in_round, s.original_team
+          from draft_slots s join drafts d using (draft_id)
+         where d.season = %s and d.draft_type = 'keeper' and s.round <= %s and s.skip_reason is null
+           and not exists (select 1 from draft_picks_live dp where dp.draft_id = s.draft_id and dp.overall = s.overall)
+         order by s.team_abbr, s.overall""", (season, MAX_PICK_ROUND))
+    teams = []
+    for t in _all(conn, "select abbr, name from teams where active order by abbr"):
+        abbr = t["abbr"]
+        teams.append({
+            "team": abbr, "name": t["name"], "wb": actions.balance(conn, abbr),
+            "wb_tied_up": committed_wb(conn, abbr),
+            "players": [{k: v for k, v in p.items() if k != "team_abbr"} for p in players if p["team_abbr"] == abbr],
+            "picks": [{**{k: v for k, v in s.items() if k != "team_abbr"}, "label": _pick_label(s),
+                       "bought_in": s["round"] > BUY_IN_ROUNDS or bought_in(conn, s["draft_id"], abbr, s["round"])}
+                      for s in picks if s["team_abbr"] == abbr],
+        })
+    return {"season": season, "wb_step": WB_STEP, "max_active_offers": MAX_ACTIVE_OFFERS,
+            "windows": {"trade": actions.window_is_open(conn, season, "TRADE", ts),
+                        "picks": actions.window_is_open(conn, season, "KAP", ts)},
+            "teams": teams}
