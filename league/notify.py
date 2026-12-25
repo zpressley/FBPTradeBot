@@ -5,8 +5,8 @@ decides which rows are due and what each one says; `commands/notifications.py` i
 hands the text to Discord and reports back. A row is marked sent only after Discord accepts it, a
 failure retries with backoff, and after MAX_ATTEMPTS the row is left for an admin to look at.
 
-Only the kinds with a template below are sent. Rows of other kinds (the draft's and the trade
-portal's) wait in the outbox until their own templates are written.
+Only the kinds with a template below are sent. Rows of other kinds (the draft's) wait in the outbox
+until their own templates are written.
 """
 
 from datetime import datetime, timedelta
@@ -54,14 +54,75 @@ def _graduation_eligible(p):
             "he is graduated then.")
 
 
+# ---- the trade portal (Spec 05, "Notifications"). Every DM links straight to the offer.
+
+def _offer(p):
+    return f"{SITE}/trade.html?offer={p['trade_id']}"
+
+
+def _trade_offer(p):
+    return f"**New trade offer from {p['from_team']}** ({p['trade_id']}).\n{_offer(p)}"
+
+
+def _trade_countered(p):
+    return f"**{p['from_team']} countered** your offer {p['countered_from']} with {p['trade_id']}.\n{_offer(p)}"
+
+
+def _trade_comment(p):
+    return f"**{p['by']} commented** on trade {p['trade_id']}.\n{_offer(p)}"
+
+
+def _trade_accepted(p):
+    tail = " Everyone has accepted, so it now waits on an admin." if p.get("fully_accepted") else ""
+    return f"**{p['by']} accepted** trade {p['trade_id']}.{tail}\n{_offer(p)}"
+
+
+def _trade_rejected(p):
+    return f"**{p['by']} rejected** trade {p['trade_id']}: {p['reason']}\n{_offer(p)}"
+
+
+def _trade_withdrawn(p):
+    if p.get("auto"):
+        return f"**Trade {p['trade_id']} was withdrawn automatically**: {p['reason']}\n{_offer(p)}"
+    return f"**{p['by']} withdrew** trade {p['trade_id']}.\n{_offer(p)}"
+
+
+def _trade_expired(p):
+    return f"**Your offer {p['trade_id']} expired** after 7 days with no answer.\n{_offer(p)}"
+
+
+def _trade_approved(p):
+    return f"**Trade {p['trade_id']} is approved** (by {p['approved_by']}) and has been applied.\n{_offer(p)}"
+
+
+def _trade_voided(p):
+    return f"**Trade {p['trade_id']} was voided** by {p['by']}: {p['reason']}\n{_offer(p)}"
+
+
+def _trade_admin_card(p):
+    return f"**Trade {p['trade_id']} is accepted by every team** and waits on an admin.\n{SITE}/admin.html#trades"
+
+
+def _trade_post(p):
+    return p["text"]
+
+
 # graduation_eligible is written but not switched on. The first night would send about two dozen of
 # them at once, in December, and there is no page yet where a manager can graduate a player. Add it
 # here when there is; the queued rows wait in the outbox until then.
-TEMPLATES = {"rule_change": _rule_change, "roster_illegal": _roster_illegal, "debut_fee_due": _debut_fee_due}
+TEMPLATES = {"rule_change": _rule_change, "roster_illegal": _roster_illegal, "debut_fee_due": _debut_fee_due,
+             "trade_offer": _trade_offer, "trade_countered": _trade_countered, "trade_comment": _trade_comment,
+             "trade_accepted": _trade_accepted, "trade_rejected": _trade_rejected, "trade_withdrawn": _trade_withdrawn,
+             "trade_expired": _trade_expired, "trade_approved": _trade_approved, "trade_voided": _trade_voided,
+             "trade_admin_card": _trade_admin_card, "trade_post": _trade_post}
+
+# Kinds that go to a channel instead of a team's DMs: the name the cog maps to a channel id.
+CHANNELS = {"trade_post": "trades", "trade_admin_card": "trade_admins"}
 
 
 def due(conn, now, limit=25):
-    """Unsent rows this module can send, oldest first: [{'id', 'team', 'discord_id', 'text'}]."""
+    """Unsent rows this module can send, oldest first: [{'id', 'team', 'discord_id', 'channel', 'text'}].
+    `channel` is None for a DM, else a name from CHANNELS."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute("""select n.id, n.kind, n.team_abbr, n.payload, t.discord_id
                          from notifications n left join teams t on t.abbr = n.team_abbr
@@ -69,7 +130,7 @@ def due(conn, now, limit=25):
                           and (n.next_attempt_at is null or n.next_attempt_at <= %s)
                         order by n.id limit %s""", (list(TEMPLATES), MAX_ATTEMPTS, now, limit))
         rows = cur.fetchall()
-    return [{"id": r["id"], "team": r["team_abbr"], "discord_id": r["discord_id"],
+    return [{"id": r["id"], "team": r["team_abbr"], "discord_id": r["discord_id"], "channel": CHANNELS.get(r["kind"]),
              "text": TEMPLATES[r["kind"]](r["payload"])} for r in rows]
 
 

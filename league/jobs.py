@@ -42,6 +42,7 @@ JOB_PHASE_CLOSE = "phase_close"
 JOB_INSTALLMENTS = "installments"
 JOB_ROSTER_CHECK = "roster_check"
 JOB_UPID_CHECK = "upid_check"
+JOB_TRADE_EXPIRY = "trade_expiry"
 
 #: Order matters: close_phase_rollover refuses to run once the next phase's installment
 #: has been credited (it would count the installment as carried money), so phase_close
@@ -54,6 +55,7 @@ JOB_ORDER = (
     JOB_INSTALLMENTS,
     JOB_ROSTER_CHECK,
     JOB_UPID_CHECK,
+    JOB_TRADE_EXPIRY,
 )
 
 
@@ -366,6 +368,14 @@ def run_upid_check(conn, ctx) -> str:
     return "UPID registry needs a look: " + "; ".join(problems) + ". Open the UPID tab in Admin."
 
 
+def run_trade_expiry(conn, ctx) -> str:
+    """Pending trade offers past their 7 days become expired (Spec 05). Accepted trades never expire."""
+    from trades import service
+
+    done = service.expire_pending(conn, ctx["now"])
+    return f"Expired {len(done)} trade offer(s): {', '.join(done)}." if done else "No trade offers to expire."
+
+
 RUNNERS = {
     JOB_PROSPECT_STATUS: run_prospect_status,
     JOB_DEBUT_WATCH: run_debut_watch,
@@ -374,6 +384,7 @@ RUNNERS = {
     JOB_INSTALLMENTS: run_installments,
     JOB_ROSTER_CHECK: run_roster_check,
     JOB_UPID_CHECK: run_upid_check,
+    JOB_TRADE_EXPIRY: run_trade_expiry,
 }
 
 #: phase_close and installments are driven by window dates, not a nightly clock, so they
@@ -386,6 +397,7 @@ NIGHTLY = {
     JOB_INSTALLMENTS: False,
     JOB_ROSTER_CHECK: True,
     JOB_UPID_CHECK: True,
+    JOB_TRADE_EXPIRY: False,
 }
 
 

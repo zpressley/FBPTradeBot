@@ -32,7 +32,7 @@ TRADE_CHANNEL_ID = _env_int("TRADE_CHANNEL_ID", 1089979265619083444)  # final ap
 # Admin review channel
 TRADE_ADMIN_REVIEW_CHANNEL_ID = _env_int("TRADE_ADMIN_REVIEW_CHANNEL_ID", 875594022033436683)
 
-TRADE_PORTAL_URL = os.getenv("TRADE_PORTAL_URL", "https://www.pantheonleagues.com/trade-portal.html")
+TRADE_PORTAL_URL = os.getenv("TRADE_PORTAL_URL", "https://www.pantheonleagues.com/trade.html")
 
 
 # ========== DM NOTIFICATIONS ==========

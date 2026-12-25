@@ -1,4 +1,4 @@
-"""Sends the notifications outbox as Discord DMs.
+"""Sends the notifications outbox as Discord DMs and, for the trade portal, channel posts.
 
 A thin cog: which rows are due, what they say and the retry rule live in `league/notify.py`.
 Gated on FBP_LEAGUE_DB, which defaults to off; with the flag unset the loop does nothing.
@@ -31,6 +31,14 @@ class Notifications(commands.Cog):
         user = self.bot.get_user(int(discord_id)) or await self.bot.fetch_user(int(discord_id))
         await user.send(text)
 
+    async def _post(self, channel_name, text) -> None:
+        # One fact in one place: the trade channel ids already live with the trade commands.
+        from commands.trade_logic import TRADE_ADMIN_REVIEW_CHANNEL_ID, TRADE_CHANNEL_ID
+
+        channel_id = {"trades": TRADE_CHANNEL_ID, "trade_admins": TRADE_ADMIN_REVIEW_CHANNEL_ID}[channel_name]
+        channel = self.bot.get_channel(channel_id) or await self.bot.fetch_channel(channel_id)
+        await channel.send(text)
+
     @tasks.loop(seconds=TICK_SECONDS)
     async def notifications_tick(self) -> None:
         if not fbp_db.league_enabled():
@@ -42,7 +50,10 @@ class Notifications(commands.Cog):
                 rows = notify.due(conn, datetime.now(timezone.utc))
             for row in rows:
                 try:
-                    await self._dm(row["discord_id"], row["text"])
+                    if row["channel"]:
+                        await self._post(row["channel"], row["text"])
+                    else:
+                        await self._dm(row["discord_id"], row["text"])
                     error = None
                 except Exception as exc:
                     error = exc
@@ -51,7 +62,7 @@ class Notifications(commands.Cog):
                     if error is None:
                         notify.mark_sent(conn, row["id"], now)
                     elif notify.mark_failed(conn, row["id"], error, now):
-                        await self._alert(f"⚠️ Could not DM {row['team']} after {notify.MAX_ATTEMPTS} tries "
+                        await self._alert(f"⚠️ Could not reach {row['team'] or row['channel']} after {notify.MAX_ATTEMPTS} tries "
                                           f"(notification {row['id']}): {error}")
         except Exception as exc:
             print(f"Notifications tick failed: {exc}")
