@@ -44,12 +44,23 @@ class Item(BaseModel):
 class Offer(BaseModel):
     teams: list[str]
     items: list[Item]
+    drops: list[str] = []          # upids the SENDER drops; another team names its own when it accepts
     note: str | None = None
     season: int | None = None
 
 
+class Drop(BaseModel):
+    team: str
+    upid: str
+
+
 class Manual(Offer):
     client_token: str
+    team_drops: list[Drop] = []    # an admin entering a deal by hand names each team's drops
+
+
+class Accept(BaseModel):
+    drops: list[str] = []          # upids the accepting team drops so the trade fits its roster
 
 
 class Reason(BaseModel):
@@ -81,7 +92,8 @@ def _trade(conn, body: Offer, team: str) -> dict:
     return {"season": actions._season(conn, body.season), "created_by": team,
             "teams": [t.strip().upper() for t in body.teams],
             "items": [{**i.model_dump(), "from_team": i.from_team.strip().upper(), "to_team": i.to_team.strip().upper()}
-                      for i in body.items]}
+                      for i in body.items],
+            "drops": [{"team": team, "upid": u} for u in body.drops]}
 
 
 def _card(conn, service, trade, viewer):
@@ -126,6 +138,7 @@ def post_admin_manual(body: Manual, team: str = Depends(manager_team)):
     def go(conn, service):
         trade = _trade(conn, body, team)
         trade["created_by"] = trade["teams"][0] if trade["teams"] else team
+        trade["drops"] = [{"team": d.team.strip().upper(), "upid": d.upid} for d in body.team_drops]
         return service.admin_manual_entry(conn, trade, team, body.note, body.client_token)
     return _call(go)
 
@@ -164,8 +177,8 @@ def get_one(trade_id: str, team: str = Depends(manager_team)):
 
 
 @router.post("/{trade_id}/accept")
-def post_accept(trade_id: str, team: str = Depends(manager_team)):
-    return _call(lambda conn, service: service.accept(conn, trade_id, team))
+def post_accept(trade_id: str, body: Accept | None = None, team: str = Depends(manager_team)):
+    return _call(lambda conn, service: service.accept(conn, trade_id, team, drops=(body.drops if body else None)))
 
 
 @router.post("/{trade_id}/reject")

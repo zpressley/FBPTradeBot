@@ -7,7 +7,10 @@ A `trade` is a plain dict:
     {"season": 2027, "created_by": "WIZ", "teams": ["WIZ", "CFL"], "trade_id": None or "T27-0001",
      "items": [{"kind": "player", "upid": "123", "from_team": "WIZ", "to_team": "CFL"},
                {"kind": "pick", "draft_id": "keeper-2027", "overall": 27, "from_team": ..., "to_team": ...},
-               {"kind": "wb", "amount": 15, "from_team": ..., "to_team": ...}]}
+               {"kind": "wb", "amount": 15, "from_team": ..., "to_team": ...}],
+     "drops": [{"team": "CFL", "upid": "456"}]}     # optional: players a team drops so the trade fits its roster
+A drop is named by its own team, when it sends the offer or when it accepts (accept(..., drops=[upid])).
+Drops are released in the same transaction as the approval (migration 0017).
 `get_trade()` returns the same shape for a stored trade (plus status, parties, ...).
 
 Every function opens its own `with conn.transaction():` and takes pg_advisory_xact_lock locks
@@ -130,6 +133,10 @@ def _item(i):
             "from_team": i.get("from_team"), "to_team": i.get("to_team")}
 
 
+def _drops(trade):
+    return [{"team": d.get("team"), "upid": str(d.get("upid"))} for d in trade.get("drops") or []]
+
+
 def _require_admin(conn, abbr):
     r = _one(conn, "select role from teams where abbr = %s", (abbr,))
     if not r or r["role"] != "admin":
@@ -194,6 +201,9 @@ def _load_trade(conn, trade_id):
                                       p.name as player_name
                                  from trade_items i left join players p on p.upid = i.upid
                                 where i.trade_id = %s order by i.id""", (trade_id,))
+    t["drops"] = _all(conn, """select d.team_abbr as team, d.upid, p.name as player_name
+                                 from trade_drops d join players p on p.upid = d.upid
+                                where d.trade_id = %s order by d.team_abbr, p.name""", (trade_id,))
     return t
 
 
@@ -262,12 +272,13 @@ def _roster_limits(conn, season):
     return _one(conn, "select * from roster_limits where season = %s", (season,))
 
 
-def _roster_after(conn, items, team, season):
+def _roster_after(conn, items, team, season, drops=()):
     """(before, after): the team's active players now and after the trade, with position_eligibility for the
     trade's season (as league.actions does). An incoming player keeps his roster slot (a trade never changes
     it); one with no roster_slots row yet counts as active."""
     before = actions._active_players(conn, team, season)
     out = {i["upid"] for i in items if i["kind"] == "player" and i["from_team"] == team}
+    out |= {d["upid"] for d in drops if d["team"] == team}
     incoming = [i["upid"] for i in items if i["kind"] == "player" and i["to_team"] == team]
     after = [p for p in before if p["upid"] not in out]
     if incoming:
@@ -284,7 +295,29 @@ def _counts(players):
     return {"active": len(players), "sp": sum(c["sp"] for c in cl), "pitchers": pitchers, "batters": len(players) - pitchers}
 
 
-def _roster_warnings(conn, items, team, season):
+def _slot_caps(conn, items, team, season, drops=()):
+    """The IL and NA maximums after the trade: [{rule, detail, over}] for each one the trade puts the team
+    over (or leaves it no less over). A traded player keeps his roster slot, so an injured player arriving
+    can fill the last IL spot; a drop frees one."""
+    lim = _roster_limits(conn, season)
+    if not lim:
+        return []
+    rows = _all(conn, """select c.upid, c.team_abbr, rs.slot from contracts c join roster_slots rs on rs.upid = c.upid
+                          where c.valid_to is null and rs.slot in ('il', 'na')
+                            and (c.team_abbr = %s or c.upid = any(%s))""",
+                (team, [i["upid"] for i in items if i["kind"] == "player" and i["to_team"] == team]))
+    leaving = {i["upid"] for i in items if i["kind"] == "player" and i["from_team"] == team}
+    leaving |= {d["upid"] for d in drops if d["team"] == team}
+    found = []
+    for slot, key, label in (("il", "il_max", "IL"), ("na", "na_max", "NA")):
+        before = sum(1 for r in rows if r["slot"] == slot and r["team_abbr"] == team)
+        after = sum(1 for r in rows if r["slot"] == slot and r["upid"] not in leaving)
+        if after > lim[key] and after >= before:
+            found.append({"rule": key, "detail": f"{after} {label} players, max {lim[key]}", "over": after - lim[key]})
+    return found
+
+
+def _roster_warnings(conn, items, team, season, drops=()):
     """(violations of a maximum after the trade, whether they block, the catcher shortage if it blocks).
 
     A trade blocks when it would leave the roster over a maximum without making it less over than it already
@@ -293,7 +326,7 @@ def _roster_warnings(conn, items, team, season):
     lim = _roster_limits(conn, season)
     if not lim:
         return [], False, None
-    before, after = _roster_after(conn, items, team, season)
+    before, after = _roster_after(conn, items, team, season, drops)
     vb, va = actions.roster_violations(before, lim), actions.roster_violations(after, lim)
     was = sum(v["over"] for v in vb if v["rule"] != "catcher_min")
     found = [v for v in va if v["rule"] != "catcher_min"]
@@ -343,6 +376,7 @@ def validate(conn, trade, stage, now=None, *, structure=False, except_trade_id=N
     ts = _now(now)
     r = _Result()
     items = [_item(i) for i in trade.get("items") or []]
+    drops = _drops(trade)
     season = trade["season"]
     early = stage in ("build", "send")
     strict = early or structure
@@ -359,6 +393,7 @@ def validate(conn, trade, stage, now=None, *, structure=False, except_trade_id=N
         r.block("window", "Draft picks can only be traded while the KAP window is open.")
 
     _check_ownership(conn, items, r)
+    _check_drops(conn, trade, items, drops, r)
     _check_wb(conn, trade, items, stage, r, except_trade_id)
     _check_picks(conn, trade, items, strict, r)
     if strict:
@@ -369,10 +404,15 @@ def validate(conn, trade, stage, now=None, *, structure=False, except_trade_id=N
     # other manager may be making room; it cannot be accepted or approved into an illegal roster.
     enforce = stage in ("accept", "approve") and actions.window_is_open(conn, season, "SEASON", ts)
     for team in sorted({i["from_team"] for i in items} | {i["to_team"] for i in items}):
-        found, blocks, short = _roster_warnings(conn, items, team, season)
+        found, blocks, short = _roster_warnings(conn, items, team, season, drops)
         for v in found:
             if enforce and blocks:
-                r.block("roster", f"{team}: {v['detail']}. Make room first.", team)
+                r.block("roster", f"{team}: {v['detail']}. Pick a player to drop, or make room first.", team)
+            else:
+                r.warn("roster", f"{team}: {v['detail']}", team)
+        for v in _slot_caps(conn, items, team, season, drops):
+            if enforce:
+                r.block("roster", f"{team}: {v['detail']}. Pick a player to drop, or make room first.", team)
             else:
                 r.warn("roster", f"{team}: {v['detail']}", team)
         if short:
@@ -445,6 +485,27 @@ def _check_ownership(conn, items, r):
                 r.block("ownership", f"Pick {i['draft_id']} #{i['overall']} does not exist.", i["from_team"])
             elif s["team_abbr"] != i["from_team"]:
                 r.block("ownership", f"{_pick_label(s)} belongs to {s['team_abbr']}, not {i['from_team']}.", i["from_team"])
+
+
+def _check_drops(conn, trade, items, drops, r):
+    """A drop is one of its own team's contracted players and is not also in the trade. A dropped player who
+    has since left the team is an 'ownership' conflict, like a traded item that moved."""
+    teams = set(trade.get("teams") or [])
+    traded = {i["upid"] for i in items if i["kind"] == "player"}
+    seen = set()
+    for d in drops:
+        name = _name(conn, d["upid"])
+        if d["team"] not in teams:
+            r.block("drops", f"{d['team']} is not in this trade, so it can't drop {name} in it.", d["team"])
+        elif d["upid"] in traded:
+            r.block("drops", f"{name} is in the trade, so he can't also be dropped.", d["team"])
+        elif d["upid"] in seen:
+            r.block("drops", f"{name} is listed as a drop twice.", d["team"])
+        else:
+            o = _one(conn, "select team_abbr from contracts where upid = %s and valid_to is null", (d["upid"],))
+            if not o or o["team_abbr"] != d["team"]:
+                r.block("ownership", f"{name} is no longer on {d['team']}, so he can't be dropped.", d["team"])
+        seen.add(d["upid"])
 
 
 def _wb_net_out(items):
@@ -557,8 +618,10 @@ def _preview(conn, trade, now=None, stage="build"):
         wb_out = sum(i["amount"] for i in items if i["kind"] == "wb" and i["from_team"] == team)
         wb_in = sum(i["amount"] for i in items if i["kind"] == "wb" and i["to_team"] == team)
         bal = actions.balance(conn, team)
-        before, after = _roster_after(conn, items, team, season)
+        drops = _drops(trade)
+        before, after = _roster_after(conn, items, team, season, drops)
         violations = [v for v in actions.roster_violations(after, lim) if v["rule"] != "catcher_min"] if lim else []
+        violations += _slot_caps(conn, items, team, season, drops)
         # prospect counts after: open prospect contracts, minus those leaving, plus those arriving
         pros = {k: 0 for k in actions.PROSPECT_TYPES}
         for c in _all(conn, "select prospect_type, count(*) as n from contracts where team_abbr = %s and kind = 'prospect' "
@@ -585,6 +648,7 @@ def _preview(conn, trade, now=None, stage="build"):
                        "limits": {k: lim[k] for k in ("active_max", "sp_max", "sp_max_with_swing", "pitcher_max", "batter_max")} if lim else None},
             "prospects": pros,
             "picks": picks,
+            "drops": [{"upid": d["upid"], "name": _name(conn, d["upid"])} for d in drops if d["team"] == team],
         })
     return {"teams": panel, "blocks": res["blocks"], "warnings": res["warnings"]}
 
@@ -607,6 +671,9 @@ def _insert_trade(conn, trade, ts, *, source, countered_from=None, raw=None, acc
         _exec(conn, """insert into trade_items (trade_id, kind, upid, draft_id, overall, amount, from_team, to_team)
                        values (%s, %s, %s, %s, %s, %s, %s, %s)""",
               (tid, i["kind"], i["upid"], i["draft_id"], i["overall"], i["amount"], i["from_team"], i["to_team"]))
+    for d in _drops(trade):
+        _exec(conn, "insert into trade_drops (trade_id, team_abbr, upid, added_at) values (%s, %s, %s, %s)",
+              (tid, d["team"], d["upid"], ts))
     return tid
 
 
@@ -656,8 +723,8 @@ def _auto_withdraw(conn, trade_id, issues, parties, ts):
     return TradeConflict(f"Trade {trade_id} was withdrawn automatically: {why}")
 
 
-def accept(conn, trade_id, team, now=None):
-    """A party accepts. The last acceptance moves the trade to 'accepted' (waiting on an admin; it never expires).
+def accept(conn, trade_id, team, now=None, drops=None):
+    """A party accepts, naming the players it drops (`drops`, a list of upids) so the trade fits its roster. The last acceptance moves the trade to 'accepted' (waiting on an admin; it never expires).
     If an item moved since the offer was sent the trade is withdrawn (with a system comment) and TradeConflict is raised."""
     ts = _now(now)
     conflict = None
@@ -669,6 +736,14 @@ def accept(conn, trade_id, team, now=None):
         if trade["parties"][team] is not None:
             raise TradeError(f"{team} already accepted trade {trade_id}.")
         _lock_teams(conn, trade["teams"])
+        if drops:
+            for upid in dict.fromkeys(str(u) for u in drops):
+                # a wrong pick by the accepting manager is his mistake to fix, not a conflict that kills the offer
+                if not _one(conn, "select 1 as x from contracts where upid = %s and team_abbr = %s and valid_to is null", (upid, team)):
+                    raise TradeError(f"{_name(conn, upid)} is not on {team}, so {team} can't drop him.")
+                _exec(conn, """insert into trade_drops (trade_id, team_abbr, upid, added_at) values (%s, %s, %s, %s)
+                               on conflict (trade_id, upid) do nothing""", (trade_id, team, upid, ts))
+            trade = _load_trade(conn, trade_id)
         res = validate(conn, trade, "accept", ts)
         if any(b["code"] == "ownership" for b in res["blocks"]):
             conflict = _auto_withdraw(conn, trade_id, [b for b in res["blocks"] if b["code"] == "ownership"], trade["teams"], ts)
@@ -786,9 +861,13 @@ def _apply(conn, trade, by, ts):
         # validate() blocks this ('no_contract'); kept as a last line of defence
         if not _player_owner(conn, i["upid"])["has_contract"]:
             raise TradeError(f"{_name(conn, i['upid'])} has no contract row yet (rosters are still the shadow mirror), so he can't be traded.")
+    drops = _drops(trade)
+    for d in drops:      # before the players move, so the room is there when they land
+        if _one(conn, "select 1 as x from contracts where upid = %s and valid_to is null", (d["upid"],)):   # a two-way twin is already gone
+            actions.release(conn, d["upid"], created_by=by, season=season, team=d["team"], now=ts)
     for i in players:
         actions.transfer(conn, i["upid"], i["from_team"], i["to_team"], created_by=by, season=season, ref_id=tid, now=ts)
-    for team in sorted({i["from_team"] for i in players} | {i["to_team"] for i in players}):
+    for team in sorted({i["from_team"] for i in players} | {i["to_team"] for i in players} | {d["team"] for d in drops}):
         actions._sync_team_violations(conn, team, season, ts)    # once the whole trade has landed, not per player
     for i in items:
         if i["kind"] == "pick":
@@ -840,6 +919,10 @@ def _day(ts):
 def _post_text(conn, trade_id, headline):
     t = _load_trade(conn, trade_id)
     blocks = [f"🔁 **{team} receives:**\n" + ("\n".join(lines) if lines else "Nothing") for team, lines in receives(conn, trade_id).items()]
+    for team in t["teams"]:
+        names = [d["player_name"] for d in t["drops"] if d["team"] == team]
+        if names:
+            blocks.append(f"✂️ **{team} drops:** " + ", ".join(names))
     return ("\n\n".join(blocks) + f"\n\n📆 Sub: {_day(t['created_at'])}\n📆 Proc: {_day(t['approved_at'])}\n\n"
             f"{headline} ({trade_id}, approved by {t['approved_by']})")
 

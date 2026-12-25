@@ -148,6 +148,7 @@ class World:
         c.execute("set fbp.trade_maintenance = 'on'")        # items and parties of a non-pending trade are frozen; cleanup only
         c.execute("delete from notifications where payload->>'trade_id' = any(%s)", (ids,))
         c.execute("delete from trade_comments where trade_id = any(%s)", (ids,))
+        c.execute("delete from trade_drops where trade_id = any(%s)", (ids,))
         c.execute("delete from trade_items where trade_id = any(%s)", (ids,))
         with c.transaction():       # trades_live and trade_parties point at each other (the sender FK is deferred)
             c.execute("update trades_live set countered_from = null where trade_id = any(%s)", (ids,))
@@ -796,3 +797,41 @@ def test_28_three_team_accept_chain(w):
     assert set(parties) == {A, B, C} and all(parties.values())
     svc.approve(w.conn, tid, ADMIN, now=at(minutes=4))
     assert (w.owner(p1), w.owner(p2), w.owner(p3)) == (B, C, A)
+
+
+# ---------------------------------------------------------------- drops that ride along with a trade (migration 0017)
+
+def test_29_a_drop_makes_an_over_the_limit_trade_legal_and_happens_at_approval(w):
+    """Zach, 2026-12-25: don't just refuse a trade that breaks a roster limit; let the manager name a drop.
+    The sender names his when sending, the other team when accepting, and approval does it all at once."""
+    w.window("SEASON", at(-30), at(30))
+    w.player(A, positions="C"), w.player(B, positions="C")     # in season a team short a catcher can add nobody else
+    hurt = [w.player(B, slot="il") for _ in range(5)]          # B's IL is full (the limit is 5)
+    a_il, b = w.player(A, slot="il"), w.player(B)
+    tid = svc.send(w.conn, w.trade(A, w.P(a_il, A, B), w.P(b, B, A)), now=T0)   # sending is allowed; it warns
+    with pytest.raises(TradeError, match="6 IL players, max 5.*drop"):
+        svc.accept(w.conn, tid, B, now=T0)
+    with pytest.raises(TradeError, match="is not on DRO"):
+        svc.accept(w.conn, tid, B, now=T0, drops=[w.player(A)])                # not his player: a plain error
+    assert w.status(tid) == "pending"
+    assert svc.accept(w.conn, tid, B, now=T0, drops=[hurt[0]])["status"] == "accepted"
+    assert w.owner(hurt[0]) == B                                               # nothing is dropped until approval
+    panel = {t["team"]: t for t in svc.build_preview(w.conn, svc.get_trade(w.conn, tid, B), B, now=T0)["teams"]}
+    assert [d["upid"] for d in panel[B]["drops"]] == [hurt[0]] and panel[B]["roster"]["violations"] == []
+    svc.approve(w.conn, tid, ADMIN, now=T0)
+    assert w.owner(hurt[0]) is None and w.owner(a_il) == B and w.owner(b) == A
+    post = w.notes(tid, "trade_post")[0][2]["text"]
+    assert "DRO drops:" in post
+
+
+def test_30_the_sender_names_his_own_drop_and_a_moved_drop_withdraws_the_offer(w):
+    spare, a, b = w.player(A), w.player(A), w.player(B)
+    t = {**w.trade(A, w.P(a, A, B), w.P(b, B, A)), "drops": [{"team": A, "upid": spare}]}
+    assert svc.validate(w.conn, {**t, "drops": [{"team": A, "upid": a}]}, "send", T0)["blocks"][0]["code"] == "drops"
+    assert svc.validate(w.conn, {**t, "drops": [{"team": C, "upid": w.player(C)}]}, "send", T0)["blocks"][0]["code"] == "drops"
+    tid = svc.send(w.conn, t, now=T0)
+    assert [d["upid"] for d in svc.get_trade(w.conn, tid, A)["drops"]] == [spare]
+    actions.release(w.conn, spare, created_by=BY, season=SEASON, team=A, now=at(0, 5))      # he drops him some other way first
+    with pytest.raises(TradeConflict, match="no longer on CFL"):
+        svc.accept(w.conn, tid, B, now=at(0, 10))
+    assert w.status(tid) == "withdrawn"

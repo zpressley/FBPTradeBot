@@ -203,7 +203,7 @@ def test_in_season_a_trade_cannot_be_accepted_into_an_illegal_roster(season):
     built = T.validate(season, two_for_one, "build", TUE)
     assert built.ok and any(w["code"] == "roster" for w in built["warnings"])          # an offer can still be made
     accepted = T.validate(season, two_for_one, "accept", TUE)
-    assert not accepted.ok and any(b["code"] == "roster" and "Make room first" in b["message"] for b in accepted["blocks"])
+    assert not accepted.ok and any(b["code"] == "roster" and "make room first" in b["message"] for b in accepted["blocks"])
 
     one_for_one = {**two_for_one, "items": [two_for_one["items"][0], two_for_one["items"][2]]}
     assert T.validate(season, one_for_one, "accept", TUE).ok
