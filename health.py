@@ -1081,6 +1081,22 @@ def load_season_dates() -> dict:
         return json.load(f)
 
 
+def in_fantasy_season(today: date | None = None) -> bool:
+    """True from week_1_start through playoffs_end in config/season_dates.json.
+
+    Yahoo standings and the weekly IP reminder only mean something in that
+    stretch. Outside it the ticks below do nothing (Zach, 2026-12-25).
+    """
+    try:
+        dates = load_season_dates()
+        start = date.fromisoformat(dates["week_1_start"])
+        end = date.fromisoformat(dates["playoffs_end"])
+    except Exception:
+        return False
+    today = today or datetime.now(tz=ET).date()
+    return start <= today <= end
+
+
 def get_draft_date(draft_type: str) -> date | None:
     """Return the scheduled calendar date for a given draft type.
 
@@ -2904,6 +2920,8 @@ async def standings_refresh_tick():
     """
     global _standings_last_refresh
     now = datetime.now(tz=ET)
+    if not in_fantasy_season(now.date()):
+        return
     hour = now.hour
 
     # Active window: noon (12) through 1 AM (hour 0)
@@ -3183,6 +3201,8 @@ async def ip_min_reminder_tick():
     if not (now.hour == 9 and now.minute == 0):
         return
     if now.weekday() not in (4, 5):  # Friday=4, Saturday=5
+        return
+    if not in_fantasy_season(now.date()):
         return
 
     date_key = now.date().isoformat()
