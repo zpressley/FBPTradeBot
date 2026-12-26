@@ -145,3 +145,16 @@ Built on 2026-12-25:
   - Invite: `POST /api/league/rater/admin/{pool}/invite` queues one Discord DM per team with the link. The page says the answers are only used for the draft rankings.
   - Load the result into the draft: the same script with `--apply-to-draft keeper-2027` (rated players first, then the rest of `player_rankings.json`).
   - Not built: an admin page for these steps (they are a script and API routes today), and a rater for the Prospect Draft's pool.
+
+## 2026-12-26: the draft room
+
+Built and pushed. Checked in a browser against a local database (start, picks from a phone, a 2 Time locked in together, big board lists, an autopick when a 9-second clock ran out, pause / undo / resume, the pool tab); not run against production, and no simulator run of the two full 2027 drafts yet.
+
+- **Service:** `draft_pool()` reads ownership from `contracts` only and leaves out merged UPIDs (`0019`); a player added mid-draft is created by `league.identity.create_player`; `drafts()`, `pool()`, `excluded()`, `events()` for the room.
+- **Routes:** `api_draft.py` under `/api/league/draft` (state, pool, excluded, search, pick, board, forklift, MLB lookup, add requests, and the admin controls). `tests/api/test_draft_routes.py` covers spec tests 4 and 10a over HTTP.
+- **Clock:** `draft/runner.py`, a thread started with the API (not a Discord task), ticking every live or paused draft once a second. The state route pauses the draft if the runner's heartbeat is stale.
+- **Discord:** DMs for on the clock, on deck, the 60-second warning, forklift off and the answer to an add request; admin alerts and add requests go to the admin log channel. Clock DMs are dropped once stale. Nothing is posted to a draft channel.
+- **Website:** fbp-hub `draft-room.html`, `js/draft-room.js`, `css/draft-room.css`: scoreboard with the server-corrected clock, ticker, player finder (search, position chips, best available with a break every 25 ranks), player card, picking, the 2 Time tray, a big board list per pick plus Any pick with Likely / Risky / No chance / Gone, Barrel and Classic views with the projection, the Pool tab (left out and why, "Missing someone?"), sound, and an admin panel (start, pause, resume, corrections, forklift, add requests, ranking paste-in, overrides, log). The old `draft.html` (2026 results, JSON) is untouched; the site's Draft links still point at it.
+- **Rankings:** `scripts/draft/create_rater_pool.py` takes `--draft` so the rater pool and the uploaded ranking only hold players that draft allows.
+
+Not built: the Rainbow view, the announcer voice and the sniped / horn sounds, browser notifications, a DM-off fallback in Discord (which channel is undecided), creating a real 2027 draft and its order (open), retiring the 2026 draft code and the unauthenticated `/api/draft/*` Worker routes, and spec tests 7 and 8 (Discord delivery).

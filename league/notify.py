@@ -110,7 +110,7 @@ def _trade_post(p):
 # ---- the draft room (Spec 04, "Discord"). Picks happen on the website; these only point there.
 
 def _room(p):
-    return f"{SITE}/draft.html?draft={p['draft_id']}"
+    return f"{SITE}/draft-room.html?draft={p['draft_id']}"
 
 
 def _clock_text(seconds):

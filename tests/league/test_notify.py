@@ -105,7 +105,7 @@ def test_draft_dms_point_at_the_room_and_stale_ones_are_dropped(conn):
                  (Jsonb({"draft_id": "keeper-2027", "audience": "admins", "message": "No autopick for WAR at 3.03"}), NOW))
     on, warn, alert = notify.due(conn, NOW + timedelta(seconds=5))
     assert "You're on the clock**, pick 3.03 (via TBB). 3:00 to pick. You have 2 picks in a row (2 Time)." in on["text"]
-    assert on["text"].endswith("/draft.html?draft=keeper-2027") and on["channel"] is None
+    assert on["text"].endswith("/draft-room.html?draft=keeper-2027") and on["channel"] is None
     assert "60 seconds left" in warn["text"]
     assert alert["channel"] == "admin_log" and "needs an admin" in alert["text"]
     late = notify.due(conn, NOW + timedelta(minutes=11))               # the clock DMs are no longer true; the alert still is
