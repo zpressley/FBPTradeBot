@@ -374,3 +374,26 @@ def test_default_clocks_live_in_the_table_only(world):
         assert c.execute("select clock_seconds from drafts where draft_id = %s", (did,)).fetchone()[0] == 200
     finally:
         c.execute("update draft_defaults set clock_seconds = 180 where draft_type = 'keeper'")
+
+
+# -------------------------------------------------------------- the runner loop (draft/runner.py)
+
+def test_runner_ticks_every_live_draft_and_survives_a_bad_one(world, monkeypatch):
+    from draft import runner
+
+    a, b = world.teams[:2]
+    live = world.draft("run-live", [[a, b]], clock=180)
+    world.draft("run-setup", [[a, b]], start=False, season=SEASON + 60)
+    out = runner.run_once(world.conn, at(5))
+    assert live in out and "dt-run-setup" not in out                       # a draft that has not started has no clock
+    assert world.conn.execute("select runner_heartbeat_at from draft_clock where draft_id = %s", (live,)).fetchone()[0] == at(5)
+
+    real = ds.clock_tick
+
+    def tick(conn, draft_id, now=None):
+        if draft_id == live:
+            raise RuntimeError("boom")
+        return real(conn, draft_id, now)
+
+    monkeypatch.setattr(ds, "clock_tick", tick)
+    assert runner.run_once(world.conn, at(6))[live] == "error: boom"       # logged, and the loop carries on

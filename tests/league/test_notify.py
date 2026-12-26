@@ -23,7 +23,7 @@ def test_due_rows_carry_the_discord_id_and_the_text(conn):
     conn.execute("update teams set discord_id = '111' where abbr = 'WAR'")
     a = queue(conn, "rule_change", "WAR", RULE)
     b = queue(conn, "roster_illegal", "WAR", ILLEGAL)
-    queue(conn, "on_clock", "WAR", {"pick": "3.03"})                # the draft's: no template here, left alone
+    queue(conn, "pick_made", None, {"draft_id": "d", "picks": []})  # the draft channel's: no template, never sent
     rows = notify.due(conn, NOW)
     assert [(r["id"], r["team"], r["discord_id"]) for r in rows] == [(a, "WAR", "111"), (b, "WAR", "111")]
     assert "SP maximum, 2027 is now **7** (was 8)" in rows[0]["text"] and "More relievers" in rows[0]["text"]
@@ -92,3 +92,21 @@ def test_every_trade_notification_the_service_queues_has_a_template():
     source = (Path(__file__).resolve().parents[2] / "trades" / "service.py").read_text(encoding="utf-8")
     kinds = set(re.findall(r'_(?:dm|notify)\(conn, (?:\w+, )?"(trade_[a-z_]+)"', source))
     assert kinds and kinds <= set(notify.TEMPLATES), kinds - set(notify.TEMPLATES)
+
+
+def test_draft_dms_point_at_the_room_and_stale_ones_are_dropped(conn):
+    conn.execute("update teams set discord_id = '111' where abbr = 'WAR'")
+    clock = {"draft_id": "keeper-2027", "overall": 27, "label": "3.03", "round": 3, "pick_in_round": 3, "via": "TBB",
+             "run_size": 2, "tag": "2 Time", "clock_seconds": 180}
+    conn.execute("insert into notifications (kind, team_abbr, payload, created_at) values ('on_clock', 'WAR', %s, %s)", (Jsonb(clock), NOW))
+    conn.execute("insert into notifications (kind, team_abbr, payload, created_at) values ('warning', 'WAR', %s, %s)",
+                 (Jsonb({"draft_id": "keeper-2027", "overall": 27, "label": "3.03", "seconds_left": 60}), NOW))
+    conn.execute("insert into notifications (kind, team_abbr, payload, created_at) values ('admin_alert', null, %s, %s)",
+                 (Jsonb({"draft_id": "keeper-2027", "audience": "admins", "message": "No autopick for WAR at 3.03"}), NOW))
+    on, warn, alert = notify.due(conn, NOW + timedelta(seconds=5))
+    assert "You're on the clock**, pick 3.03 (via TBB). 3:00 to pick. You have 2 picks in a row (2 Time)." in on["text"]
+    assert on["text"].endswith("/draft.html?draft=keeper-2027") and on["channel"] is None
+    assert "60 seconds left" in warn["text"]
+    assert alert["channel"] == "admin_log" and "needs an admin" in alert["text"]
+    late = notify.due(conn, NOW + timedelta(minutes=11))               # the clock DMs are no longer true; the alert still is
+    assert [r["channel"] for r in late] == ["admin_log"]

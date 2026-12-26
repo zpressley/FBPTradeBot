@@ -1067,6 +1067,52 @@ def search(conn, draft_id, q, limit=SEARCH_LIMIT, for_round=None):
     return _all(conn, _SEARCH_SQL, {"q": q, "draft": d["draft_id"], "round": for_round, "limit": limit})
 
 
+# ------------------------------------------------------------------ lists for the draft room
+
+def drafts(conn, include_tests=True):
+    """Every draft, the one in progress first: live or paused, then pool check, setup, complete (newest first)."""
+    return _jsonable(_all(conn, """
+        select d.draft_id, d.season, d.draft_type, d.status, d.clock_seconds, d.starts_at, d.is_test,
+               (select count(*) from draft_slots s where s.draft_id = d.draft_id and s.skip_reason is null) as picks,
+               (select count(*) from @picks p where p.draft_id = d.draft_id) as made
+          from drafts d where %s or not d.is_test
+         order by case d.status when 'live' then 0 when 'paused' then 0 when 'pool_check' then 1 when 'setup' then 2 else 3 end,
+                  d.starts_at desc nulls last, d.draft_id""", (include_tests,)))
+
+
+_POOL_COLUMNS = """pl.upid, pl.name, pl.positions, pl.mlb_team, pl.fypd, pl.draft_rank, pl.eligible, pl.reason,
+                   pl.drafted_overall, pl.owner, pl.eligible_rounds, pl.round_note, p.mlb_id, p.birth_date"""
+
+
+def pool(conn, draft_id):
+    """Everyone who can be drafted, plus everyone already drafted (the room greys those out with the pick),
+    best ranked first, then by name. Eligibility is for the draft as a whole; `eligible_rounds` and `round_note`
+    say when a player is only open in some rounds (the FYPD rule)."""
+    _draft(conn, draft_id)
+    return _jsonable(_all(conn, f"""select {_POOL_COLUMNS} from draft_pool(%s) pl join players p on p.upid = pl.upid
+                                     where pl.eligible or pl.drafted_overall is not null
+                                     order by pl.draft_rank nulls last, pl.name""", (draft_id,)))
+
+
+def excluded(conn, draft_id, q=None, limit=200):
+    """The "Excluded players" list: players who are not in the pool and why, for the pool check. Drafted players
+    are left out (they are in pool()). `q` narrows by name; without it the owned and admin-excluded players come
+    first, since a player of the wrong type is the long tail."""
+    _draft(conn, draft_id)
+    return _jsonable(_all(conn, f"""select {_POOL_COLUMNS} from draft_pool(%s) pl join players p on p.upid = pl.upid
+                                     where not pl.eligible and pl.drafted_overall is null
+                                       and (%s::text is null or draft_norm(pl.name) like '%%' || draft_norm(%s) || '%%')
+                                     order by (pl.reason like 'Not a%%'), pl.draft_rank nulls last, pl.name
+                                     limit %s""", (draft_id, q, q, limit)))
+
+
+def events(conn, draft_id, limit=100):
+    """The draft's log, newest first: starts, pauses, corrections, overrides, requests."""
+    _draft(conn, draft_id)
+    return _jsonable(_all(conn, "select id, kind, actor, detail, at from draft_events where draft_id = %s order by id desc limit %s",
+                          (draft_id, limit)))
+
+
 # ------------------------------------------------------------------ state
 
 def _jsonable(v):

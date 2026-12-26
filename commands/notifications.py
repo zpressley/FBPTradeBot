@@ -14,7 +14,7 @@ from discord.ext import commands, tasks
 import fbp_db
 from commands.auction import ADMIN_LOG_CHANNEL_ID
 
-TICK_SECONDS = 30
+TICK_SECONDS = 5          # a draft's on-the-clock DM has to arrive while the clock is still running
 
 
 class Notifications(commands.Cog):
@@ -35,7 +35,8 @@ class Notifications(commands.Cog):
         # One fact in one place: the trade channel ids already live with the trade commands.
         from commands.trade_logic import TRADE_ADMIN_REVIEW_CHANNEL_ID, TRADE_CHANNEL_ID
 
-        channel_id = {"trades": TRADE_CHANNEL_ID, "trade_admins": TRADE_ADMIN_REVIEW_CHANNEL_ID}[channel_name]
+        channel_id = {"trades": TRADE_CHANNEL_ID, "trade_admins": TRADE_ADMIN_REVIEW_CHANNEL_ID,
+                      "admin_log": ADMIN_LOG_CHANNEL_ID}[channel_name]
         channel = self.bot.get_channel(channel_id) or await self.bot.fetch_channel(channel_id)
         await channel.send(text)
 

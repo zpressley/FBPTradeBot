@@ -67,6 +67,7 @@ from api_client_log import router as client_log_router
 from api_league import router as league_router
 from api_trades import router as trades_db_router
 from api_rater import router as rater_router
+from api_draft import router as draft_db_router
 from commands.auction import set_auction_commit_fn
 from data_lock import DATA_LOCK
 
@@ -883,6 +884,8 @@ app.include_router(league_router)
 app.include_router(trades_db_router)
 # The player rater for draft rankings (migration 0018)
 app.include_router(rater_router)
+# The draft room on Postgres (specs/04)
+app.include_router(draft_db_router)
 
 
 # After the cutover (FBP_LEAGUE_DB on) Postgres holds the contracts and WizBucks. These older forms
@@ -4086,6 +4089,10 @@ if __name__ == "__main__":
     _start_commit_worker()
     
     # Start FastAPI server in background thread (daemon)
+    # The draft clock runs beside the API, not inside the Discord bot, so a Discord outage can't stop it.
+    from draft import runner as draft_runner
+    draft_runner.start()
+
     server_thread = threading.Thread(target=run_server, daemon=True, name="FastAPI-Server")
     server_thread.start()
     print("✅ FastAPI server thread started")

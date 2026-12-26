@@ -5,8 +5,8 @@ decides which rows are due and what each one says; `commands/notifications.py` i
 hands the text to Discord and reports back. A row is marked sent only after Discord accepts it, a
 failure retries with backoff, and after MAX_ATTEMPTS the row is left for an admin to look at.
 
-Only the kinds with a template below are sent. Rows of other kinds (the draft's) wait in the outbox
-until their own templates are written.
+Only the kinds with a template below are sent. The draft's channel kinds (pick_made and the like) have
+none on purpose: Zach, 2026-12-25, the draft happens on the website and there is no draft channel.
 """
 
 from datetime import datetime, timedelta
@@ -107,6 +107,49 @@ def _trade_post(p):
     return p["text"]
 
 
+# ---- the draft room (Spec 04, "Discord"). Picks happen on the website; these only point there.
+
+def _room(p):
+    return f"{SITE}/draft.html?draft={p['draft_id']}"
+
+
+def _clock_text(seconds):
+    return f"{seconds // 60}:{seconds % 60:02d}"
+
+
+def _on_clock(p):
+    run = f" You have {p['run_size']} picks in a row ({p['tag']})." if p.get("run_size", 1) > 1 else ""
+    via = f" (via {p['via']})" if p.get("via") else ""
+    return (f"**You're on the clock**, pick {p['label']}{via}. {_clock_text(p['clock_seconds'])} to pick.{run}\n"
+            f"Open the draft room: {_room(p)}")
+
+
+def _on_deck(p):
+    return f"**You're on deck.** Pick {p['label']} is next.\n{_room(p)}"
+
+
+def _warning(p):
+    return f"**{p['seconds_left']} seconds left** on pick {p['label']}.\n{_room(p)}"
+
+
+def _forklift_off(p):
+    return f"**{p['message']}**\n{_room(p)}"
+
+
+def _add_request_decided(p):
+    return f"**Your request to add a player was {'approved' if p['approved'] else 'turned down'}.** {p['message']}\n{_room(p)}"
+
+
+def _admin_alert(p):
+    return f"**Draft {p['draft_id']} needs an admin:** {p['message']}\n{_room(p)}"
+
+
+def _add_request(p):
+    note = f" Note: {p['note']}" if p.get("note") else ""
+    return (f"**{p['requested_by']} asked for a player to be added to {p['draft_id']}:** {p['player']} "
+            f"(MLB ID {p['mlb_id']}).{note}\n{_room(p)}")
+
+
 def _rater_invite(p):
     return (f"**Would you rather? {p['label']}**\n{p['target']} quick picks between two players. Your picks are different "
             "from everyone else's, and together they set the draft rankings (best available and autopick). "
@@ -120,22 +163,29 @@ TEMPLATES = {"rule_change": _rule_change, "roster_illegal": _roster_illegal, "de
              "trade_offer": _trade_offer, "trade_countered": _trade_countered, "trade_comment": _trade_comment,
              "trade_accepted": _trade_accepted, "trade_rejected": _trade_rejected, "trade_withdrawn": _trade_withdrawn,
              "trade_expired": _trade_expired, "trade_approved": _trade_approved, "trade_voided": _trade_voided,
-             "trade_admin_card": _trade_admin_card, "trade_post": _trade_post, "rater_invite": _rater_invite}
+             "trade_admin_card": _trade_admin_card, "trade_post": _trade_post, "rater_invite": _rater_invite,
+             "on_clock": _on_clock, "on_deck": _on_deck, "warning": _warning, "forklift_off": _forklift_off,
+             "add_request_decided": _add_request_decided, "admin_alert": _admin_alert, "add_request": _add_request}
 
 # Kinds that go to a channel instead of a team's DMs: the name the cog maps to a channel id.
-CHANNELS = {"trade_post": "trades", "trade_admin_card": "trade_admins"}
+CHANNELS = {"trade_post": "trades", "trade_admin_card": "trade_admins", "admin_alert": "admin_log", "add_request": "admin_log"}
+
+# Messages that are only worth sending while they are true. One that could not go out within this many
+# minutes is dropped: "you're on the clock" an hour later is worse than nothing.
+SHORT_LIVED = {"on_clock": 10, "on_deck": 10, "warning": 2}
 
 
 def due(conn, now, limit=25):
     """Unsent rows this module can send, oldest first: [{'id', 'team', 'discord_id', 'channel', 'text'}].
     `channel` is None for a DM, else a name from CHANNELS."""
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute("""select n.id, n.kind, n.team_abbr, n.payload, t.discord_id
+        cur.execute("""select n.id, n.kind, n.team_abbr, n.payload, n.created_at, t.discord_id
                          from notifications n left join teams t on t.abbr = n.team_abbr
                         where n.sent_at is null and n.kind = any(%s) and n.attempts < %s
                           and (n.next_attempt_at is null or n.next_attempt_at <= %s)
-                        order by n.id limit %s""", (list(TEMPLATES), MAX_ATTEMPTS, now, limit))
-        rows = cur.fetchall()
+                        order by n.id limit %s""", (list(TEMPLATES), MAX_ATTEMPTS, now, limit * 4))
+        rows = [r for r in cur.fetchall()
+                if r["kind"] not in SHORT_LIVED or (now - r["created_at"]).total_seconds() <= SHORT_LIVED[r["kind"]] * 60][:limit]
     return [{"id": r["id"], "team": r["team_abbr"], "discord_id": r["discord_id"], "channel": CHANNELS.get(r["kind"]),
              "text": TEMPLATES[r["kind"]](r["payload"])} for r in rows]
 

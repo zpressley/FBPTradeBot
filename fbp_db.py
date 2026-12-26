@@ -89,7 +89,7 @@ def pool():
             _pool = ConnectionPool(
                 database_url(),
                 min_size=1,
-                max_size=4,
+                max_size=8,        # the draft clock, the outbox sender and a room of managers polling every 2 seconds
                 kwargs={"autocommit": True},
                 open=True,
                 name="fbp-app",

@@ -158,3 +158,18 @@ def enrich_player_data(
         return fetch_player_by_name(name, team_hint)
 
     return {}
+
+
+def search_people(name: str, limit: int = 10) -> list[dict]:
+    """Everyone the MLB Stats API finds for a name, shaped like fetch_player_by_mlb_id's result, for a person
+    to choose from (the draft room's "Add a player"). One request with a timeout; any failure is an empty list."""
+    name = (name or "").strip()
+    if len(name) < 3:
+        return []
+    try:
+        resp = requests.get(f"{MLB_STATS_BASE}/people/search", params={"names": name, "hydrate": "currentTeam"}, timeout=10)
+        people = (resp.json() or {}).get("people") or [] if resp.status_code == 200 else []
+    except Exception as exc:
+        print(f"⚠️ MLB API people search failed for '{name}': {exc}")
+        return []
+    return [_shape_person(p) for p in people[:limit] if isinstance(p, dict)]
