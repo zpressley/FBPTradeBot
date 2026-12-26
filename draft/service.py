@@ -965,7 +965,7 @@ def request_add_player(conn, draft_id, team, mlb_id, player_name, note=None, now
 
 def decide_add_request(conn, request_id, approve, actor, decision_note=None, player_type=None, fypd=None, rank=None,
                        details=None, now=None):
-    """An admin approves or rejects a request. Approving creates the player (next numeric UPID), puts him in the ranking if
+    """An admin approves or rejects a request. Approving creates the player through the UPID registry, puts him in the ranking if
     one exists (rank defaults to after the last ranked player) and he is searchable and draftable at once. `details` may carry
     mlb_team, positions, birth_date from the MLB lookup. Rejecting needs a reason. Resumes the draft if this request paused it."""
     now = _now(now)
@@ -985,14 +985,18 @@ def decide_add_request(conn, request_id, approve, actor, decision_note=None, pla
             ptype = player_type or ("Farm" if d["draft_type"] == "prospect" else "MLB")
             if ptype not in ("Farm", "MLB"):
                 raise DraftError("player_type must be 'Farm' or 'MLB'.")
-            _exec(conn, "select pg_advisory_xact_lock(hashtext('players_upid'))")
-            if _one(conn, "select 1 as x from players where mlb_id = %s", (req["mlb_id"],)):
-                raise DraftError("A player with that MLB ID already exists.", 409)
-            upid = str(_one(conn, "select coalesce(max(upid::bigint), 0) + 1 as n from players where upid ~ '^[0-9]+$'")["n"])
-            _exec(conn, """insert into players (upid, name, mlb_id, mlb_team, positions, player_type, fypd, birth_date, raw)
-                           values (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-                  (upid, req["player_name"], req["mlb_id"], details.get("mlb_team"), details.get("positions"), ptype,
-                   bool(fypd), details.get("birth_date"), Jsonb({"added_by_draft_request": request_id})))
+            # One way to make a player (Spec 09): the UPID registry. It refuses an MLB ID or a name that is already
+            # on record (pass details['different_player'] when it really is a second player with that name), takes
+            # the UPID from upid_seq and files the alias, the outside ID and the audit row. `actor` must be an admin team.
+            from league import identity
+
+            made = identity.create_player(
+                conn, name=req["player_name"], team=details.get("mlb_team"), position=details.get("positions"),
+                by=actor, request_id=f"draft-add:{request_id}", player_type=ptype, mlb_id=req["mlb_id"],
+                different_player=bool(details.get("different_player")))
+            upid = made["upid"]
+            _exec(conn, "update players set fypd = %s, birth_date = coalesce(%s, birth_date), raw = %s where upid = %s",
+                  (bool(fypd), details.get("birth_date"), Jsonb({"added_by_draft_request": request_id}), upid))
             ranked = _one(conn, "select max(rank) as m from draft_rankings where draft_id = %s", (draft_id,))["m"]
             if rank is not None or ranked is not None:
                 _exec(conn, "insert into draft_rankings (draft_id, upid, rank, source) values (%s, %s, %s, 'added mid-draft')",

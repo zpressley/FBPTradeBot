@@ -68,14 +68,14 @@ def test_unexpected_autopick_error_pauses_and_alerts(world, monkeypatch):
 # -------------------------------------------------------------- 3: the cutover rename
 
 def _migration_pool_sql():
-    text = (REPO_ROOT / "db" / "migrations" / "0004_draft.sql").read_text()
-    return text[text.index("create function draft_pool("):].strip()
+    text = (REPO_ROOT / "db" / "migrations" / "0019_draft_pool_after_cutover.sql").read_text()
+    return text[text.index("create or replace function draft_pool("):].strip()
 
 
 def test_pool_function_copy_in_rename_sql_matches_the_migration():
     rename = (REPO_ROOT / "scripts" / "db" / "cutover_draft_rename.sql").read_text()
     copy = rename[rename.index("create or replace function draft_pool("):].strip()
-    expected = _migration_pool_sql().replace("create function", "create or replace function", 1).replace("draft_picks_live", "draft_picks")
+    expected = _migration_pool_sql().replace("draft_picks_live", "draft_picks")
     assert copy == expected
 
 

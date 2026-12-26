@@ -97,9 +97,17 @@ class World:
         return ups
 
     def owned(self):
-        """A player the mirror says is owned (ineligible for any draft)."""
-        r = self.conn.execute("select p.upid from players p join roster_assignments a on a.upid = p.upid and a.valid_to is null "
-                              "where p.player_type = 'MLB' order by p.upid::bigint limit 1").fetchone()
+        """A player a team has under contract (ineligible for any draft). Ownership is `contracts`, so the
+        first MLB player the 2026 mirror shows on a team is given one; cleanup removes it with the rest."""
+        r = self.conn.execute("""select p.upid, a.team_abbr from players p
+                                   join roster_assignments a on a.upid = p.upid and a.valid_to is null
+                                   join teams t on t.abbr = a.team_abbr and t.active
+                                  where p.player_type = 'MLB' and p.merged_into is null and p.raw ->> '2wayplayer' is null
+                                  order by p.upid::bigint desc limit 1""").fetchone()   # far from the players() picks
+        self.conn.execute("""insert into contracts (upid, team_abbr, kind, tier, acquired_via)
+                             select %s, %s, 'keeper', 'TC-1', 'import'
+                              where not exists (select 1 from contracts where upid = %s and valid_to is null)""", (r[0], r[1], r[0]))
+        self.used.add(r[0])
         return r[0]
 
     def board(self, did, team, slot, upids):
@@ -179,6 +187,8 @@ class World:
         c.execute("reset fbp.ledger_maintenance")
         c.execute("delete from league_windows where opened_by = %s", (BY,))
         c.execute("delete from draft_award_amounts where season = %s", (AWARD_SEASON,))
+        for table in ("player_aliases", "player_external_ids", "upid_create_requests"):   # the registry rows of a player added mid-draft
+            c.execute(f"delete from {table} where upid = any(%s)", (newcomers,))
         c.execute("delete from players where mlb_id between 9990000 and 9999999")
 
     def close(self):
@@ -407,7 +417,7 @@ def test_09_add_a_player_mid_draft(world):
     (n,) = world.notes("add_request")
     assert n["audience"] == "admins" and n["player"] == "Test Newcomer"
     t = time.perf_counter()
-    done = ds.decide_add_request(c, req["id"], True, "zach", player_type="MLB", details={"mlb_team": "SEA", "positions": "OF"}, now=at(6))
+    done = ds.decide_add_request(c, req["id"], True, "WIZ", player_type="MLB", details={"mlb_team": "SEA", "positions": "OF"}, now=at(6))
     hit = ds.search(c, did, "newcomer")
     assert time.perf_counter() - t < 2                                       # searchable at once
     assert done["status"] == "approved" and hit[0]["name"] == "Test Newcomer" and hit[0]["eligible"]
@@ -431,7 +441,7 @@ def test_09a_on_clock_request_pauses_once_per_team(world):
     did = world.draft("addpause", [[a, b, a, b]], clock=180)
     r1 = ds.request_add_player(c, did, a, 9990011, "Test Pausey One", now=at(20))
     assert r1["paused_draft"] and world.status(did) == "paused" and world.clock(did)[2] == 160_000
-    ds.decide_add_request(c, r1["id"], True, "zach", player_type="MLB", now=at(620))
+    ds.decide_add_request(c, r1["id"], True, "WIZ", player_type="MLB", now=at(620))
     assert world.status(did) == "live" and world.clock(did)[1] == at(620) + timedelta(seconds=160)   # same time left
     new = c.execute("select upid from players where mlb_id = 9990011").fetchone()[0]
     r2 = ds.request_add_player(c, did, a, 9990012, "Test Pausey Two", now=at(630))                       # second request: no pause

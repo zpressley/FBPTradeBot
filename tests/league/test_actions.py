@@ -460,9 +460,11 @@ def test_import_never_touches_live_tables(db_url):
         env["DATABASE_URL"] = db_url
         out = subprocess.run([sys.executable, str(root / "scripts" / "db" / "import_json.py")], cwd=root, env=env,
                              capture_output=True, text=True, timeout=300)
-        # the survivor player isn't in the JSON, so the import's stale-player delete must fail loudly
-        # and roll back, leaving every live row in place
-        assert out.returncode != 0
+        # The survivor player isn't in the JSON. Before the UPID registry is live the import's stale-player
+        # delete fails loudly and rolls back. Once it is live (any upid_audit row, as in production) the import
+        # leaves `players` alone and succeeds. Either way every live row stays in place.
+        registry_live = c.execute("select exists (select 1 from upid_audit)").fetchone()[0]
+        assert (out.returncode == 0) == registry_live, out.stdout[-400:]
         assert A.balance(c, "WIZ") == 7
         assert c.execute("select count(*) from contracts where upid = 'test-import-survivor'").fetchone()[0] == 1
     finally:
