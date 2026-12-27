@@ -31,6 +31,7 @@ if str(REPO_ROOT) not in sys.path:  # same pattern as scripts/db/*.py
 AUCTION_FLAG = "FBP_AUCTION_DB"
 LEAGUE_FLAG = "FBP_LEAGUE_DB"
 SETTINGS_FLAG = "FBP_SETTINGS_DB"
+LINEUP_JOBS_FLAG = "FBP_LINEUP_JOBS"
 
 _TRUTHY = {"1", "true", "yes", "on"}
 
@@ -64,6 +65,15 @@ def league_enabled() -> bool:
     stay off until the Dec 15 cutover makes Postgres the source of truth.
     """
     return flag_enabled(LEAGUE_FLAG)
+
+
+def lineup_jobs_enabled() -> bool:
+    """True when the Spec 07 lineup jobs run on the bot's loop (FBP_LINEUP_JOBS, and FBP_LEAGUE_DB with it).
+
+    Off by default. These jobs call the MLB Stats API all season and fill position_eligibility, which the
+    roster limits read, so they stay off until lineups/mlb_api.py has been checked against live responses.
+    """
+    return league_enabled() and flag_enabled(LINEUP_JOBS_FLAG)
 
 
 # ---------------------------------------------------------------------- pool

@@ -7,6 +7,8 @@ what happened to the admin channel.
 
 Gated on FBP_LEAGUE_DB, which defaults to off. With the flag unset the loop does nothing
 at all, so the bot behaves exactly as it did before this cog existed.
+Spec 07's lineup jobs (carryover, MLB schedule, game locks, MLB roster status, position
+eligibility) are left out of every pass until FBP_LINEUP_JOBS is on as well.
 """
 
 from __future__ import annotations
@@ -73,6 +75,7 @@ class LeagueJobs(commands.Cog):
             from lineups import mlb_api
 
             break_start = self._all_star_break_start()
+            only = None if fbp_db.lineup_jobs_enabled() else [n for n in jobs.JOB_ORDER if n not in jobs.LINEUP_JOBS]
 
             def run():
                 with fbp_db.connection() as conn:
@@ -84,6 +87,7 @@ class LeagueJobs(commands.Cog):
                         fetch_schedule=mlb_api.fetch_schedule,
                         fetch_player_positions=mlb_api.fetch_player_positions,
                         fetch_fielding=mlb_api.fetch_fielding,
+                        only=only,
                     )
 
             # In a worker thread: the jobs make MLB Stats API calls (30 s timeout each), and the schedule

@@ -521,6 +521,10 @@ NIGHTLY = {
 }
 
 
+#: Spec 07's jobs. The bot's loop leaves them out until FBP_LINEUP_JOBS is on (fbp_db.lineup_jobs_enabled).
+LINEUP_JOBS = (JOB_LINEUP_CARRYOVER, JOB_MLB_SCHEDULE, JOB_LINEUP_LOCKS, JOB_MLB_ROSTER_STATUS,
+               JOB_POSITION_ELIGIBILITY)
+
 #: A job that is checked on every pass but should not run more often than this (minutes since its last success).
 EVERY_MINUTES = {JOB_MLB_SCHEDULE: 15}
 
