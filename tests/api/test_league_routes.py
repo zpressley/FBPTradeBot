@@ -225,3 +225,18 @@ def test_the_rater_routes_hand_out_a_pair_and_take_an_answer(api, conn):
     assert api.post("/api/league/rater/admin/route-rater/invite", headers=as_team("WAR")).json()["queued"] == 12
     assert api.post("/api/league/rater/admin/route-rater/close", headers=as_team("WAR")).json()["closed"] is True
     assert api.get("/api/league/rater", headers=as_team("CFL")).json()["pool"] is None
+
+
+# ------------------------------------------------------------- public rosters
+
+def test_public_rosters_need_no_team_and_show_contracts_and_balances(api, conn):
+    upid = conn.execute("select upid from players where merged_into is null and raw ->> '2wayplayer' is null order by upid::bigint limit 1").fetchone()[0]
+    conn.execute("insert into contracts (upid, team_abbr, kind, tier, acquired_via) values (%s, 'WAR', 'keeper', 'VC-1', 'import')", (upid,))
+    conn.execute("insert into roster_slots (upid, slot) values (%s, 'il') on conflict (upid) do update set slot = 'il'", (upid,))
+    fund(conn, "WAR", 40)
+    assert api.get("/api/league/public/rosters", headers={"X-API-Key": "wrong"}).status_code == 401
+    out = api.get("/api/league/public/rosters", headers=AUTH).json()              # no team header: it is public
+    mine = [p for p in out["players"] if p["upid"] == upid]
+    assert len(mine) == 1 and mine[0]["team"] == "WAR" and mine[0]["tier"] == "VC-1" and mine[0]["tier_order"] == 3
+    assert mine[0]["slot"] == "il" and mine[0]["team_name"]
+    assert {b["team"]: b["wb"] for b in out["balances"]}["WAR"] == 40 and len(out["balances"]) == 12

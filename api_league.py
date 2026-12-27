@@ -97,6 +97,38 @@ def _calendar_row(r: dict) -> dict:
             "opens_at_et": et(r["opens_at"]), "closes_at_et": et(r["closes_at"]), "set_by": r["opened_by"]}
 
 
+# ------------------------------------------------------------------------ public rosters
+
+@router.get("/public/rosters")
+def get_public_rosters(_: None = Depends(from_worker)):
+    """Who is on which team, on what contract, and each team's WizBucks balance, as the database has them.
+
+    Public (rosters and balances have always been public on the website): the Worker forwards it without a
+    login. The website lays this over its player file, whose ownership stopped being updated at the cutover.
+    Only players under contract are listed; anyone not listed is on no team.
+    """
+    def go(conn, actions):
+        from psycopg.rows import dict_row
+
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute("""
+                select c.upid, p.name, c.team_abbr as team, t.name as team_name, c.kind, c.tier, ct.sort_order as tier_order,
+                       c.prospect_type, rs.slot, p.mlb_id, p.mlb_team, p.positions, p.player_type
+                  from contracts c
+                  join players p on p.upid = c.upid
+                  join teams t on t.abbr = c.team_abbr
+                  left join contract_tiers ct on ct.tier = c.tier
+                  left join roster_slots rs on rs.upid = c.upid
+                 where c.valid_to is null
+                 order by c.team_abbr, p.name""")
+            players = cur.fetchall()
+            cur.execute("select abbr, name from teams where active order by abbr")
+            teams = cur.fetchall()
+        return {"as_of": datetime.now(tz=ET).isoformat(), "players": players,
+                "balances": [{"team": t["abbr"], "team_name": t["name"], "wb": actions.balance(conn, t["abbr"])} for t in teams]}
+    return _run(go)
+
+
 class CalendarEntry(BaseModel):
     season: int | None = None
     opens_at: datetime
