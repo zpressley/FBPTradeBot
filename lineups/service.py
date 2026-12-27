@@ -174,6 +174,55 @@ def _eligibility(conn, season, game_date, upids):
     return out
 
 
+def team_page(conn, team, game_date, now):
+    """Everything the team page's Lineup tab shows for one day. Reads only.
+
+    {"team", "name", "date", "today", "last_day", "roster_locked", "lineup" (get_lineup, or None when the
+    season has no slot setup, with the reason in "lineup_note"), "slot_types", "limits" {il_max, na_max},
+    "players": every active, IL and NA player with his eligibility that day, where MLB lists him, his game
+    that day (the first one that is not postponed) and whether it has started}."""
+    t = _one(conn, "select abbr, name from teams where abbr = %s", (team,))
+    if t is None:
+        raise LineupError(f"unknown team {team!r}")
+    today = _today(now)
+    out = {"team": team, "name": t["name"], "date": game_date, "today": today,
+           "last_day": today + timedelta(days=int(_setting(conn, "lineup_future_days"))),
+           "roster_locked": actions.roster_locked(conn, team, now, season=game_date.year),
+           "lineup": None, "lineup_note": None, "slot_types": []}
+    try:
+        out["slot_types"] = [{k: s[k] for k in ("code", "count", "accepts", "is_starting")}
+                             for s in _slot_types(conn, game_date.year)]
+        out["lineup"] = get_lineup(conn, team, game_date)
+    except LineupError as exc:
+        out["lineup_note"] = str(exc)
+    lim = _one(conn, "select il_max, na_max from roster_limits where season = %s", (actions._season(conn, None),))
+    out["limits"] = {"il_max": lim["il_max"], "na_max": lim["na_max"]}
+
+    players = _all(conn, """
+        select p.upid, p.name, p.positions, p.mlb_team, p.rank, rs.slot, s.status as mlb_status
+          from contracts c join players p on p.upid = c.upid
+          join roster_slots rs on rs.upid = c.upid and rs.slot in ('active', 'il', 'na')
+          left join mlb_roster_status s on s.upid = p.upid
+         where c.team_abbr = %s and c.valid_to is null
+         order by p.name, p.upid""", (team,))
+    upids = [p["upid"] for p in players]
+    elig = _eligibility(conn, game_date.year, game_date, upids)
+    games = {}
+    for g in _all(conn, """
+        select p.upid, g.start_time, g.status, mlb_abbr(g.home_team) as home, mlb_abbr(g.away_team) as away,
+               mlb_abbr(p.mlb_team) = mlb_abbr(g.home_team) as at_home,
+               coalesce(p.mlb_id in (g.probable_home_sp, g.probable_away_sp), false) as probable
+          from players p join mlb_games g on g.game_date = %s
+               and mlb_abbr(p.mlb_team) in (mlb_abbr(g.home_team), mlb_abbr(g.away_team))
+         where p.upid = any(%s)
+         order by (g.status = 'postponed'), g.start_time""", (game_date, upids)):
+        games.setdefault(g["upid"], {"start_time": g["start_time"], "status": g["status"], "at_home": g["at_home"],
+                                     "opponent": g["away"] if g["at_home"] else g["home"], "probable": g["probable"],
+                                     "started": g["status"] != "postponed" and g["start_time"] <= now})
+    out["players"] = [{**p, "eligible": sorted(elig[p["upid"]]), "game": games.get(p["upid"])} for p in players]
+    return out
+
+
 # ------------------------------------------------------------------ validation
 
 def validate(conn, team, game_date, lineup):

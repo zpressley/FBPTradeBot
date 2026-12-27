@@ -68,6 +68,7 @@ from api_league import router as league_router
 from api_trades import router as trades_db_router
 from api_rater import router as rater_router
 from api_draft import router as draft_db_router
+from api_lineups import router as lineups_router
 from commands.auction import set_auction_commit_fn
 from data_lock import DATA_LOCK
 
@@ -886,6 +887,8 @@ app.include_router(trades_db_router)
 app.include_router(rater_router)
 # The draft room on Postgres (specs/04)
 app.include_router(draft_db_router)
+# The team page and daily lineups on Postgres (specs/07)
+app.include_router(lineups_router)
 
 
 # After the cutover (FBP_LEAGUE_DB on) Postgres holds the contracts and WizBucks. These older forms
