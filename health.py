@@ -1586,6 +1586,23 @@ async def get_current_auction(
     return state
 
 
+@app.get("/api/auction/prospects")
+async def search_auction_prospects(q: str = "", authorized: bool = Depends(verify_api_key)):
+    """Prospects that can take an originating bid, by name, for the auction page's search.
+
+    Database auction only (FBP_AUCTION_DB); read only. The 2026 page searches
+    combined_players.json and never calls this.
+    """
+    if not fbp_db.auction_enabled():
+        raise HTTPException(status_code=404, detail="The database auction is not switched on.")
+    service = _auction_service()
+    try:
+        with fbp_db.connection() as conn:
+            return {"prospects": service.search_prospects(conn, q)}
+    except Exception as exc:
+        raise _auction_http(exc)
+
+
 @app.post("/api/auction/bid")
 async def api_place_bid(
     payload: BidRequest,

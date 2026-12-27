@@ -334,3 +334,45 @@ def test_07_get_board_100_times_writes_nothing(world):
         assert board["me"]["committed"] == 15 and board["me"]["available"] == 85
     finally:
         reader.close()
+
+
+# ------------------------------------------------- reads the page and the cog use
+
+def test_board_carries_the_stored_summary_once_resolved(world):
+    t1, t2 = world.teams[:2]
+    p1 = world.upids[0]
+    world.fund(t1, 100)
+    service.place_bid(world.conn, t1, p1, "OB", 25, "web", MON_4PM, CAL, world.source([t1, t2]))
+    assert service.get_board(world.conn, WED_NOON, CAL)["summary"] is None
+    service.resolve_week(world.conn, WEEK, service.SCHEDULER, SUN_NOON, CAL)
+    board = service.get_board(world.conn, SUN_NOON, CAL, team=t2)
+    assert board["week_status"] == "resolved"
+    assert [(r["upid"], r["team"], r["amount"]) for r in board["summary"]["results"]] == [(p1, t1, 25)]
+    assert board["me"]["team"] == t2           # only the asking team's money is in the board
+    assert set(board["me"]) == {"team", "balance", "committed", "available"}
+
+
+def test_search_prospects_lists_only_prospects_that_can_take_a_bid(world):
+    t1 = world.teams[0]
+    p1, p2, p3 = world.upids
+    found = {r["upid"] for r in service.search_prospects(world.conn, "test auction-test-")}
+    assert {p1, p2, p3} <= found
+    assert service.search_prospects(world.conn, "t") == []          # too short to search
+    assert service.search_prospects(world.conn, "100%_nobody") == []
+    world.conn.execute("update players set player_type = 'MLB' where upid = %s", (p2,))
+    world.fund(t1, 100)
+    service.place_bid(world.conn, t1, p3, "OB", 10, "web", MON_4PM, CAL, world.source([t1]))
+    service.resolve_week(world.conn, WEEK, service.SCHEDULER, SUN_NOON, CAL)   # p3 is now under contract
+    found = {r["upid"] for r in service.search_prospects(world.conn, "test auction-test-")}
+    assert p1 in found and p2 not in found and p3 not in found
+
+
+def test_find_prospect_takes_a_upid_or_one_exact_name(world):
+    p1, p2, _ = world.upids
+    assert service.find_prospect(world.conn, p1) == p1
+    assert service.find_prospect(world.conn, f"  test {p1} ".upper()) == p1
+    with pytest.raises(BidError, match="No player found"):
+        service.find_prospect(world.conn, "Nobody By This Name Xyz")
+    world.conn.execute("update players set name = %s where upid = %s", (f"Test {p1}", p2))
+    with pytest.raises(BidError, match="Bid with the UPID"):
+        service.find_prospect(world.conn, f"Test {p1}")

@@ -282,6 +282,8 @@ def get_board(conn, now: datetime, calendar, team=None, priority_source=None):
         decisions = {r["upid"]: r["decision"] for r in _all(
             conn, "select upid, decision from auction_decisions where week_start = %s", (phase.week_start,))}
         names = _names(conn, {r["upid"] for r in rows})
+        positions = {r["upid"]: r["positions"] for r in _all(
+            conn, "select upid, positions from players where upid = any(%s)", (list(names),))} if names else {}
 
         prospects = []
         for upid in dict.fromkeys(r["upid"] for r in rows):  # first-bid order
@@ -289,7 +291,7 @@ def get_board(conn, now: datetime, calendar, team=None, priority_source=None):
             ob = next((r for r in mine if r["bid_type"] == "OB"), None)
             hb = rules.high_bid(upid, bids, order)
             prospects.append({
-                "upid": upid, "name": names.get(upid, upid),
+                "upid": upid, "name": names.get(upid, upid), "positions": positions.get(upid),
                 "ob_team": ob["team_abbr"] if ob else None,
                 "ob_amount": ob["amount"] if ob else None,
                 "high_team": hb[0] if hb else None, "high_amount": hb[1] if hb else None,
@@ -302,12 +304,46 @@ def get_board(conn, now: datetime, calendar, team=None, priority_source=None):
                  "week_status": week["status"] if week else None,
                  "announced_at": week["announced_at"] if week else None,
                  "phase": phase.name, "phase_ends_at": phase.phase_ends_at, "server_now": now,
-                 "priority_order": order, "prospects": prospects}
+                 "priority_order": order, "prospects": prospects,
+                 # the stored result of a resolved week (winners, amounts, unsold), else None
+                 "summary": week["summary"] if week and week["status"] == "resolved" else None}
         if team is not None:
             bal = _balance(conn, team)
             held = rules.committed(team, bids, order)
             board["me"] = {"team": team, "balance": bal, "committed": held, "available": bal - held}
         return board
+
+
+def search_prospects(conn, query, limit=25):
+    """Prospects a manager may open bidding on, by name: Farm players with no open contract and no
+    open roster_assignments row (the same test as _prospect). Read only."""
+    q = str(query or "").strip()
+    if len(q) < 2:
+        return []
+    like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    return _all(conn, """
+        select p.upid, p.name, p.positions, p.mlb_team
+          from players p
+         where p.player_type = 'Farm' and p.merged_into is null and p.name ilike %s
+           and not exists (select 1 from contracts c where c.upid = p.upid and c.valid_to is null)
+           and not exists (select 1 from roster_assignments a where a.upid = p.upid and a.valid_to is null)
+         order by p.name, p.upid limit %s""", (like, int(limit)))
+
+
+def find_prospect(conn, text) -> str:
+    """The UPID for what a manager typed into Discord: a UPID, or a player's exact name. A name
+    shared by more than one player is refused (the UPID is the identity; a name only finds it)."""
+    text = str(text or "").strip()
+    if _one(conn, "select 1 as x from players where upid = %s", (text,)):
+        return text
+    rows = _all(conn, """select upid, name from players
+                          where lower(name) = lower(%s) and merged_into is null order by upid""", (text,))
+    if not rows:
+        raise BidError(f"No player found for '{text}'. Use the UPID from the player's page.")
+    if len(rows) > 1:
+        ids = ", ".join(r["upid"] for r in rows)
+        raise BidError(f"More than one player is named {rows[0]['name']} (UPIDs {ids}). Bid with the UPID.")
+    return rows[0]["upid"]
 
 
 # ------------------------------------------------------------------ resolution

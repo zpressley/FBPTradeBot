@@ -228,6 +228,14 @@ class Auction(commands.Cog):
             )
             return
 
+        if fbp_db.auction_enabled():
+            from datetime import datetime
+
+            await interaction.followup.send(
+                embed=self._auction_status_embed_db(team, datetime.now(tz=ET)), ephemeral=True
+            )
+            return
+
         phase = self.manager.get_current_phase()
 
         # Basic phase copy; website will provide the full portal UI.
@@ -288,6 +296,12 @@ class Auction(commands.Cog):
                 "❌ You are not mapped to an FBP team. Contact an admin to be linked.",
                 ephemeral=True,
             )
+            return
+
+        if fbp_db.auction_enabled():
+            from datetime import datetime
+
+            await self._bid_db(interaction, team, prospect_id, amount, bid_type.value, datetime.now(tz=ET))
             return
 
         phase = self.manager.get_current_phase()
@@ -677,6 +691,87 @@ class Auction(commands.Cog):
         except Exception:
             pass
         return "Zach"
+
+    # ------------------------------------------------------------------
+    # Spec 02: /auction and /bid on Postgres (FBP_AUCTION_DB on). The cog keeps
+    # no auction state; every rule and every write is auction.service.
+    # ------------------------------------------------------------------
+
+    def _auction_status_embed_db(self, team: str, now) -> discord.Embed:
+        from auction import rules as auction_rules
+        from auction import service as auction_service
+
+        with fbp_db.connection() as conn:
+            board = auction_service.get_board(
+                conn, now, fbp_db.auction_calendar(), team=team, priority_source=fbp_db.priority_order
+            )
+        phase_text = {
+            auction_rules.OFF_WEEK: "No auction this week.",
+            auction_rules.OB_WINDOW: "Originating bids are open (Mon 3pm\u2013Tue midnight ET).",
+            auction_rules.CB_WINDOW: "Challenge bids are open (Wed midnight\u2013Fri 9:00pm ET).",
+            auction_rules.OB_FINAL: "OB managers may match or forfeit (Sat\u2013Sun 10am ET).",
+            auction_rules.PROCESSING: "Auction is processing (Sunday).",
+        }.get(board["phase"], "Bids are closed right now.")
+        me = board["me"]
+        leading = [p for p in board["prospects"] if p["high_team"] == team]
+        embed = discord.Embed(
+            title="Weekly Prospect Auction Portal",
+            description=phase_text,
+            color=discord.Color.red(),
+        )
+        embed.add_field(name="Your team", value=f"`{team}`", inline=True)
+        embed.add_field(
+            name="WizBucks",
+            value=f"${me['available']} available (total ${me['balance']}, committed ${me['committed']})",
+            inline=True,
+        )
+        if leading:
+            lines = [f"{p['name']}: ${p['high_amount']}" for p in leading]
+            embed.add_field(name="You hold the high bid on", value="\n".join(lines), inline=False)
+        embed.add_field(name="Web Portal", value=f"[Open Auction Portal]({AUCTION_BOARD_URL})", inline=False)
+        return embed
+
+    async def _bid_db(self, interaction, team: str, prospect_text: str, amount: int, bid_type: str, now) -> None:
+        """Place a /bid through auction.service. The team is the caller's Discord
+        mapping; the reply is the service's own message or its refusal."""
+        from auction import service as auction_service
+        from auction.rules import BidError
+
+        try:
+            with fbp_db.connection() as conn:
+                upid = auction_service.find_prospect(conn, prospect_text)
+            with fbp_db.connection() as conn:
+                result = auction_service.place_bid(
+                    conn, team, upid, bid_type, amount, "discord", now,
+                    fbp_db.auction_calendar(), priority_source=fbp_db.priority_order,
+                )
+        except BidError as exc:
+            await interaction.followup.send(f"Bid not placed. {exc}", ephemeral=True)
+            return
+        except Exception as exc:
+            print(f"Auction /bid (database path) failed: {exc}")
+            await interaction.followup.send(
+                "The auction could not be reached, so your bid was not placed. Try again in a minute.",
+                ephemeral=True,
+            )
+            return
+
+        await interaction.followup.send(result["message"], ephemeral=True)
+
+        # After the commit: the bid stands even if this post fails (Spec 02, step 5).
+        try:
+            channel = await self._get_auction_channel()
+            if channel:
+                header = "Originating Bid Posted" if result["bid_type"] == "OB" else "Challenging Bid Placed"
+                await channel.send(
+                    f"{header}\n\n"
+                    f"Team: {result['team']}\n"
+                    f"Bid: ${result['amount']}\n"
+                    f"Player: {_player_profile_link(result['upid'], result['name'])}\n\n"
+                    f"Source: Discord /bid"
+                )
+        except Exception as exc:  # pragma: no cover - logging only
+            print(f"Failed to send auction log message: {exc}")
 
     async def _auction_tick_db(self, now) -> None:
         """The Spec 02 scheduler ("One scheduler"), running off Postgres.

@@ -275,3 +275,31 @@ def test_flag_on_update_amount_is_refused(client, flag_on, fake_db):
 
     assert resp.status_code == 501
     assert "Remove the bid" in resp.json()["detail"]
+
+
+# ------------------------------------------------- prospect search for the page
+
+def test_prospect_search_is_404_with_the_flag_off(client, flag_off, no_db):
+    resp = client.get("/api/auction/prospects?q=doe", headers=AUTH)
+    assert resp.status_code == 404
+
+
+def test_prospect_search_needs_the_api_key(client, flag_on, fake_db):
+    assert client.get("/api/auction/prospects?q=doe").status_code == 401
+
+
+def test_prospect_search_calls_the_service(client, flag_on, fake_db, monkeypatch):
+    from auction import service
+
+    seen = []
+
+    def fake_search(conn, query, limit=25):
+        seen.append(query)
+        return [{"upid": "9001", "name": "Jo Doe", "positions": "SS", "mlb_team": "BOS"}]
+
+    monkeypatch.setattr(service, "search_prospects", fake_search)
+    resp = client.get("/api/auction/prospects?q=doe", headers=AUTH)
+
+    assert resp.status_code == 200
+    assert seen == ["doe"]
+    assert resp.json()["prospects"][0]["upid"] == "9001"
