@@ -44,9 +44,12 @@ class Notifications(commands.Cog):
     async def notifications_tick(self) -> None:
         if not fbp_db.league_enabled():
             return
-        try:
-            from league import notify
+        from league import activity, notify
 
+        if not activity.outbox_pending():
+            return               # nothing was written since the outbox was last empty: leave the database asleep
+        try:
+            activity.outbox_claim()
             with fbp_db.connection() as conn:
                 rows = notify.due(conn, datetime.now(timezone.utc))
             for row in rows:
@@ -65,7 +68,11 @@ class Notifications(commands.Cog):
                     elif notify.mark_failed(conn, row["id"], error, now):
                         await self._alert(f"⚠️ Could not reach {row['team'] or row['channel']} after {notify.MAX_ATTEMPTS} tries "
                                           f"(notification {row['id']}): {error}")
+            with fbp_db.connection() as conn:
+                if notify.outstanding(conn, datetime.now(timezone.utc)):
+                    activity.wrote()     # more to send, or a retry waiting on its backoff: keep looking
         except Exception as exc:
+            activity.wrote()             # look again next tick
             print(f"Notifications tick failed: {exc}")
             traceback.print_exc()
 

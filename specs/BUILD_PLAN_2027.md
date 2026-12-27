@@ -244,3 +244,16 @@ Still Zach's to decide (none guessed; the code does what is described):
 - **A forfeit, then the challenger cannot pay.** In the mock week the opening bidder forfeited, the only challenger was dropped for affordability, and the prospect went back to the opening bidder at his own opening bid. Confirm, or say it should go unsold.
 - **Held WizBucks after a Match.** Until Sunday the board still counts the matched amount against the challenger (the high bidder) and not against the opening bidder who matched. No bids can be placed by then, so only the scoreboard is affected.
 - **The Saturday match reminder** (item 4 above): should the database path send it, and as a channel post or a DM?
+
+## 2026-12-27: the Neon compute limit
+
+The HUB 3.0 project hit its compute limit. Cause: timers in the bot that asked the database "anything to do?" around the clock, so its compute never slept. The outbox sender had polled every 30 seconds since the league flag went on (12-11), the league jobs every 5 minutes, and from 12-26 the draft clock every second and the sender every 5 seconds.
+
+Fixed (`league/activity.py` explains the rule: nothing polls the database on a timer while the league is quiet):
+
+- **Draft clock** (`draft/runner.py`): ticks only while a draft is live. Otherwise it waits to be woken: the start and resume routes kick it, and reading a live draft's state wakes it. Checked on a local database: one look at boot, ticking through a 4-pick test draft with a 3-second clock, zero looks after it completed.
+- **Outbox sender** (`commands/notifications.py`): looks only after something was written (any non-GET API call, a scheduled job that ran, a clock tick that did something), and keeps looking while a row is still waiting or backing off (`notify.outstanding`). A DM queued by a script outside the bot process waits for the next write or the hourly jobs pass.
+- **League jobs**: one pass an hour while `FBP_LINEUP_JOBS` is off (it was every 5 minutes). With the lineup jobs on it is every 5 minutes again, and the database will be awake most of the day in season; that needs a plan that allows it.
+- **Public reads** (rosters, calendar, the rule banner, done trades): cached in the bot for up to 15 minutes and dropped on any write, so page views do not each wake the database.
+
+Still wakes the database: each manager action, the first public page view after a write or after 15 minutes, the daily import, and the settings routes when `FBP_SETTINGS_DB` is on (not cached). When `FBP_AUCTION_DB` goes on, `auction_tick` will read the database every minute during the auction season.

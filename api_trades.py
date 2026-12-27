@@ -186,7 +186,9 @@ def get_list(box: str = "inbox", team: str = Depends(manager_team)):
 @router.get("/public")
 def get_public(_: None = Depends(from_worker)):
     """Done deals only. The transactions page reads this without a login, so it must never carry an open offer."""
-    return _call(lambda conn, service: {"trades": service.public_trades(conn)})
+    from league import activity
+
+    return activity.cached("public_trades", 15 * 60, lambda: _call(lambda conn, service: {"trades": service.public_trades(conn)}))
 
 
 @router.get("/{trade_id}")

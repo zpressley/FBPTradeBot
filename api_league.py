@@ -97,6 +97,20 @@ def _calendar_row(r: dict) -> dict:
             "opens_at_et": et(r["opens_at"]), "closes_at_et": et(r["closes_at"]), "set_by": r["opened_by"]}
 
 
+# ------------------------------------------------------------------------ public reads
+
+PUBLIC_CACHE_SECONDS = 15 * 60
+
+
+def _public(key, read):
+    """A read every page view makes. Reused until something is written, so a visitor does not wake the
+    database when nothing has changed (league/activity.py). Calendar windows open and close on the clock,
+    not on a write, so the answer is never older than PUBLIC_CACHE_SECONDS."""
+    from league import activity
+
+    return activity.cached(key, PUBLIC_CACHE_SECONDS, read)
+
+
 # ------------------------------------------------------------------------ public rosters
 
 @router.get("/public/rosters")
@@ -126,7 +140,7 @@ def get_public_rosters(_: None = Depends(from_worker)):
             teams = cur.fetchall()
         return {"as_of": datetime.now(tz=ET).isoformat(), "players": players,
                 "balances": [{"team": t["abbr"], "team_name": t["name"], "wb": actions.balance(conn, t["abbr"])} for t in teams]}
-    return _run(go)
+    return _public("rosters", lambda: _run(go))
 
 
 class CalendarEntry(BaseModel):
@@ -140,7 +154,7 @@ def get_calendar(season: int | None = None, _: None = Depends(from_worker)):
     def go(conn, actions):
         s = actions._season(conn, season)
         return {"season": s, "entries": [_calendar_row(r) for r in actions.league_calendar(conn, s)]}
-    return _run(go)
+    return _public(("calendar", season), lambda: _run(go))
 
 
 @router.put("/calendar/{window}")
@@ -190,8 +204,8 @@ def get_rules(season: int | None = None, _: None = Depends(from_worker)):
 @router.get("/rules/changes/recent")
 def recent_rule_changes(_: None = Depends(from_worker)):
     since = datetime.now(timezone.utc) - timedelta(days=BANNER_DAYS)
-    return _run(lambda conn, actions: {"days": BANNER_DAYS,
-                                       "changes": actions.rule_changes(conn, status="approved", since=since)})
+    return _public("rule_banner", lambda: _run(lambda conn, actions: {
+        "days": BANNER_DAYS, "changes": actions.rule_changes(conn, status="approved", since=since)}))
 
 
 @router.post("/rules/changes")

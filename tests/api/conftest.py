@@ -118,3 +118,13 @@ def no_db(monkeypatch):
         raise AssertionError("the flag is off: nothing may open a database connection")
 
     monkeypatch.setattr(fbp_db, "connection", _boom)
+
+
+@pytest.fixture(autouse=True)
+def fresh_public_reads():
+    """The public reads are cached until something is written through the API (league/activity.py). Tests
+    change the database behind the API's back, so each one starts with nothing cached."""
+    from league import activity
+
+    activity.wrote()
+    yield

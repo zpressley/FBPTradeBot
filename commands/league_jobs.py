@@ -28,6 +28,8 @@ from commands.auction import ADMIN_LOG_CHANNEL_ID
 #: How often the dispatcher looks for due work. The jobs themselves decide what is due
 #: (nightly after 6am ET, or a window date), so this only has to be finer than that.
 TICK_MINUTES = 5
+#: Minutes between passes while the lineup jobs are off.
+QUIET_MINUTES = 60
 
 
 class LeagueJobs(commands.Cog):
@@ -70,8 +72,15 @@ class LeagueJobs(commands.Cog):
             return
 
         now = datetime.now(tz=ET)
+        # Every pass reads the database, and a read every five minutes keeps its compute awake all day. The
+        # lineup jobs need that pace; without them (the off-season) once an hour is enough for everything else.
+        if not fbp_db.lineup_jobs_enabled():
+            last = getattr(self, "_last_pass", None)
+            if last is not None and (now - last).total_seconds() < QUIET_MINUTES * 60:
+                return
+        self._last_pass = now
         try:
-            from league import jobs
+            from league import activity, jobs
             from lineups import mlb_api
 
             break_start = self._all_star_break_start()
@@ -93,6 +102,8 @@ class LeagueJobs(commands.Cog):
             # In a worker thread: the jobs make MLB Stats API calls (30 s timeout each), and the schedule
             # job runs all day. On the event loop a slow answer would stall the whole bot.
             report = await asyncio.to_thread(run)
+            if any(r.get("ran") for r in report.values()):
+                activity.wrote()         # a job may have queued DMs or changed what the public pages show
         except Exception as exc:
             # A failure here is the dispatcher itself (no connection, bad config), not a
             # job -- a failing job is recorded in job_runs with its backoff instead.

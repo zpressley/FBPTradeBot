@@ -905,6 +905,17 @@ LEGACY_CLOSED_MESSAGE = ("This form is closed while the league moves to its new 
 
 
 @app.middleware("http")
+async def mark_database_activity(request, call_next):
+    """Any write through the API may have queued a DM or changed a public page (league/activity.py)."""
+    response = await call_next(request)
+    if request.method != "GET" and request.url.path.startswith("/api/"):
+        from league import activity
+
+        activity.wrote()
+    return response
+
+
+@app.middleware("http")
 async def close_legacy_writes_after_cutover(request, call_next):
     if (request.method == "POST" and request.url.path in LEGACY_WRITES_CLOSED_AFTER_CUTOVER
             and fbp_db.league_enabled()):

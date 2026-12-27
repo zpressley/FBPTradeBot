@@ -190,6 +190,16 @@ def due(conn, now, limit=25):
              "text": TEMPLATES[r["kind"]](r["payload"])} for r in rows]
 
 
+def outstanding(conn, now) -> bool:
+    """Is anything still waiting to go out, now or after a retry's backoff? Stale short-lived rows and rows
+    that used up their tries do not count: they will never be sent."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute("""select kind, created_at from notifications
+                        where sent_at is null and kind = any(%s) and attempts < %s""", (list(TEMPLATES), MAX_ATTEMPTS))
+        return any(r["kind"] not in SHORT_LIVED or (now - r["created_at"]).total_seconds() <= SHORT_LIVED[r["kind"]] * 60
+                   for r in cur.fetchall())
+
+
 def mark_sent(conn, notification_id, now):
     conn.execute("update notifications set sent_at = %s, last_error = null where id = %s", (now, notification_id))
 

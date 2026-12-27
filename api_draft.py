@@ -129,6 +129,10 @@ def get_state(draft_id: str, team: str = Depends(manager_team)):
         service.pause_if_runner_stale(conn, draft_id)        # a dead clock runner pauses the draft instead of running people out
         out = service.state(conn, draft_id, team=team)
         out["me"], out["admin"] = team, _is_admin(conn, team)
+        if out["draft"]["status"] == "live":
+            from draft import runner
+
+            runner.wake()                                     # the clock loop sleeps when no draft is live
         if not out["admin"]:
             out.pop("pending_requests", None)                 # admins decide these; managers see their own answer by DM
         out.pop("speed", None)                                # the awards are off; pick times stay in the database for an audit
@@ -206,7 +210,13 @@ def admin_preflight(draft_id: str, team: str = Depends(manager_team)):
 
 @router.post("/{draft_id}/admin/start")
 def admin_start(draft_id: str, team: str = Depends(manager_team)):
-    return _call(lambda conn, service: service.start(conn, draft_id, team) or {"status": "live"}, team)
+    def go(conn, service):
+        from draft import runner
+
+        service.start(conn, draft_id, team)
+        runner.kick(conn)
+        return {"status": "live"}
+    return _call(go, team)
 
 
 @router.post("/{draft_id}/admin/pause")
@@ -216,7 +226,13 @@ def admin_pause(draft_id: str, body: Pause | None = None, team: str = Depends(ma
 
 @router.post("/{draft_id}/admin/resume")
 def admin_resume(draft_id: str, team: str = Depends(manager_team)):
-    return _call(lambda conn, service: service.resume(conn, draft_id, team) or {"status": "live"}, team)
+    def go(conn, service):
+        from draft import runner
+
+        service.resume(conn, draft_id, team)
+        runner.kick(conn)
+        return {"status": "live"}
+    return _call(go, team)
 
 
 @router.post("/{draft_id}/admin/undo")
