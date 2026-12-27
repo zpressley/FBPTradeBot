@@ -108,5 +108,5 @@ def test_draft_dms_point_at_the_room_and_stale_ones_are_dropped(conn):
     assert on["text"].endswith("/draft-room.html?draft=keeper-2027") and on["channel"] is None
     assert "60 seconds left" in warn["text"]
     assert alert["channel"] == "admin_log" and "needs an admin" in alert["text"]
-    late = notify.due(conn, NOW + timedelta(minutes=11))               # the clock DMs are no longer true; the alert still is
+    late = notify.due(conn, NOW + timedelta(minutes=5))               # the clock DMs are no longer true; the alert still is
     assert [r["channel"] for r in late] == ["admin_log"]

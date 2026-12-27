@@ -171,8 +171,8 @@ TEMPLATES = {"rule_change": _rule_change, "roster_illegal": _roster_illegal, "de
 CHANNELS = {"trade_post": "trades", "trade_admin_card": "trade_admins", "admin_alert": "admin_log", "add_request": "admin_log"}
 
 # Messages that are only worth sending while they are true. One that could not go out within this many
-# minutes is dropped: "you're on the clock" an hour later is worse than nothing.
-SHORT_LIVED = {"on_clock": 10, "on_deck": 10, "warning": 2}
+# minutes is dropped: "you're on the clock" after the pick has passed is worse than nothing.
+SHORT_LIVED = {"on_clock": 4, "on_deck": 4, "warning": 2}     # no longer than the longest draft clock (4 minutes)
 
 
 def due(conn, now, limit=25):

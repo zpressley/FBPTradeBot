@@ -89,7 +89,7 @@ def test_discord_down_for_two_minutes_everything_queues_and_arrives_once(world):
 
 
 def test_a_long_outage_drops_the_clock_dms_and_still_delivers_the_rest(world):
-    """On the clock and on deck are only worth ten minutes (notify.SHORT_LIVED). After that they are dropped, not sent late."""
+    """On the clock and on deck are only worth the length of a clock (notify.SHORT_LIVED). After that they are dropped, not sent late."""
     a, b = world.teams[:2]
     first = world.last_note()
     did = world.draft("long-outage", [[a, b]])

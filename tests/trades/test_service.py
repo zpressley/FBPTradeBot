@@ -549,7 +549,9 @@ def test_14_structure_and_cap_rules(w):
     assert blocks(svc.validate(w.conn, w.trade(A, w.P(p1, A, C)), "send", T0)) == {"offer_cap"}
     assert svc.validate(w.conn, w.trade(A, w.P(p1, A, C)), "build", T0).ok is False
     # reject / withdraw rules
-    first = w.conn.execute("select trade_id from trades_live order by trade_id limit 1").fetchone()[0]
+    # this test's own first offer (not just the first row: the table holds the 2026 trades once they are moved over)
+    first = w.conn.execute("select trade_id from trades_live where season = %s and status = 'pending' and created_by = %s "
+                           "order by trade_id limit 1", (SEASON, A)).fetchone()[0]
     with pytest.raises(TradeError, match="reason"):
         svc.reject(w.conn, first, B, " ", now=T0)
     with pytest.raises(TradeError):
