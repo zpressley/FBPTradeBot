@@ -21,7 +21,7 @@ from psycopg.rows import dict_row  # noqa: E402
 
 import fbp_db  # noqa: E402
 from league import jobs, notify  # noqa: E402
-from lineups.mlb_api import fetch_prospect_stats  # noqa: E402
+from lineups.mlb_api import fetch_fielding, fetch_player_positions, fetch_prospect_stats, fetch_schedule  # noqa: E402
 
 url = os.environ["DATABASE_URL"]
 if (urlparse(url).hostname or "") not in ("localhost", "127.0.0.1", "::1"):
@@ -34,7 +34,9 @@ with psycopg.connect(url, autocommit=True) as conn:
     # Every argument the bot's loop passes (commands/league_jobs.py), from the same sources.
     break_start = (fbp_db.auction_calendar() or {}).get("all_star_break_start")
     report = jobs.run_due_jobs(conn, now=now, fetch_prospect_stats=fetch_prospect_stats,
-                               all_star_break_start=date.fromisoformat(break_start) if break_start else None)
+                               all_star_break_start=date.fromisoformat(break_start) if break_start else None,
+                               fetch_schedule=fetch_schedule, fetch_player_positions=fetch_player_positions,
+                               fetch_fielding=fetch_fielding)
     print(f"== jobs, as of {now:%Y-%m-%d %H:%M} ET ==")
     for name, res in report.items():
         print(f"  {name}: " + (res.get("message") or res.get("error") or res.get("reason") or ""))

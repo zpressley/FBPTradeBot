@@ -43,16 +43,30 @@ JOB_INSTALLMENTS = "installments"
 JOB_ROSTER_CHECK = "roster_check"
 JOB_UPID_CHECK = "upid_check"
 JOB_TRADE_EXPIRY = "trade_expiry"
+# Spec 07 (specs/07_team_page_lineups.md): the daily lineup's jobs
+JOB_LINEUP_CARRYOVER = "lineup_carryover"
+JOB_MLB_SCHEDULE = "mlb_schedule"
+JOB_LINEUP_LOCKS = "lineup_locks"
+JOB_MLB_ROSTER_STATUS = "mlb_roster_status"
+JOB_POSITION_ELIGIBILITY = "position_eligibility"
 
 #: Order matters: close_phase_rollover refuses to run once the next phase's installment
 #: has been credited (it would count the installment as carried money), so phase_close
 #: always runs before installments. tests/league keeps that guard honest.
+#: The three lineup jobs go first so a slow nightly fetch never holds up a game lock. Eligibility runs
+#: after the MLB roster status (a rookie's primary position comes from it) and before the roster check
+#: (a reliever who has just earned SP eligibility is what the roster check is there to catch).
 JOB_ORDER = (
+    JOB_LINEUP_CARRYOVER,
+    JOB_MLB_SCHEDULE,
+    JOB_LINEUP_LOCKS,
     JOB_PROSPECT_STATUS,
     JOB_DEBUT_WATCH,
     JOB_GRADUATION,
     JOB_PHASE_CLOSE,
     JOB_INSTALLMENTS,
+    JOB_MLB_ROSTER_STATUS,
+    JOB_POSITION_ELIGIBILITY,
     JOB_ROSTER_CHECK,
     JOB_UPID_CHECK,
     JOB_TRADE_EXPIRY,
@@ -148,6 +162,9 @@ def is_due(conn, name, now, *, nightly=True) -> bool:
     done today in ET and past NIGHTLY_AFTER_HOUR_ET."""
     row = job_row(conn, name)
     if _backing_off(row, now):
+        return False
+    every = EVERY_MINUTES.get(name)
+    if every and row and row["last_success_at"] and now - row["last_success_at"] < _timedelta(minutes=every):
         return False
     if not nightly:
         return True
@@ -376,7 +393,105 @@ def run_trade_expiry(conn, ctx) -> str:
     return f"Expired {len(done)} trade offer(s): {', '.join(done)}." if done else "No trade offers to expire."
 
 
+# ------------------------------------------------------- Spec 07: daily lineups
+
+def _fetcher(ctx, name):
+    if ctx.get(name) is None:
+        raise RuleError("no MLB Stats API fetcher was provided")
+    return ctx[name]
+
+
+def run_lineup_carryover(conn, ctx) -> str:
+    """Every team gets today's lineup as a copy of its latest earlier one (Spec 07, "Carryover").
+
+    Checked on every pass, so it lands on the first pass after 12:00 AM ET. lineups.service.carryover never
+    touches a day that already has rows, which is what makes every later pass a no-op."""
+    from lineups import service
+
+    now = ctx["now"]
+    today = now.astimezone(ET).date()
+    if not _one(conn, "select 1 as x from lineup_slot_types where season = %s limit 1", (today.year,)):
+        return f"No lineup slots are set up for {today.year}; nothing to carry over."
+    res = service.carryover(conn, today, now)
+    return f"{today.isoformat()}: {res['copied']} lineup(s) carried over."
+
+
+def run_mlb_schedule(conn, ctx) -> str:
+    """Store the MLB schedule the locks and the lineup page read (mlb_games), from the Stats API.
+
+    The first run of each ET day fetches today and the days a lineup can be set ahead. After that it
+    re-fetches today only, every EVERY_MINUTES, to catch a postponement or a moved start time, and only
+    while today has a game on file: a winter day costs one run. refresh_games re-runs the locks, so a
+    postponed game unlocks as soon as it is seen. A failed fetch fails the job into the backoff ladder;
+    the locks job keeps working from the start times already stored."""
+    from lineups import service
+
+    fetch = _fetcher(ctx, "fetch_schedule")
+    now = ctx["now"]
+    today = now.astimezone(ET).date()
+    if _ran_today(job_row(conn, JOB_MLB_SCHEDULE), now):
+        if not _one(conn, "select 1 as x from mlb_games where game_date = %s limit 1", (today,)):
+            return f"No MLB games on {today.isoformat()}."
+        days = [today]
+    else:
+        ahead = int(_one(conn, "select value from league_settings where key = 'lineup_future_days'")["value"])
+        days = [today + _timedelta(days=n) for n in range(ahead + 1)]
+    rows = [r for day in days for r in fetch(day)]
+    service.refresh_games(conn, rows, now)
+    return f"{len(rows)} MLB game(s) stored for {days[0].isoformat()}" + (f" to {days[-1].isoformat()}." if len(days) > 1 else ".")
+
+
+def run_lineup_locks(conn, ctx) -> str:
+    """Lock every lineup player whose game has started, from the stored start times (no network)."""
+    from lineups import service
+
+    return f"Game locks changed on {service.lock_started_games(conn, ctx['now'])} lineup(s)."
+
+
+def run_mlb_roster_status(conn, ctx) -> str:
+    """Nightly: where MLB lists every player under contract (active, IL, minors) and his primary position."""
+    from lineups import service
+
+    fetch = _fetcher(ctx, "fetch_player_positions")
+    mlb_ids = [r["mlb_id"] for r in _all(conn, """
+        select distinct p.mlb_id from contracts c join players p using (upid)
+         where c.valid_to is null and p.mlb_id is not null order by p.mlb_id""")]
+    if not mlb_ids:
+        return "no players under contract; nothing to refresh."
+    n = service.refresh_mlb_status(conn, fetch(mlb_ids), ctx["now"])
+    return f"MLB roster status stored for {n} player(s)."
+
+
+def run_position_eligibility(conn, ctx) -> str:
+    """Nightly: position eligibility from MLB fielding stats (Spec 07, "Position eligibility").
+
+    Last season's totals are fetched until they have seeded the season once. This season's totals are
+    fetched once an MLB game has been played this year; before that every player under contract still
+    gets his primary position. Nothing is ever removed, so it is safe to run twice."""
+    from lineups import service
+
+    fetch = _fetcher(ctx, "fetch_fielding")
+    season, now = ctx["season"], ctx["now"]
+    changed, did = 0, []
+    if not _one(conn, "select 1 as x from position_eligibility where season = %s and source = 'last_season' limit 1",
+                (season,)):
+        changed += service.refresh_eligibility(conn, season, fetch(season - 1), now, source="last_season")["changed"]
+        did.append(f"{season - 1} totals")
+    played = _one(conn, """select 1 as x from mlb_games where game_date between %s and %s
+                            and status in ('live', 'final') limit 1""",
+                  (date(season, 1, 1), min(date(season, 12, 31), now.astimezone(ET).date())))
+    rows = fetch(season) if played else []
+    changed += service.refresh_eligibility(conn, season, rows, now)["changed"]
+    did.append(f"{season} totals" if played else "primary positions")
+    return f"Position eligibility for {season}: {changed} row(s) added or updated from {' and '.join(did)}."
+
+
 RUNNERS = {
+    JOB_LINEUP_CARRYOVER: run_lineup_carryover,
+    JOB_MLB_SCHEDULE: run_mlb_schedule,
+    JOB_LINEUP_LOCKS: run_lineup_locks,
+    JOB_MLB_ROSTER_STATUS: run_mlb_roster_status,
+    JOB_POSITION_ELIGIBILITY: run_position_eligibility,
     JOB_PROSPECT_STATUS: run_prospect_status,
     JOB_DEBUT_WATCH: run_debut_watch,
     JOB_GRADUATION: run_graduation,
@@ -390,6 +505,11 @@ RUNNERS = {
 #: phase_close and installments are driven by window dates, not a nightly clock, so they
 #: are checked on every pass (both are idempotent and cheap when there is nothing to do).
 NIGHTLY = {
+    JOB_LINEUP_CARRYOVER: False,
+    JOB_MLB_SCHEDULE: False,
+    JOB_LINEUP_LOCKS: False,
+    JOB_MLB_ROSTER_STATUS: True,
+    JOB_POSITION_ELIGIBILITY: True,
     JOB_PROSPECT_STATUS: True,
     JOB_DEBUT_WATCH: True,
     JOB_GRADUATION: True,
@@ -401,8 +521,17 @@ NIGHTLY = {
 }
 
 
+#: A job that is checked on every pass but should not run more often than this (minutes since its last success).
+EVERY_MINUTES = {JOB_MLB_SCHEDULE: 15}
+
+#: Jobs whose result changes all day long. A new result from one of these is not news for the admin
+#: channel; a failure, and the recovery from one, still is.
+QUIET = {JOB_LINEUP_CARRYOVER, JOB_MLB_SCHEDULE, JOB_LINEUP_LOCKS}
+
+
 def run_due_jobs(conn, *, now=None, season=None, fetch_prospect_stats=None,
-                 all_star_break_start=None, only=None) -> dict:
+                 all_star_break_start=None, only=None, fetch_schedule=None,
+                 fetch_player_positions=None, fetch_fielding=None) -> dict:
     """Run every job that is due, in JOB_ORDER. Returns one entry per job attempted.
 
     Each job gets its own transaction, so one failing job neither rolls back nor blocks
@@ -414,7 +543,8 @@ def run_due_jobs(conn, *, now=None, season=None, fetch_prospect_stats=None,
     # (the latest season with roster limits) instead of handing each job a None.
     season = actions._season(conn, season)
     ctx = {"now": now, "season": season, "fetch_prospect_stats": fetch_prospect_stats,
-           "all_star_break_start": all_star_break_start}
+           "all_star_break_start": all_star_break_start, "fetch_schedule": fetch_schedule,
+           "fetch_player_positions": fetch_player_positions, "fetch_fielding": fetch_fielding}
     report = {}
     for name in JOB_ORDER:
         if only and name not in only:
@@ -430,7 +560,8 @@ def run_due_jobs(conn, *, now=None, season=None, fetch_prospect_stats=None,
             # "changed" is what the admin channel goes by: the same result as last time is not news,
             # and the comparison is against job_runs, so it holds across bot restarts
             report[name] = {"ran": True, "message": message,
-                            "changed": (message or "")[:2000] != (before.get("last_result") or "")
+                            "changed": (name not in QUIET
+                                        and (message or "")[:2000] != (before.get("last_result") or ""))
                                        or bool(before.get("consecutive_failures"))}
         except Exception as exc:                      # noqa: BLE001 - recorded, not swallowed
             with conn.transaction():

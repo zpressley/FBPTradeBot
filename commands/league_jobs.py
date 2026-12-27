@@ -1,4 +1,4 @@
-"""Spec 03's automatic jobs on the bot's loop.
+"""Spec 03's automatic jobs, and Spec 07's lineup jobs, on the bot's loop.
 
 A thin cog: every decision lives in `league/jobs.py`, which is why that module can be
 tested without a bot or a Discord connection. This file only supplies the clock, the
@@ -11,6 +11,7 @@ at all, so the bot behaves exactly as it did before this cog existed.
 
 from __future__ import annotations
 
+import asyncio
 import traceback
 from datetime import datetime
 
@@ -69,15 +70,25 @@ class LeagueJobs(commands.Cog):
         now = datetime.now(tz=ET)
         try:
             from league import jobs
-            from lineups.mlb_api import fetch_prospect_stats
+            from lineups import mlb_api
 
-            with fbp_db.connection() as conn:
-                report = jobs.run_due_jobs(
-                    conn,
-                    now=now,
-                    fetch_prospect_stats=fetch_prospect_stats,
-                    all_star_break_start=self._all_star_break_start(),
-                )
+            break_start = self._all_star_break_start()
+
+            def run():
+                with fbp_db.connection() as conn:
+                    return jobs.run_due_jobs(
+                        conn,
+                        now=now,
+                        fetch_prospect_stats=mlb_api.fetch_prospect_stats,
+                        all_star_break_start=break_start,
+                        fetch_schedule=mlb_api.fetch_schedule,
+                        fetch_player_positions=mlb_api.fetch_player_positions,
+                        fetch_fielding=mlb_api.fetch_fielding,
+                    )
+
+            # In a worker thread: the jobs make MLB Stats API calls (30 s timeout each), and the schedule
+            # job runs all day. On the event loop a slow answer would stall the whole bot.
+            report = await asyncio.to_thread(run)
         except Exception as exc:
             # A failure here is the dispatcher itself (no connection, bad config), not a
             # job -- a failing job is recorded in job_runs with its backoff instead.
