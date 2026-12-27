@@ -34,7 +34,11 @@ jobs:
           TOP: ${{ inputs.top }}
           SORT: ${{ inputs.sort }}
         run: |
-          if [ "$SORT" = "probe" ]; then python3 data_pipeline/fetch_yahoo_player_ranks.py --probe
+          if [ "$SORT" = "secrets" ]; then
+            # Says only whether the two repo secrets exist; never prints them and calls nothing.
+            [ -n "$YAHOO_CLIENT_ID" ] && echo "YAHOO_CLIENT_ID: set" || echo "YAHOO_CLIENT_ID: NOT SET"
+            [ -n "$YAHOO_CLIENT_SECRET" ] && echo "YAHOO_CLIENT_SECRET: set" || echo "YAHOO_CLIENT_SECRET: NOT SET"
+          elif [ "$SORT" = "probe" ]; then python3 data_pipeline/fetch_yahoo_player_ranks.py --probe
           else python3 data_pipeline/fetch_yahoo_player_ranks.py --top "$TOP" --sort "$SORT"; fi
       - name: Commit the ranking
         run: |
