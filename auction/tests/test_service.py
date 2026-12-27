@@ -349,6 +349,8 @@ def test_board_carries_the_stored_summary_once_resolved(world):
     assert board["week_status"] == "resolved"
     assert [(r["upid"], r["team"], r["amount"]) for r in board["summary"]["results"]] == [(p1, t1, 25)]
     assert board["me"]["team"] == t2           # only the asking team's money is in the board
+    mine = service.get_board(world.conn, SUN_NOON, CAL, team=t1)["me"]
+    assert (mine["balance"], mine["committed"], mine["available"]) == (75, 0, 75)   # paid, no longer held
     assert set(board["me"]) == {"team", "balance", "committed", "available"}
 
 

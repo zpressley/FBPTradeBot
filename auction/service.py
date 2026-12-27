@@ -300,16 +300,21 @@ def get_board(conn, now: datetime, calendar, team=None, priority_source=None):
                 "bids": [{"bid_id": str(r["bid_id"]), "team": r["team_abbr"], "bid_type": r["bid_type"],
                           "amount": r["amount"], "placed_at": r["placed_at"]} for r in mine],
             })
+        prices = {r["item"]: r["amount"] for r in _all(
+            conn, "select item, amount from wb_prices where season = %s and item like 'auction_min_%%'",
+            (week["season"] if week else _season(calendar, phase.week_start),))}
         board = {"week_start": phase.week_start, "season": week["season"] if week else None,
                  "week_status": week["status"] if week else None,
                  "announced_at": week["announced_at"] if week else None,
                  "phase": phase.name, "phase_ends_at": phase.phase_ends_at, "server_now": now,
                  "priority_order": order, "prospects": prospects,
+                 "min_ob": prices.get("auction_min_ob"), "min_raise": prices.get("auction_min_raise"),
                  # the stored result of a resolved week (winners, amounts, unsold), else None
                  "summary": week["summary"] if week and week["status"] == "resolved" else None}
         if team is not None:
             bal = _balance(conn, team)
-            held = rules.committed(team, bids, order)
+            # once the week is resolved the wins are paid for, so nothing is still held
+            held = 0 if week and week["status"] == "resolved" else rules.committed(team, bids, order)
             board["me"] = {"team": team, "balance": bal, "committed": held, "available": bal - held}
         return board
 
