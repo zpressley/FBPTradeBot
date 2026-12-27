@@ -209,3 +209,38 @@ Open, for Zach:
 - The first save on a day nobody has saved, after one of the team's games has started, is answered "Lineup changed, here's the latest" once (the save itself is what first locks the started players). With the carryover and locks jobs running this should be rare; with `FBP_LINEUP_JOBS` off it happens every such day.
 - Lineup slots exist for 2027 only, and a day's lineup never carries over from the year before, so the page shows the roster with "no lineup to set" until January 1, and spring-training days work like any other day. Say if lineups should only open at a calendar date.
 - The spec's "IL or NA alert" and the IL / NA moves read `mlb_roster_status`, which is only refreshed nightly. A player placed on the IL in the afternoon can't be moved to the IL slot until the next morning.
+
+## 2026-12-27: the auction's Worker, page, Discord commands and a mock week
+
+Everything here is behind `FBP_AUCTION_DB` (still off in production). Checked on a local database only; nothing was sent to Discord and nothing ran against production.
+
+Built:
+
+- **Worker (source only, needs a redeploy by hand):** `/api/auction/bid` and `/api/auction/match` go through the verified login and carry `X-FBP-Team`; `GET /api/auction/current` stays public and carries the team only when the request has a login Discord still vouches for; `/api/admin/auction/*` carry the acting admin's team (the bot checks the role); new `GET /api/auction/prospects`. `fbp-hub/docs/cloudflare_worker/worker.test.mjs` (7 tests, Discord and the bot stubbed).
+- **Service and routes:** `get_board` now also returns each prospect's position, the two minimums from `wb_prices`, the stored `summary` once the week is resolved, and a committed amount of $0 after resolution (it used to keep counting bids that had already been paid for). `search_prospects` and `GET /api/auction/prospects?q=` list the Farm players that can take an opening bid (404 with the flag off). `find_prospect` turns what a manager types in Discord (a UPID, or one exact name) into a UPID and refuses a name two players share.
+- **Page** (`fbp-hub/js/auction.js`, `css/auction.css`): when the API answers with the database board the page shows that board and bids through it; with the 2026 JSON answer it renders as before (compared against `main` on the same data at 393 and 1440 wide: the page's markup is identical in all five phases). On the database board: the week's own priority order, high bidder and amounts as the service gives them, the clock from `phase_ends_at` on the server's time, the manager's balance / committed / available on the scoreboard and beside the bid box, the service's own message after a bid and its refusal inside the dialog, prospect search from the API, the Match or Forfeit once made ("This is final"), Friday 9pm to Saturday shown as "Challenges are closed", final results from the stored summary, and the rules text as the service enforces them. No other team's balance is shown or sent. No $5-increment or balance check on the page: every rule is the service's.
+- **Discord** (`commands/auction.py`): with the flag on `/auction` reads the board (phase, the caller's WizBucks, the prospects he leads) and `/bid` calls `service.place_bid` as a `discord` bid, then logs to the auction channel after the commit. The flag-off path is untouched. `tests/api/test_auction_cog.py` (8 tests with stubs).
+- **Mock week:** `scripts/auction/mock_week.py` (local databases only). One week through the real routes with a set clock and the bot's `auction_tick` database path with a stand-in channel: 11 accepted bids, 13 refusals (one per rule), a priority match, a Friday raise, a Match, a Forfeit, a prospect with no decision, and a team whose balance drops before Sunday. 44 checks pass: five results, five ledger debits ($120), five PC contracts, five player events, the announcement once and `announced_at` set, a second tick and a second resolve-now change nothing, zero git commits, and zero outbox rows (the auction announces through `auction_weeks.announced_at`, as Spec 02 says, not the notifications outbox).
+
+Spec 02 against this build:
+
+- Rule tests and service tests 1-7: pass (`auction/tests`, 93). Route, scheduler and cog wiring: `tests/api` (40 auction tests).
+- Acceptance criteria met on a local database: the migration applies, rule and service tests pass, no git commit in the auction flow, the page reads the API on its 30-second poll and right after the manager's own bid, and a mock week completes with correct winners, debits and contracts.
+- Not met: "`resolve-auction.yml` and `auction_manager.py` are deleted" (the go-live step); "web, Discord and admin tools all go through the service" holds only with the flag on; the mock week with league volunteers on a Neon branch.
+
+Left, and what go-live needs:
+
+1. Redeploy the Worker from `fbp-hub/docs/cloudflare_worker/worker.js` before the flag is turned on. Until then bids from the page would be refused (no `X-FBP-Team`).
+2. `config/season_dates.json` still holds the 2026 auction calendar; `auction.start` must be the Monday of the first 2027 auction week (item 23), and `wb_prices` only has 2027 rows.
+3. The admin Auction tab (`fbp-hub/js/admin-auction.js`) was not opened in a browser against the database routes. Its "edit amount" is refused there by design.
+4. With the flag on the bot posts only what Spec 02's "One scheduler" lists (OB window open, resolution, the 11am alert). The 2026 extras are not sent: OB closed, CB open, CB closed, the daily summary, the Saturday summary and the Saturday DM asking the opening bidder to match. There is no Match or Forfeit in Discord (Spec 02 mentions buttons; the cog never had any), only on the page.
+5. Spec 02's "Data migration" (the last 2026 week and the 66 ledger wins into `auction_results`) is not built.
+6. Delete `auction_manager.py`, `scripts/resolve_auction.py`, `.github/workflows/resolve-auction.yml` and the JSON branches in `health.py` and `commands/auction.py` at go-live.
+
+Still Zach's to decide (none guessed; the code does what is described):
+
+- **Bid priority for 2027** (Spec 02 says division draft seeding, then FBP standings). `fbp_db.priority_order` still reads the 2026 order from `data/standings.json`.
+- **Item 8, the affordability drop order** (worst standings first, that team's latest win dropped).
+- **A forfeit, then the challenger cannot pay.** In the mock week the opening bidder forfeited, the only challenger was dropped for affordability, and the prospect went back to the opening bidder at his own opening bid. Confirm, or say it should go unsold.
+- **Held WizBucks after a Match.** Until Sunday the board still counts the matched amount against the challenger (the high bidder) and not against the opening bidder who matched. No bids can be placed by then, so only the scoreboard is affected.
+- **The Saturday match reminder** (item 4 above): should the database path send it, and as a channel post or a DM?
