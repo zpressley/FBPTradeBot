@@ -240,3 +240,62 @@ def test_public_rosters_need_no_team_and_show_contracts_and_balances(api, conn):
     assert len(mine) == 1 and mine[0]["team"] == "WAR" and mine[0]["tier"] == "VC-1" and mine[0]["tier_order"] == 3
     assert mine[0]["slot"] == "il" and mine[0]["team_name"]
     assert {b["team"]: b["wb"] for b in out["balances"]}["WAR"] == 40 and len(out["balances"]) == 12
+
+
+# ------------------------------------------------------------- the rater admin routes
+
+def test_the_rater_admin_routes_build_a_pool_and_load_it_into_a_draft(api, conn, monkeypatch):
+    from draft import service as ds
+    from league import rater
+
+    did, pid = "dt-rater-route", "route-built"
+    slots = [{"round": 1, "pick_in_round": n, "original_team": t, "team_abbr": t, "round_type": "vc"}
+             for n, t in enumerate(("CFL", "DRO"), start=1)]
+    ds.create_draft(conn, did, 2027, "keeper", slots, is_test=True)
+    can = [r[0] for r in conn.execute("select upid from draft_pool(%s) where eligible order by upid::bigint limit 12", (did,))]
+    owned, refused = can[3], can[7]                      # one gets a contract, one the draft is told to leave out
+    conn.execute("insert into contracts (upid, team_abbr, kind, tier, acquired_via) values (%s, 'HAM', 'keeper', 'TC-1', 'import')", (owned,))
+    ds.set_override(conn, did, refused, "exclude", "test", "WIZ")
+    ranked = [{"upid": u, "name": f"Player {u}"} for u in can] + [{"upid": "no-such-upid", "name": "Nobody"}]
+    monkeypatch.setattr(rater, "_ranked", lambda: ranked)
+    free = [u for u in can if u not in (owned, refused)]
+
+    def counts():
+        return conn.execute("select (select count(*) from rater_pools), (select count(*) from rater_players), "
+                            "(select count(*) from draft_rankings where draft_id = %s)", (did,)).fetchone()
+
+    before = counts()
+    preview = {"top": 6, "draft_id": did}
+    for path, body in (("preview", preview), ("pool", {**preview, "pool_id": pid, "label": "x"}), (f"{pid}/apply", {"draft_id": did})):
+        assert api.post(f"/api/league/rater/admin/{path}", json=body, headers=as_team("CFL")).status_code == 403, path
+    assert api.get("/api/league/rater/admin/pools", headers=as_team("CFL")).status_code == 403
+
+    seen = api.post("/api/league/rater/admin/preview", json=preview, headers=as_team("WAR")).json()
+    assert [p["upid"] for p in seen["players"]] == free[:6] and seen["count"] == 6
+    assert counts() == before                                                        # the preview writes nothing
+    no_draft = api.post("/api/league/rater/admin/preview", json={"top": 50}, headers=as_team("WAR")).json()
+    assert [p["upid"] for p in no_draft["players"]] == [u for u in can if u != owned]   # on no team; nobody unknown
+    assert api.post("/api/league/rater/admin/preview", json={"draft_id": "nope"}, headers=as_team("WAR")).status_code == 400
+
+    made = api.post("/api/league/rater/admin/pool", json={**preview, "pool_id": pid, "label": "Keeper Draft", "target": 15},
+                    headers=as_team("WAR")).json()
+    assert made == {"pool_id": pid, "players": 6}
+    listed = api.get("/api/league/rater/admin/pools", headers=as_team("WAR")).json()["pools"]
+    assert [(p["pool_id"], p["players"], p["target"]) for p in listed if p["pool_id"] == pid] == [(pid, 6, 15)]
+
+    for team in ("CFL", "DRO", "HAM"):                                                # the league moves free[2] above free[1]
+        rater.choose(conn, pid, team, free[2], free[1])
+    order = [r["upid"] for r in api.get(f"/api/league/rater/admin/{pid}", headers=as_team("WAR")).json()["ranking"]]
+    assert sorted(order) == sorted(free[:6]) and order.index(free[2]) < order.index(free[1])
+    conn.execute("insert into contracts (upid, team_abbr, kind, tier, acquired_via) values (%s, 'HAM', 'keeper', 'TC-1', 'import')", (free[4],))
+    want = [u for u in order if u != free[4]] + free[6:]                              # rated first, then the rest of the file
+
+    dry = api.post(f"/api/league/rater/admin/{pid}/apply", json={"draft_id": did}, headers=as_team("WAR")).json()
+    assert (dry["matched"], dry["unmatched"], dry["saved"], dry["rated"], dry["rows"]) == (len(want), [], False, 5, len(want))
+    assert counts()[2] == 0                                                           # dry run is the default
+    done = api.post(f"/api/league/rater/admin/{pid}/apply", json={"draft_id": did, "dry_run": False}, headers=as_team("WAR")).json()
+    assert done["saved"] is True
+    saved = [r[0] for r in conn.execute("select upid from draft_rankings where draft_id = %s order by rank", (did,))]
+    assert saved == want and not {owned, refused, free[4], "no-such-upid"} & set(saved)
+    assert api.post(f"/api/league/rater/admin/{pid}/apply", json={"draft_id": "nope"}, headers=as_team("WAR")).status_code == 400
+    assert api.post("/api/league/rater/admin/nope/apply", json={"draft_id": did}, headers=as_team("WAR")).status_code == 400

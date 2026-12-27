@@ -14,7 +14,6 @@
 Uses DATABASE_URL. --dry-run prints what it would do and writes nothing.
 """
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -22,7 +21,6 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from draft import service as ds  # noqa: E402
 from league import actions, rater  # noqa: E402
 from scripts.db.common import connect  # noqa: E402
 
@@ -40,32 +38,22 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
-    ranked = json.loads((REPO_ROOT / "data" / "player_rankings.json").read_text(encoding="utf-8"))["players"]
     with connect() as conn:
         conn.autocommit = True
-        known = {r[0] for r in conn.execute("select upid from players where merged_into is null")}
         if args.apply_to_draft:
-            can = {r[0] for r in conn.execute("select upid from draft_pool(%s) where eligible or drafted_overall is not null", (args.apply_to_draft,))}
-            order = [r["upid"] for r in rater.ranking(conn, args.pool) if r["upid"] in can]
-            rated = set(order)
-            order += [r["upid"] for r in ranked if r["upid"] not in rated and r["upid"] in can]
-            rows = [{"upid": u, "rank": n} for n, u in enumerate(order, start=1)]
-            out = ds.upload_rankings(conn, args.apply_to_draft, rows, source=f"rater:{args.pool}", dry_run=args.dry_run, actor=args.by)
-            print(f"{len(rated)} rated players first, {len(rows)} in all. matched {out['matched']}, "
+            out = rater.apply_to_draft(conn, args.pool, args.apply_to_draft, args.by, dry_run=args.dry_run)
+            print(f"{out['rated']} rated players first, {out['rows']} in all. matched {out['matched']}, "
                   f"unmatched {len(out['unmatched'])}, saved {out['saved']}")
             for u in out["unmatched"][:10]:
                 print("  unmatched:", u)
             return
-        owned = set() if args.include_owned else {r[0] for r in conn.execute("select upid from contracts where valid_to is null")}
-        if args.draft:      # the draft's own rule for who can be picked (player type, overrides, ownership)
-            known &= {r[0] for r in conn.execute("select upid from draft_pool(%s) where eligible", (args.draft,))}
-        upids = [r["upid"] for r in ranked if r["upid"] in known and r["upid"] not in owned][:args.top]
-        names = {r["upid"]: r["name"] for r in ranked}
-        print(f"{len(upids)} players. First ten: {[names[u] for u in upids[:10]]}")
+        players = rater.build_pool(conn, top=args.top, draft_id=args.draft, include_owned=args.include_owned)
+        print(f"{len(players)} players. First ten: {[p['name'] for p in players[:10]]}")
         if args.dry_run:
             return
         season = actions._season(conn, None)
-        print(rater.create_pool(conn, args.pool, season, args.label or args.pool, upids, args.by, target=args.target))
+        print(rater.create_pool(conn, args.pool, season, args.label or args.pool, [p["upid"] for p in players],
+                                args.by, target=args.target))
 
 
 if __name__ == "__main__":

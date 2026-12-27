@@ -18,8 +18,10 @@ least, and never a pair anyone has already been asked.
 
 from __future__ import annotations
 
+import json
 import zlib
 from datetime import datetime, timezone
+from pathlib import Path
 
 from psycopg.rows import dict_row
 
@@ -29,6 +31,7 @@ SEED_GAP = 4          # rating points between neighbours in the seed order
 K = 24                # the most one choice can move a rating
 WINDOW = 8            # a pair is drawn from players within this many places of each other
 MAX_EXTRA = 3         # a manager may answer up to this many times the target if he wants to keep going
+RANKINGS_FILE = Path(__file__).resolve().parents[1] / "data" / "player_rankings.json"   # the seed order
 
 
 def _all(conn, sql, params=()):
@@ -70,6 +73,54 @@ def create_pool(conn, pool_id, season, label, upids, by, target=20):
             cur.executemany("insert into rater_players (pool_id, upid, seed_rank) values (%s, %s, %s)",
                             [(pool_id, u, n) for n, u in enumerate(upids, start=1)])
     return {"pool_id": pool_id, "players": len(upids)}
+
+
+def _ranked():
+    """data/player_rankings.json, best first: [{upid, name, ...}]."""
+    return json.loads(RANKINGS_FILE.read_text(encoding="utf-8"))["players"]
+
+
+def build_pool(conn, top=200, draft_id=None, include_owned=False, ranked=None):
+    """The players a rater should ask about, best first: the best `top` players in the ranking file who are on
+    no team (no open contract), the players likely to be drafted. With draft_id, only players that draft
+    allows (its own rule: player type, overrides, ownership). Reads only. Returns [{upid, name}]."""
+    ranked = _ranked() if ranked is None else ranked
+    known = {r["upid"] for r in _all(conn, "select upid from players where merged_into is null")}
+    owned = set() if include_owned else {r["upid"] for r in _all(conn, "select upid from contracts where valid_to is null")}
+    if draft_id:
+        if not _one(conn, "select 1 as x from drafts where draft_id = %s", (draft_id,)):
+            raise RuleError(f"There is no draft called {draft_id}.")
+        known &= {r["upid"] for r in _all(conn, "select upid from draft_pool(%s) where eligible", (draft_id,))}
+    return [{"upid": r["upid"], "name": r["name"]} for r in ranked
+            if r["upid"] in known and r["upid"] not in owned][:max(0, int(top))]
+
+
+def apply_to_draft(conn, pool_id, draft_id, by, dry_run=False, ranked=None):
+    """Make the rater's order the draft's ranking: the rated players first, in the rater's order, then the
+    rest of the ranking file in its own order, leaving out anyone the draft does not allow. Replaces any
+    ranking the draft already has. Admins only. Returns upload_rankings' answer plus {rated, rows}."""
+    from draft import service as ds
+
+    require_admin(conn, by)
+    ranked = _ranked() if ranked is None else ranked
+    rated_order = [r["upid"] for r in ranking(conn, pool_id)]
+    if not _one(conn, "select 1 as x from drafts where draft_id = %s", (draft_id,)):
+        raise RuleError(f"There is no draft called {draft_id}.")
+    can = {r["upid"] for r in _all(conn, "select upid from draft_pool(%s) where eligible or drafted_overall is not null", (draft_id,))}
+    order = [u for u in rated_order if u in can]
+    rated = set(order)
+    order += [r["upid"] for r in ranked if r["upid"] not in rated and r["upid"] in can]
+    rows = [{"upid": u, "rank": n} for n, u in enumerate(order, start=1)]
+    out = ds.upload_rankings(conn, draft_id, rows, source=f"rater:{pool_id}", dry_run=dry_run, actor=by)
+    return {**out, "rated": len(rated), "rows": len(rows)}
+
+
+def pools(conn, by):
+    """For admins: every rater, the newest first."""
+    require_admin(conn, by)
+    return _all(conn, """select p.pool_id, p.label, p.season, p.target, p.created_at, p.closed_at,
+                                (select count(*) from rater_players rp where rp.pool_id = p.pool_id) as players
+                           from rater_pools p order by p.created_at desc, p.pool_id""")
 
 
 def close_pool(conn, pool_id, by, now=None):
@@ -181,7 +232,9 @@ def summary(conn, pool_id, by):
     teams = _all(conn, """select t.abbr as team, count(c.id) filter (where c.winner is not null) as answered
                             from teams t left join rater_choices c on c.team_abbr = t.abbr and c.pool_id = %s
                            where t.active group by t.abbr order by t.abbr""", (pool_id,))
-    return {"pool": pool, "teams": teams, "ranking": ranking(conn, pool_id)}
+    invites = _one(conn, """select count(*) as queued, count(sent_at) as sent from notifications
+                             where kind = 'rater_invite' and payload ->> 'pool_id' = %s""", (pool_id,))
+    return {"pool": pool, "teams": teams, "ranking": ranking(conn, pool_id), "invites": invites}
 
 
 def invite(conn, pool_id, by, now=None):

@@ -3,9 +3,13 @@
   GET  /api/league/rater                       the open rater, my progress and my next pair
   POST /api/league/rater/choice                {pool_id, winner, loser}
   POST /api/league/rater/skip                  {pool_id, a, b}
-  POST /api/league/rater/admin/pool            {pool_id, label, upids (best first), target, season}
+  admin (teams.role = 'admin'):
+  GET  /api/league/rater/admin/pools           every rater, the newest first
+  POST /api/league/rater/admin/preview         {top, draft_id}: the players a new rater would hold; writes nothing
+  POST /api/league/rater/admin/pool            {pool_id, label, target, season, and upids (best first) or top + draft_id}
   GET  /api/league/rater/admin/{pool_id}       who has answered, and the order so far
   POST /api/league/rater/admin/{pool_id}/invite | close
+  POST /api/league/rater/admin/{pool_id}/apply {draft_id, dry_run}: make the order that draft's ranking
 
 The team is the Worker's verified login. The service checks the admin role.
 """
@@ -32,12 +36,22 @@ class Skip(BaseModel):
     b: str
 
 
-class NewPool(BaseModel):
+class Build(BaseModel):
+    top: int = 200
+    draft_id: str | None = None       # only players this draft allows
+
+
+class NewPool(Build):
     pool_id: str
     label: str
-    upids: list[str]
+    upids: list[str] | None = None    # best first; left out, the pool is built from top and draft_id
     target: int = 20
     season: int | None = None
+
+
+class Apply(BaseModel):
+    draft_id: str
+    dry_run: bool = True
 
 
 def _mine(conn, pool_id, team):
@@ -80,12 +94,36 @@ def post_skip(body: Skip, team: str = Depends(manager_team)):
     return _run(go)
 
 
+@router.get("/admin/pools")
+def get_pools(team: str = Depends(manager_team)):
+    def go(conn, actions):
+        from league import rater
+
+        return {"pools": rater.pools(conn, team)}
+    return _run(go)
+
+
+@router.post("/admin/preview")
+def post_preview(body: Build, team: str = Depends(manager_team)):
+    def go(conn, actions):
+        from league import rater
+
+        actions.require_admin(conn, team)
+        players = rater.build_pool(conn, top=body.top, draft_id=body.draft_id)
+        return {"count": len(players), "players": players}
+    return _run(go)
+
+
 @router.post("/admin/pool")
 def post_pool(body: NewPool, team: str = Depends(manager_team)):
     def go(conn, actions):
         from league import rater
 
-        return rater.create_pool(conn, body.pool_id, actions._season(conn, body.season), body.label, body.upids, team, body.target)
+        actions.require_admin(conn, team)
+        upids = body.upids
+        if upids is None:
+            upids = [p["upid"] for p in rater.build_pool(conn, top=body.top, draft_id=body.draft_id)]
+        return rater.create_pool(conn, body.pool_id, actions._season(conn, body.season), body.label, upids, team, body.target)
     return _run(go)
 
 
@@ -104,6 +142,15 @@ def post_invite(pool_id: str, team: str = Depends(manager_team)):
         from league import rater
 
         return rater.invite(conn, pool_id, team)
+    return _run(go)
+
+
+@router.post("/admin/{pool_id}/apply")
+def post_apply(pool_id: str, body: Apply, team: str = Depends(manager_team)):
+    def go(conn, actions):
+        from league import rater
+
+        return rater.apply_to_draft(conn, pool_id, body.draft_id, team, dry_run=body.dry_run)
     return _run(go)
 
 
