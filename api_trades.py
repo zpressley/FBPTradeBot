@@ -4,6 +4,7 @@
   POST   /api/league/trades/preview            impact panel and rule check for a draft offer
   POST   /api/league/trades                    send an offer
   GET    /api/league/trades?box=               inbox | sent | history for the caller's team
+  GET    /api/league/trades/public             approved and voided trades, for anyone (no team needed)
   GET    /api/league/trades/{id}               one trade: items, thread, what each team receives, impact panel
   POST   /api/league/trades/{id}/accept | reject | withdraw | counter | comment
   GET    /api/league/trades/admin/queue        accepted trades waiting on an admin
@@ -24,7 +25,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 import fbp_db
-from api_league import manager_team
+from api_league import from_worker, manager_team
 
 router = APIRouter(prefix="/api/league/trades", tags=["trades"])
 
@@ -180,6 +181,12 @@ def get_list(box: str = "inbox", team: str = Depends(manager_team)):
         return {"me": team, "box": box,
                 "trades": [_card(conn, service, t, team) for t in service.list_for_team(conn, team, box)]}
     return _call(go)
+
+
+@router.get("/public")
+def get_public(_: None = Depends(from_worker)):
+    """Done deals only. The transactions page reads this without a login, so it must never carry an open offer."""
+    return _call(lambda conn, service: {"trades": service.public_trades(conn)})
 
 
 @router.get("/{trade_id}")

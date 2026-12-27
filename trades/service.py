@@ -889,6 +889,9 @@ def _apply(conn, trade, by, ts):
 def receives(conn, trade_id):
     """{team: [lines]} in the Constitution's format: 'SP Name [MLB] [TC 1]', 'Keeper Pick R6 P66 via CFL', '$15 WB via CFL'."""
     t = _load_trade(conn, trade_id)
+    posted = (t["raw"] or {}).get("receives") if t["source"] == "import" else None
+    if posted:      # a 2026 import: the lines as they were posted then, not rebuilt from today's contracts
+        return {team: list(posted.get(team) or []) for team in t["teams"]}
     out = {team: [] for team in t["teams"]}
     for i in t["items"]:
         if i["kind"] == "player":
@@ -1079,6 +1082,24 @@ def list_for_team(conn, team, box, limit=50):
                           where {BOXES[box]} order by t.created_at desc, t.trade_id desc limit %(limit)s""",
                 {"team": team, "limit": limit})
     return [_load_trade(conn, r["trade_id"]) for r in rows]
+
+
+def public_trades(conn, limit=500):
+    """Approved and voided trades, newest first, as anyone may see them (they are posted in #trades): the teams,
+    the dates, what each team receives and who it dropped. Nothing about an open or refused offer, no comments,
+    no notes. `legacy_trade_id` is the 2026 id of an imported trade, so a reader can match it to trades.json."""
+    out = []
+    for r in _all(conn, """select trade_id from trades_live where status in ('approved', 'voided')
+                            order by approved_at desc, trade_id desc limit %s""", (limit,)):
+        t = _load_trade(conn, r["trade_id"])
+        drops = {}
+        for d in t["drops"]:
+            drops.setdefault(d["team"], []).append(d["player_name"])
+        out.append({"trade_id": t["trade_id"], "season": t["season"], "status": t["status"], "teams": t["teams"],
+                    "created_at": t["created_at"], "approved_at": t["approved_at"], "source": t["source"],
+                    "legacy_trade_id": (t["raw"] or {}).get("legacy_trade_id") if t["source"] == "import" else None,
+                    "receives": receives(conn, t["trade_id"]), "drops": drops})
+    return out
 
 
 def builder_data(conn, season=None, now=None):
